@@ -1,0 +1,219 @@
+id: "stellantis_psa_emp2"
+name: "Stellantis PSA — EMP2 / CMP Platform (Peugeot / Citroën / DS / Opel)"
+platform_code: "PSA_EMP2"
+generation: "2014–2027 (Peugeot 308/3008/5008/208, Citroën C4/C5 Aircross, DS7, Opel Grandland/Corsa F)"
+model_years: [2014, 2027]
+wmi_prefixes: ["VF3", "VF7", "VR3", "VR7", "VXK", "W0V"]
+supported_makes: ["Peugeot", "Citroen", "Citroën", "DS", "Opel", "Vauxhall"]
+platform_notes: "PSA EMP2 / CMP architecture on HS-CAN (500 kbps) with BSI (0x620), BSP Gateway (0x720), ECM (0x7E0), EAT8 TCM (0x7E1), ABS/ESP (0x6AD), SCR/AdBlue (0x6A1), Electronic Brake Booster (0x5D0), Instrument Cluster (0x6A0), and SRS (0x744). Post-2021 Secure Diag telecoding routes via Stellantis Service Box / SERMI."
+sample_vin: "VF3MJAHXWRS041280"
+sample_model: "2024 Peugeot 3008 / Citroën C5 Aircross / Opel Grandland (EMP2)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "CarCoding PSA ECU Scan Map (129 modules)", url: "https://carcoding.app/en/ecu/brand/psa/", scope: "Verified PSA 11-bit CAN IDs (7E0/7E8, 7E1/7E9, 6AD/68D ABS, 6A1/681 SCR, 744/644 SRS, 6A0/514 Cluster, 620/504 BSI, 720/728 Gateway, 5D0/5CF e-Brake)", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x720"
+    response_address: "0x728"
+    short_code: "BSP_GW"
+    module_number: "0x720"
+    name: "Gateway (BSP Central Diagnostic Router)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "SGW_SFD1"
+    hw_part: "9834120980"
+    sw_version: "BSP-EMP2-24"
+    cal_id: "PSA-BSP-EMP2"
+    ping_ms: 2.8
+    default_coding_hex: "0720010004"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/psa/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM"
+    module_number: "0x7E0"
+    name: "Engine Control Module (PureTech / BlueHDi MD1CS003)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "9836841080"
+    sw_version: "MD1CS003-24"
+    cal_id: "PSA-DV5RC-15HDI"
+    ping_ms: 3.1
+    default_coding_hex: "07E015000102"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/psa/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 780.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "TCM_EAT8"
+    module_number: "0x7E1"
+    name: "Transmission Control Module (Aisin EAT8 8-Speed)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "9832210480"
+    sw_version: "EAT8-ATN8-24"
+    cal_id: "PSA-EAT8-EMP2"
+    ping_ms: 3.3
+    default_coding_hex: "07E1000801"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/psa/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x6AD"
+    response_address: "0x68D"
+    short_code: "ABS_ESP"
+    module_number: "0x6AD"
+    name: "ABS / ESP & Integrated EPB (Bosch ESP9)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "9831109280"
+    sw_version: "ESP90-EMP2"
+    cal_id: "PSA-ESP9-EMP2"
+    ping_ms: 3.4
+    default_coding_hex: "06AD010200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/psa/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x6A1"
+    response_address: "0x681"
+    short_code: "SCR_UREA"
+    module_number: "0x6A1"
+    name: "SCR / AdBlue Dosing & NOx Controller (Denoxtronic)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "9830142080"
+    sw_version: "SCR-EMP2-24"
+    cal_id: "PSA-UREA-DV5"
+    ping_ms: 3.5
+    default_coding_hex: "06A1000401"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/psa/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs:
+      - code: "P20E8"
+        failure_type: "00"
+        severity: "CONFIRMED"
+        mil_on: true
+        description: "Reductant (AdBlue) Pressure Too Low — Tank Pump Module"
+        freeze_frame: {rpm: 1980, speed_kmh: 82, vbat_v: 14.2, coolant_c: 88, odometer_km: 108400, occurrences: 3}
+        possible_causes: ["Failed PSA urea tank pump assembly (requires replacement tank/pump + SCR re-initialization)", "Crystallized urea injector"]
+  - address: "0x620"
+    response_address: "0x504"
+    short_code: "BSI"
+    module_number: "0x620"
+    name: "Built-in Systems Interface (BSI2010 Evo — Service Box Gated)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    hw_part: "9830812480"
+    sw_version: "BSI2010-EVO"
+    cal_id: "PSA-BSI-EMP2"
+    ping_ms: 3.2
+    default_coding_hex: "0620010800"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/psa/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x6A0"
+    response_address: "0x514"
+    short_code: "CLUSTER"
+    module_number: "0x6A0"
+    name: "i-Cockpit Digital Instrument Cluster"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "9834410280"
+    sw_version: "IC-EMP2-24"
+    cal_id: "PSA-ICOCKPIT"
+    ping_ms: 3.5
+    default_coding_hex: "06A001A770"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/psa/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x744"
+    response_address: "0x644"
+    short_code: "SRS"
+    module_number: "0x744"
+    name: "Airbag / Pretensioners ECU"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "9829442880"
+    sw_version: "SRS-EMP2-24"
+    cal_id: "PSA-SRS-EMP2"
+    ping_ms: 3.6
+    default_coding_hex: "0744009901"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/psa/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "psa_scr_adblue_replace_init"
+    title: "SCR / AdBlue Tank, Pump & DeNOx System Replacement Initialization"
+    category: "Emissions Service"
+    ecu_address: "0x6A1"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x06A1"
+    new_coding_hex: "06A1000402"
+    summary: "Re-initialize replacement AdBlue tank/pump pressure line and reset legitimate replacement fault countdown (never disables SCR)."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm new OEM AdBlue tank/pump installed & filled with ISO 22241 urea.", "Snapshot SCR state to Vault and execute pressure-line prime & initialization."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/psa/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "psa_dpf_eolys_additive_reset"
+    title: "ECM FAP / DPF & Eolys Additive Pouch Replacement Counter Reset"
+    category: "Emissions Service"
+    ecu_address: "0x7E0"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E0"
+    new_coding_hex: "07E015000103"
+    summary: "Reset learned FAP soot/cerine mass and Eolys additive pouch volume after physical DPF or additive tank replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm physical FAP / Eolys pouch replaced.", "Archive ECM adaptation block to Vault and reset additive counter."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/psa/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "psa_epb_pad_service"
+    title: "ABS/ESP Rear Electric Parking Brake Dismantling Mode"
+    category: "Brakes & Steering"
+    ecu_address: "0x6AD"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x06AD"
+    new_coding_hex: "06AD010201"
+    summary: "Place rear EPB calipers in dismantling position for pad replacement and run post-assembly calibration."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Chock front wheels.", "Archive ESP state to Vault and command dismantling position."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/psa/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "psa_bsi_servicebox_passthrough"
+    title: "BSI Secure Telecoding & Key Pairing (Stellantis Service Box / SERMI)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x620"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x0620"
+    new_coding_hex: "0620010801"
+    summary: "PSA BSI secure telecoding and immobilizer pairing require official Stellantis DiagBox / Service Box SERMI pass-through."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Switch SafeBridge to USB-C J2534 Pass-Through and authenticate via Stellantis Service Box."]
+    provenance: {source_url: "https://public.servicebox.peugeot.com/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

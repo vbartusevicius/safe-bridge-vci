@@ -1,0 +1,11 @@
+brand_id: "renault_nissan"
+brand_name: "Renault–Nissan–Infiniti Alliance (Renault / Dacia / Nissan / Infiniti)"
+region: "EU / US / Global"
+default_platform_id: "renault_nissan_cmf"
+wmi_prefixes: ["VF1", "UU1", "JN1", "SJN", "1N4", "5N1", "VSK", "JNK", "JN8", "3PC"]
+supported_makes: ["Renault", "Dacia", "Nissan", "Infiniti"]
+oem_portal_name: "Renault CLIP Token / Nissan & Infiniti CONSULT-III+"
+oem_portal_url: "https://as.renault.com/"
+sources:
+  - {name: "CarCoding Renault & Nissan ECU Scan Maps (215+108 modules)", url: "https://carcoding.app/en/ecu/brand/renault/", scope: "Verified shared CMF 11-bit IDs (7E0 ECM, 740/760 ABS, 743/763 Meter, 745/765 BCM/UCH, 752/772 SRS, 742/762 EPS, 744/764 HVAC, 74D/76D IPDM/USM, 79B/7BB LBC BMS)", license: "CLEAN_ROOM"}
+  - {name: "Nissan LEAF / Renault ZOE Open CAN Reference", url: "https://github.com/esmartcontrol/leaf_can_bus_messages", scope: "Verified Alliance EV & CMF active polling request/response pairs", license: "CLEAN_ROOM"}

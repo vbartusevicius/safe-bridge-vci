@@ -1,0 +1,12 @@
+brand_id: "toyota"
+brand_name: "Toyota Motor Corporation (Toyota / Lexus)"
+region: "Global"
+default_platform_id: "toyota_tnga_hybrid_canfd"
+wmi_prefixes: ["JTD", "JTE", "JTM", "JTJ", "JTH", "SB1", "4T1", "5TD", "2T3"]
+supported_makes: ["Toyota", "Lexus"]
+oem_portal_name: "Toyota Techstream / GTS+ (TIS)"
+oem_portal_url: "https://techinfo.toyota.com/"
+sources:
+  - {name: "CarCoding Toyota ECU Scan Map (127 modules)", url: "https://carcoding.app/en/ecu/brand/toyota/", scope: "Verified Toyota 11-bit CAN IDs (7E0 ECM, 7E1 TCM, 7E2 HV Ctrl, 7B0 ABS/VSC, 7A1 EPS, 750 Main Body, 7C0 Meter, 7C4 HVAC, 780 SRS)", license: "CLEAN_ROOM"}
+  - {name: "OBDb Toyota-RAV4 Signalset (CC-BY-SA-4.0)", url: "https://github.com/OBDb/Toyota-RAV4", scope: "Driver-verified TNGA UDS 0x22 DIDs (0x700/7E0, 0x7B0/7B1 AWD, 0x7C0 Meter, 0x7C4 HVAC, 0x750 Main Body)", license: "CC_BY_SA_4_0"}
+  - {name: "SAE J1979 & J1979-3 Standards", url: "https://obd2pid.com/pids", scope: "Universal OBD-II & Hybrid/EV propulsion telemetry", license: "PUBLIC_STANDARD"}

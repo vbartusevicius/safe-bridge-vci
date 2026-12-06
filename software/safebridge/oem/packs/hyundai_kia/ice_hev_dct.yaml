@@ -1,0 +1,242 @@
+id: "hyundai_kia_ice_hev_dct"
+name: "Hyundai / Kia / Genesis — ICE / HEV / DCT Platform"
+platform_code: "HMG_ICE_HEV"
+generation: "2015–2027 (Tucson, Sportage, Santa Fe, Sorento, i30, Ceed, Kona ICE/HEV, Niro)"
+model_years: [2015, 2027]
+platform_notes: "Hyundai/Kia N3/K3 ICE, HEV, and 7-speed/8-speed Dry & Wet DCT architecture over HS-CAN / CAN-FD. Full ECU tree covering ECM, TCM/DCT, ESC/ABS, SRS, CLU, BCM/TPMS, IGPM Gateway, HVAC, MDPS Steering, HEV HCU/BMS, and AWD."
+sample_vin: "KM8J3CA46MU314820"
+sample_model: "2021 Hyundai Tucson / Kia Sportage HEV & 7-DCT"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "CarCoding Hyundai ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/hyundai/", scope: "Verified HMG 11-bit CAN IDs (7E0 ECM, 7E1 TCM, 7D1 ESC, 7D2 SRS, 7C6 CLU, 7A0 BCM, 770 IGPM, 7B3 HVAC, 7D4 MDPS)", license: "CLEAN_ROOM"}
+  - {name: "OBDb Hyundai-Tucson Signalset (CC-BY-SA-4.0)", url: "https://github.com/OBDb/Hyundai-Tucson", scope: "Community-verified HMG ICE/HEV UDS signals", license: "CC_BY_SA_4_0"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM"
+    module_number: "0x7E0"
+    name: "Engine Control Module (Smartstream GDi / CRDi)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "39100-2M810"
+    sw_version: "SIM2K-251-21"
+    cal_id: "HMG-G4FP-16T"
+    ping_ms: 3.1
+    default_coding_hex: "07E02M810001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/hyundai/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 740.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+      - {pid: "0x015C", name: "Engine Oil Temp", value: 91.0, unit: "°C", formula: "A - 40", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "TCM_DCT"
+    module_number: "0x7E1"
+    name: "Transmission Control Module (7-Speed Dry / 8-Speed Wet DCT)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "95440-2D510"
+    sw_version: "DCT7-HMG-21"
+    cal_id: "HMG-D7UF1-TCM"
+    ping_ms: 3.3
+    default_coding_hex: "07E107001204"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/hyundai/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids: []
+    sample_dtcs:
+      - code: "P080A"
+        failure_type: "00"
+        severity: "CONFIRMED"
+        mil_on: true
+        description: "DCT Clutch Touch-Point Position Not Learned"
+        freeze_frame: {rpm: 920, speed_kmh: 0, vbat_v: 13.8, coolant_c: 82, odometer_km: 84200, occurrences: 2}
+        possible_causes: ["Dual-clutch actuator or clutch pack replaced without running DCT touch-point learn"]
+  - address: "0x7D1"
+    response_address: "0x7D9"
+    short_code: "ESC"
+    module_number: "0x7D1"
+    name: "Electronic Stability Control / ABS / EPB"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "58920-N9100"
+    sw_version: "MANDO-ESC-N3"
+    cal_id: "HMG-ESC-21"
+    ping_ms: 3.2
+    default_coding_hex: "07D100401000"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/hyundai/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7D4"
+    response_address: "0x7DC"
+    short_code: "MDPS"
+    module_number: "0x7D4"
+    name: "Motor-Driven Power Steering (C-MDPS / R-MDPS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "56310-N9000"
+    sw_version: "MDPS-N3-21"
+    cal_id: "HMG-MDPS-21"
+    ping_ms: 3.4
+    default_coding_hex: "07D4000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/steering-module/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7C6"
+    response_address: "0x7CE"
+    short_code: "CLU"
+    module_number: "0x7C6"
+    name: "Supervision Instrument Cluster"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "94013-N9100"
+    sw_version: "CLU-N3-21"
+    cal_id: "HMG-CLU-N3"
+    ping_ms: 3.5
+    default_coding_hex: "07C60148E8"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/hyundai/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22B002", name: "Odometer (Metric)", value: 84200.0, unit: "km", formula: "uint24", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x770"
+    response_address: "0x778"
+    short_code: "IGPM"
+    module_number: "0x770"
+    name: "Integrated Gateway & Power Control Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "SGW_SFD1"
+    hw_part: "91950-N9020"
+    sw_version: "IGPM-N3-21"
+    cal_id: "HMG-IGPM-N3"
+    ping_ms: 2.8
+    default_coding_hex: "0770010200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/hyundai/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7A0"
+    response_address: "0x7A8"
+    short_code: "BCM"
+    module_number: "0x7A0"
+    name: "Body Control Module & TPMS Receiver"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "95400-N9110"
+    sw_version: "BCM-N3-21"
+    cal_id: "HMG-BCM-N3"
+    ping_ms: 3.6
+    default_coding_hex: "07A0010400"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/hyundai/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7B3"
+    response_address: "0x7BB"
+    short_code: "HVAC"
+    module_number: "0x7B3"
+    name: "Full-Auto Climate Control Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "97250-N9200"
+    sw_version: "HVAC-N3-21"
+    cal_id: "HMG-HVAC-N3"
+    ping_ms: 3.7
+    default_coding_hex: "07B3010100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/hyundai/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7D2"
+    response_address: "0x7DA"
+    short_code: "SRS"
+    module_number: "0x7D2"
+    name: "Supplemental Restraint System (Airbag)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "95910-N9100"
+    sw_version: "SRS-N3-21"
+    cal_id: "HMG-ACU-N3"
+    ping_ms: 3.5
+    default_coding_hex: "07D2009901"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/hyundai/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E4"
+    response_address: "0x7EC"
+    short_code: "BMS_HEV"
+    module_number: "0x7E4"
+    name: "Hybrid Battery Management System (HEV / PHEV)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    safety_critical: true
+    hw_part: "37513-G2100"
+    sw_version: "BMS-HEV-N3"
+    cal_id: "HMG-HEV-270V"
+    ping_ms: 3.2
+    default_coding_hex: "07E402700097"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/hyundai/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "hmg_dct_clutch_touchpoint"
+    title: "TCM 7-DCT / 8-DCT Clutch Touch-Point & Gear Actuator Learning"
+    category: "Transmission & AWD"
+    ecu_address: "0x7E1"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E1"
+    new_coding_hex: "07E107001205"
+    summary: "Learn odd/even clutch kiss-points and shift fork end-stops after replacing DCT clutch pack or dual actuator."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Ensure PARK selected and clutch temp < 100 °C.", "Snapshot TCM adaptation block to 32 MB Vault.", "Execute UDS 0x31 DCT Touch-Point Learn & clear P080A."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/hyundai/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "hmg_mdps_asp_zero"
+    title: "MDPS Steering Angle Sensor (ASP) Absolute Zero Calibration"
+    category: "Brakes & Steering"
+    ecu_address: "0x7D4"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x07D4"
+    new_coding_hex: "07D4000101"
+    summary: "Zero MDPS steering angle sensor after four-wheel alignment, MDPS coupler replacement, or column service."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Center steering wheel dead-straight.", "Archive MDPS offset to Vault and execute ASP Calibration."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/steering-module/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "hmg_esc_epb_service"
+    title: "ESC / EPB Rear Brake Pad Change Mode & Bleed"
+    category: "Brakes & Steering"
+    ecu_address: "0x7D1"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07D1"
+    new_coding_hex: "07D100401001"
+    summary: "Retract rear EPB actuators for brake pad replacement and re-index clamping point."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Chock front wheels.", "Snapshot ESC state to Vault and execute EPB pad-change routine."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/hyundai/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}

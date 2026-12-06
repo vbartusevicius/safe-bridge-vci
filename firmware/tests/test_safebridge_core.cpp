@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "BoardPins.hpp"
+#include "OemCatalog.hpp"
 #include "WebAssets.hpp"
 #include "safebridge/DoipFrame.hpp"
 #include "safebridge/PowerSleepManager.hpp"
@@ -422,6 +423,34 @@ void test_packed_offline_webui_assets_are_valid_gzip() {
   std::printf("[PASS] test_packed_offline_webui_assets_are_valid_gzip (%zu B gzipped)\n", total_gz);
 }
 
+void test_generated_oem_catalog_wmi_and_mux_routing() {
+  static_assert(oem::kPlatformPackCount >= 37U);
+  static_assert(oem::kTotalEcuCount >= 390U);
+  static_assert(oem::kTotalWorkflowCount >= 1700U);
+  static_assert(oem::decodeVinYear("WVWZZZCDZRW104821") == 2024U);
+  static_assert(oem::decodeVinYear("YV1DZ8256F2714920") == 2015U);
+
+  // Jaguar (SAJ -> JLR DoIP Opt 1), Infiniti (JNK -> Alliance CMF CAN-FD)
+  const auto* jag = oem::resolveVinBusRule("SAJAA01A4RM148210");
+  assert(jag != nullptr && std::strcmp(jag->brand_id, "jlr") == 0 && jag->default_mux == BusMuxMode::DoipOption1);
+  const auto* inf = oem::resolveVinBusRule("JNKCV51E8RM148210");
+  assert(inf != nullptr && std::strcmp(inf->brand_id, "renault_nissan") == 0 &&
+         inf->default_mux == BusMuxMode::DefaultTripleCanFd);
+
+  // Generation-aware mux routing: GM 2018 SW-CAN vs GM 2024 DoIP Opt 2; Porsche 2017 CAN vs 2024 DoIP Opt 1
+  assert(oem::resolveDefaultMuxForVin("1G1FB1RX6J0148920") == BusMuxMode::GmSwCan);
+  assert(oem::resolveDefaultMuxForVin("1G1YC2D40R5109842") == BusMuxMode::DoipOption2);
+  assert(oem::resolveDefaultMuxForVin("WP0AB2A99HS124810") == BusMuxMode::DefaultTripleCanFd);
+  assert(oem::resolveDefaultMuxForVin("WP0ZZZ99ZRS218420") == BusMuxMode::DoipOption1);
+
+  // Unknown VIN safely falls back to DefaultTripleCanFd (0 mA relay draw)
+  assert(oem::resolveVinBusRule("ZZZ00000000000000") == nullptr);
+  assert(oem::resolveDefaultMuxForVin("ZZZ00000000000000") == BusMuxMode::DefaultTripleCanFd);
+
+  std::printf("[PASS] test_generated_oem_catalog_wmi_and_mux_routing (%zu packs, %zu ECUs, %zu WFs)\n",
+              oem::kPlatformPackCount, oem::kTotalEcuCount, oem::kTotalWorkflowCount);
+}
+
 }  // namespace
 
 int main() {
@@ -434,6 +463,7 @@ int main() {
   test_spi_bridge_frame_crc32_and_corruption_rejection();
   test_stm32_an2606_rom_flasher_end_to_end_and_verify_mismatch();
   test_packed_offline_webui_assets_are_valid_gzip();
-  std::printf("ALL 9 SAFEBRIDGE VCI FIRMWARE & WEB-UI SUITES PASSED (ASan + UBSan).\n");
+  test_generated_oem_catalog_wmi_and_mux_routing();
+  std::printf("ALL 10 SAFEBRIDGE VCI FIRMWARE & WEB-UI SUITES PASSED (ASan + UBSan).\n");
   return 0;
 }

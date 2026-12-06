@@ -1,0 +1,182 @@
+id: "stellantis_alfa_giorgio"
+name: "Stellantis Alfa Romeo — Giorgio Platform (Giulia 952 / Stelvio 949 / Tonale)"
+platform_code: "ALFA_GIORGIO"
+generation: "2016–2027 (Alfa Romeo Giulia 952, Stelvio 949, Tonale 965)"
+model_years: [2016, 2027]
+wmi_prefixes: ["ZAR"]
+supported_makes: ["Alfa Romeo"]
+powertrains: ["ICE", "DIESEL", "PHEV"]
+platform_notes: "Alfa Romeo Giorgio architecture using 29-bit ISO 15765 normal-fixed UDS (0x18DAxxF1) + 11-bit powertrain (0x7E0/0x7E1) behind MY2018+ FCA Security Gateway (SGW 0x47E). Features Continental MKC1 Integrated Brake-by-Wire (IBS), ZF 8HP50/75, Q4 Active Transfer Case (DTCM 0x18DA1AF1), and BCM 29-bit PROXI."
+sample_vin: "ZARFANAN8R7684120"
+sample_model: "2024 Alfa Romeo Giulia (952) / Stelvio (949) Q4 (Giorgio)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "CarCoding Alfa Romeo Giulia/Stelvio & Fiat 29-bit Maps", url: "https://carcoding.app/en/supported-vehicles/alfa-romeo/giulia-952/", scope: "Verified Giorgio 29-bit BCM/Cluster/ABS/EPS/DTCM & 0x47E SGW", license: "CLEAN_ROOM"}
+  - {name: "Simple OBD2 for Alfa Romeo Giulia", url: "https://github.com/ClaudeMarais/Simple_OBD2_for_AlfaRomeoGiulia/blob/main/Simple_OBD2_for_AlfaRomeoGiulia.ino", scope: "Giulia 952 HS-CAN & SGW architecture notes", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x47E"
+    response_address: "0x47F"
+    short_code: "SGW"
+    module_number: "0x47E"
+    name: "Security Gateway Module (MY2018+ AutoAuth / SERMI Firewall)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    hw_part: "50554820"
+    sw_version: "SGW-952-24"
+    cal_id: "ALFA-SGW-952"
+    ping_ms: 2.7
+    default_coding_hex: "047E095201"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fiat/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM"
+    module_number: "0x10"
+    name: "Engine Control Module (2.0T MultiAir / 2.2 JTDm / 2.9 V6 QV)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "55284120"
+    sw_version: "MM10JA-952"
+    cal_id: "ALFA-20T-280"
+    ping_ms: 3.1
+    default_coding_hex: "07E0095201"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fiat/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 780.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "TCM"
+    module_number: "0x18"
+    name: "Transmission Control Module (ZF 8HP50 / 8HP75)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "55281040"
+    sw_version: "ZF8HP50-952"
+    cal_id: "ALFA-ZF8HP"
+    ping_ms: 3.3
+    default_coding_hex: "07E1085001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fiat/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DA28F1"
+    response_address: "0x18DAF128"
+    short_code: "IBS_ABS"
+    module_number: "0x28"
+    name: "Integrated Brake System (Continental MKC1 Brake-by-Wire & EPB)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps 29-bit CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "UDS_29BIT"
+    safety_critical: true
+    hw_part: "50559120"
+    sw_version: "MKC1-952-24"
+    cal_id: "ALFA-IBS-MKC1"
+    ping_ms: 3.4
+    default_coding_hex: "2801095200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fiat/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DA1AF1"
+    response_address: "0x18DAF11A"
+    short_code: "DTCM_Q4"
+    module_number: "0x1A"
+    name: "Q4 Active Transfer Case / Drivetrain Control Module (DTCM)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps 29-bit CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "UDS_29BIT"
+    hw_part: "50554110"
+    sw_version: "DTCM-Q4-952"
+    cal_id: "ALFA-Q4-AWD"
+    ping_ms: 3.5
+    default_coding_hex: "1A00040100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fiat/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DA30F1"
+    response_address: "0x18DAF130"
+    short_code: "EPS"
+    module_number: "0x30"
+    name: "Electric Power Steering (Dual-Pinion EPS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps 29-bit CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "UDS_29BIT"
+    hw_part: "50558210"
+    sw_version: "EPS-952-24"
+    cal_id: "ALFA-EPS-952"
+    ping_ms: 3.4
+    default_coding_hex: "30000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fiat/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DA60F1"
+    response_address: "0x18DAF160"
+    short_code: "IPC"
+    module_number: "0x60"
+    name: "Digital Cannocchiale Instrument Cluster"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps 29-bit CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "UDS_29BIT"
+    hw_part: "50569210"
+    sw_version: "IPC-952-24"
+    cal_id: "ALFA-IPC-952"
+    ping_ms: 3.5
+    default_coding_hex: "6000095200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fiat/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DAC7F1"
+    response_address: "0x18DAF1C7"
+    short_code: "BCM"
+    module_number: "0xC7"
+    name: "Body Control Module 29-bit (PROXI Configuration Master)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps 29-bit CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "UDS_29BIT"
+    hw_part: "50564120"
+    sw_version: "BCM-952-24"
+    cal_id: "ALFA-BCM-PROXI"
+    ping_ms: 3.4
+    default_coding_hex: "C701095200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/body-control-module/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DAC0F1"
+    response_address: "0x18DAF1C0"
+    short_code: "ORC_SRS"
+    module_number: "0xC0"
+    name: "Occupant Restraint Controller / Airbag"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps 29-bit CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "UDS_29BIT"
+    safety_critical: true
+    hw_part: "50554910"
+    sw_version: "ORC-952-24"
+    cal_id: "ALFA-ORC-952"
+    ping_ms: 3.5
+    default_coding_hex: "C0009901"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fiat/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows: []

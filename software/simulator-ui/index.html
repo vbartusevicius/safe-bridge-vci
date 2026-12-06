@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SafeBridge HIL — Vehicle &amp; OBD-II Hardware Bench Simulator</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23D97706'/><text x='16' y='21' text-anchor='middle' fill='%23111' font-family='sans-serif' font-size='13' font-weight='800'>HIL</text></svg>" />
+  <link rel="stylesheet" href="/simulator/sim.css" />
+</head>
+<body>
+  <!-- TOP HIL TEST BENCH BAR -->
+  <header class="hil-bar">
+    <div class="hb-left">
+      <span class="hil-badge">HIL BENCH</span>
+      <strong>Vehicle &amp; OBD-II Network Simulator</strong>
+      <div class="veh-switch">
+        <select id="simVehicleSel" class="hil-select"></select>
+        <input id="simCustomVin" class="hil-input mono" placeholder="Custom 17-char VIN..." maxlength="17" style="width:175px;" />
+        <button id="btnSimVin" class="hil-btn primary">Apply VIN</button>
+      </div>
+    </div>
+    <div class="hb-right">
+      <span class="mono hil-status" id="simLivePill">IDLE_BAY · 12.76 V</span>
+      <a href="/" target="_blank" class="open-user-btn">Open User UI &nearr;</a>
+    </div>
+  </header>
+
+  <main class="hil-stage">
+    <!-- ROW 1: VIRTUAL INSTRUMENT CLUSTER (CANoe .xvp STYLE) + SCENE DIRECTOR -->
+    <section class="hil-top-grid">
+      <!-- VIRTUAL VEHICLE CLUSTER -->
+      <div class="hil-panel cluster-panel">
+        <div class="panel-head">
+          <h2>Virtual Instrument Cluster</h2>
+          <div class="telltales mono">
+            <span id="ttMil" class="tt">MIL</span>
+            <span id="ttBatt" class="tt">BATT &lt;12.4V</span>
+            <span id="ttHood" class="tt on">HOOD OPEN</span>
+            <span id="ttIgn" class="tt ok">KL15 ON</span>
+            <span id="ttPt" class="tt">PASS-THROUGH</span>
+          </div>
+        </div>
+        <div class="gauges-row" id="gaugeHost"></div>
+        <div class="cluster-meta mono" id="clusterMeta"></div>
+      </div>
+
+      <!-- DRIVING SCENES & SCENARIO DIRECTOR -->
+      <div class="hil-panel scene-panel">
+        <div class="panel-head">
+          <h2>Road Scenes &amp; Test Scenarios</h2>
+          <button id="btnSeedSpin" class="hil-btn primary">Generate 25 s Road-Spin Log</button>
+        </div>
+        <p class="sub">Switch live 10 Hz vehicle dynamics to test charts, recordings, anti-brick interlocks, and DPF thermal behavior in the pure User UI.</p>
+        <div class="scene-cards" id="scenarioGrid"></div>
+      </div>
+    </section>
+
+    <!-- ROW 2: PHYSICAL SWITCHBOARD + ECU FAULT MATRIX & OEM SIGNER + LIVE BUS TRAFFIC -->
+    <section class="hil-bottom-grid">
+      <!-- PHYSICAL SWITCHBOARD & ELECTRICAL FAULTS -->
+      <div class="hil-panel">
+        <div class="panel-head">
+          <h2>Electrical &amp; Physical Switchboard</h2>
+          <button id="btnPresetHealthy" class="hil-btn">Reset Healthy Bay</button>
+        </div>
+
+        <div class="switch-row">
+          <button id="btnToggleIgn" class="switch-tile on"><span>Ignition KL15</span><strong id="lblIgnTile">ON (KOEO)</strong></button>
+          <button id="btnToggleHood" class="switch-tile on"><span>Hood Latch</span><strong id="lblHoodTile">OPEN</strong></button>
+        </div>
+
+        <div class="sliders-box">
+          <label class="sl-row">
+            <div class="sl-top"><span>Battery Voltage (VBAT)</span><strong class="mono" id="sVbatLbl">12.76 V</strong></div>
+            <input type="range" id="sVbat" min="10200" max="15500" step="50" value="12760" />
+          </label>
+          <label class="sl-row">
+            <div class="sl-top"><span>Vehicle Speed</span><strong class="mono" id="sSpeedLbl">0 km/h</strong></div>
+            <input type="range" id="sSpeed" min="0" max="160" step="5" value="0" />
+          </label>
+          <label class="sl-row">
+            <div class="sl-top"><span>Alternator AC Ripple</span><strong class="mono" id="sRipLbl">48 mVpp</strong></div>
+            <input type="range" id="sRip" min="0" max="700" step="10" value="48" />
+          </label>
+          <label class="sl-row">
+            <div class="sl-top"><span>Adapter PCB Temp</span><strong class="mono" id="sTempLbl">34 °C</strong></div>
+            <input type="range" id="sTemp" min="20" max="90" step="1" value="34" />
+          </label>
+        </div>
+
+        <h3>1-Click Fault Presets</h3>
+        <div class="preset-grid">
+          <button id="btnPresetLowV" class="hil-btn danger">Weak Battery (11.6 V)</button>
+          <button id="btnPresetCrank" class="hil-btn danger">Starter Crank Dip (9.6 V)</button>
+          <button id="btnPresetRipple" class="hil-btn danger">Bad Diode Ripple (580 mV)</button>
+          <button id="btnPresetMoving" class="hil-btn danger">Moving Car (65 km/h)</button>
+        </div>
+      </div>
+
+      <!-- PER-ECU NETWORK FAULT MATRIX & MOCK OEM / SERMI SIGNER -->
+      <div class="hil-panel">
+        <div class="panel-head">
+          <h2>ECU Bus Matrix &amp; DTC Injection</h2>
+          <select id="quickDtcPreset" class="hil-select mono" style="width:190px;" title="DTC code to inject when clicking +DTC">
+            <option value="P0301|Cylinder 1 Misfire Detected">P0301 · Cyl 1 Misfire</option>
+            <option value="P0420|Catalyst Efficiency Below Threshold">P0420 · Catalyst Low</option>
+            <option value="P2002|DPF Efficiency Below Threshold">P2002 · DPF Blocked</option>
+            <option value="U0100|Lost Communication With ECM/PCM">U0100 · Lost Comm</option>
+            <option value="C1113|AWD Haldex Pump Calibration Missing">C1113 · Haldex Cal</option>
+          </select>
+        </div>
+        <div id="simEcuTable" class="ecu-matrix"></div>
+
+        <h3 style="margin-top:14px;">Mock OEM / EU SERMI Token Signer</h3>
+        <div id="simChallengeBox" class="signer-box mono">No pending ECU challenge from User UI.</div>
+      </div>
+
+      <!-- LIVE CAN / UDS / SAFETY BUS TRAFFIC MONITOR -->
+      <div class="hil-panel">
+        <div class="panel-head">
+          <h2>Live Bus &amp; UDS Event Monitor</h2>
+          <span class="mono sub" id="logCountLbl">0 events</span>
+        </div>
+        <pre id="simBusLog" class="bus-console mono"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="/simulator/sim.js"></script>
+</body>
+</html>

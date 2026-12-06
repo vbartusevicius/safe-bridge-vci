@@ -1,0 +1,13 @@
+brand_id: "byd"
+brand_name: "BYD Auto (Build Your Dreams)"
+region: "EU / Asia / Global"
+default_platform_id: "byd_e_platform_3"
+wmi_prefixes: ["LGX", "LC0", "LPE"]
+supported_makes: ["BYD"]
+oem_portal_name: "BYD VDS / Authorized EU Portal"
+oem_portal_url: "https://www.byd.com/"
+default_powertrains: ["EV", "PHEV"]
+workflow_templates: ["ALL"]
+sources:
+  - {name: "CarCoding BYD ECU Scan Map (80 modules)", url: "https://carcoding.app/en/ecu/brand/byd/", scope: "Verified BYD 11-bit CAN IDs (7E0 VCU, 7E3 MCU, 782 IPB, 7F1 SRS, 7E7 BMS, 783 EPS, 7F2 FMRR Radar, 704 MPC Camera, 741 BCM, 700 BPCM)", license: "CLEAN_ROOM"}
+  - {name: "SAE J1979-3 ZEVonUDS Standard", url: "https://www.sae.org/standards/content/j1979-3_202205/", scope: "Statutory HV Blade LFP BMS SOH & cell delta reads", license: "PUBLIC_STANDARD"}

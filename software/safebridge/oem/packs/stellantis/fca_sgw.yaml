@@ -1,0 +1,189 @@
+id: "stellantis_fca_sgw"
+name: "Stellantis FCA — Jeep / Fiat / Alfa Romeo / RAM (SGW)"
+platform_code: "FCA_SGW"
+generation: "2018–2027 (Jeep Wrangler JL/Grand Cherokee, RAM 1500 DT, Alfa Giulia/Stelvio, Fiat 500X/Ducato)"
+model_years: [2018, 2027]
+wmi_prefixes: ["1C4", "1C6", "2C3", "ZFA", "ZAC"]
+supported_makes: ["Jeep", "Fiat", "RAM", "Dodge", "Chrysler", "Abarth"]
+is_brand_default: true
+powertrains: ["ICE", "DIESEL", "PHEV"]
+platform_notes: "FCA CUSW / Giorgio / DT architecture behind the 2018+ Security Gateway Module (SGW 0x47E). Read-only OBD-II/UDS scans work directly; clearing DTCs and bidirectional writes require legal AutoAuth / Stellantis wiTECH / EU SERMI session (honestly marked OEM_SFD2_SERMI, zero SGW bypass)."
+sample_vin: "1C4HJXDG8RW192840"
+sample_model: "2024 Jeep Wrangler JL / RAM 1500 / Alfa Romeo Giulia (FCA SGW)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "CarCoding FCA & Fiat ECU Scan Maps", url: "https://carcoding.app/en/ecu/brand/fiat/", scope: "Verified 0x47E SGW, 0x7E0 PCM, 0x7E1 TCM, 0x747 ABS, 0x744 ORC, 0x742 IPC, 0x75A EPS, 0x620 BCM, 0x753 ACC", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x47E"
+    response_address: "0x47F"
+    short_code: "SGW"
+    module_number: "0x47E"
+    name: "Security Gateway Module (AutoAuth / SERMI Firewall)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    hw_part: "68430432 AA"
+    sw_version: "SGW-FCA-24"
+    cal_id: "FCA-SGW-AUTH"
+    ping_ms: 2.6
+    default_coding_hex: "047E00AA0100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fiat/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "PCM"
+    module_number: "0x7E0"
+    name: "Powertrain Control Module (Pentastar / Hurricane / MultiJet)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    hw_part: "68522410 AB"
+    sw_version: "GPEC5-2024"
+    cal_id: "FCA-GPEC5-36V6"
+    ping_ms: 3.1
+    default_coding_hex: "07E036000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fca/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 660.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "TCM"
+    module_number: "0x7E1"
+    name: "Transmission Control Module (ZF 8HP50 / 850RE)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    hw_part: "68482104 AA"
+    sw_version: "ZF850RE-24"
+    cal_id: "FCA-TCM-8HP"
+    ping_ms: 3.3
+    default_coding_hex: "07E108500001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fca/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x747"
+    response_address: "0x4C7"
+    short_code: "ABS"
+    module_number: "0x747"
+    name: "Anti-Lock Brake / ESC Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "68492014 AB"
+    sw_version: "ABS-FCA-24"
+    cal_id: "FCA-ABS-JL"
+    ping_ms: 3.4
+    default_coding_hex: "0747010200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fca/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x75A"
+    response_address: "0x4DA"
+    short_code: "EPS"
+    module_number: "0x75A"
+    name: "Electric Power Steering"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    hw_part: "68462100 AA"
+    sw_version: "EPS-FCA-24"
+    cal_id: "FCA-EPS-JL"
+    ping_ms: 3.5
+    default_coding_hex: "075A000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fca/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x742"
+    response_address: "0x4C2"
+    short_code: "IPC"
+    module_number: "0x742"
+    name: "Instrument Panel Cluster (EMIC)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    hw_part: "68504210 AA"
+    sw_version: "IPC-FCA-24"
+    cal_id: "FCA-IPC-JL"
+    ping_ms: 3.6
+    default_coding_hex: "0742008020"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fca/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x620"
+    response_address: "0x504"
+    short_code: "BCM"
+    module_number: "0x620"
+    name: "Body Control Module (PROXI Configuration Master)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    hw_part: "68491024 AC"
+    sw_version: "BCM-FCA-24"
+    cal_id: "FCA-BCM-PROXI"
+    ping_ms: 3.4
+    default_coding_hex: "0620010408"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fiat/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x744"
+    response_address: "0x4C4"
+    short_code: "ORC"
+    module_number: "0x744"
+    name: "Occupant Restraint Controller (SRS Airbag)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "68482910 AA"
+    sw_version: "ORC-FCA-24"
+    cal_id: "FCA-ORC-JL"
+    ping_ms: 3.5
+    default_coding_hex: "0744009910"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fca/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x753"
+    response_address: "0x4D3"
+    short_code: "ACC"
+    module_number: "0x753"
+    name: "Forward Radar Adaptive Cruise Control Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    hw_part: "68478210 AA"
+    sw_version: "ACC-FCA-24"
+    cal_id: "FCA-ACC-JL"
+    ping_ms: 3.6
+    default_coding_hex: "0753010040"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/fca/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "fca_sgw_autoauth_passthrough"
+    title: "SGW Authenticated Unlock & PROXI Alignment (AutoAuth / wiTECH / SERMI)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x47E"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x047E"
+    new_coding_hex: "047E00AA0101"
+    summary: "2018+ FCA Security Gateway (0x47E) requires signed AutoAuth / Stellantis wiTECH / EU SERMI session for DTC clear, PROXI alignment, and adaptations."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Enable SafeBridge Pass-Through or submit signed AutoAuth/SERMI SGW unlock token."]
+    provenance: {source_url: "https://webapp.autoauth.com/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

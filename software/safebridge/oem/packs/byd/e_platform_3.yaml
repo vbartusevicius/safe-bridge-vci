@@ -1,0 +1,194 @@
+id: "byd_e_platform_3"
+name: "BYD — e-Platform 3.0 & DM-i (Atto 3 / Seal / Dolphin / Han / Tang)"
+platform_code: "BYD_E3"
+generation: "2021–2027 (Atto 3, Seal, Dolphin, Seal U DM-i, Han, Tang)"
+model_years: [2021, 2027]
+is_brand_default: true
+powertrains: ["EV", "PHEV"]
+platform_notes: "BYD e-Platform 3.0 8-in-1 electric powertrain & Blade LFP battery over 11-bit HS-CAN / CAN-FD (500 kbps). Full 10-ECU tree covering VCU (0x7E0), Drive Motor MCU (0x7E3), Blade LFP BMS (0x7E7), Integrated Power Brake IPB (0x782), EPS (0x783), Body Control (0x741), BPCM (0x700), Front Radar FMRR (0x7F2), Front Camera MPC (0x704), and SRS (0x7F1)."
+sample_vin: "LGXCE4CB4R0148920"
+sample_model: "2024 BYD Seal / Atto 3 / Dolphin (e-Platform 3.0)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "CarCoding BYD ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/byd/", scope: "Verified BYD 11-bit CAN request/response IDs (+0x08)", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "VCU"
+    module_number: "0x7E0"
+    name: "EV Drive Unit / Vehicle Control Unit (8-in-1 Domain)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    roles: ["EV_DRIVE", "GATEWAY"]
+    hw_part: "BYD-VCU-E30"
+    sw_version: "VCU-E3-24"
+    cal_id: "BYD-SEAL-VCU"
+    ping_ms: 2.9
+    default_coding_hex: "07E0030001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/byd/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E3"
+    response_address: "0x7EB"
+    short_code: "MCU"
+    module_number: "0x7E3"
+    name: "Drive Motor Controller / SiC Inverter"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "BYD-MCU-230KW"
+    sw_version: "MCU-E3-24"
+    cal_id: "BYD-SEAL-MCU"
+    ping_ms: 3.0
+    default_coding_hex: "07E3023001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/byd/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E7"
+    response_address: "0x7EF"
+    short_code: "BMS_BLADE"
+    module_number: "0x7E7"
+    name: "Blade LFP High-Voltage Battery Management System"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    safety_critical: true
+    hw_part: "BYD-BMS-82KWH"
+    sw_version: "BLADE-BMS-24"
+    cal_id: "BYD-LFP-82"
+    ping_ms: 2.8
+    default_coding_hex: "07E7009900"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/byd/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22F45B", name: "Blade LFP Pack SOH (J1979-3)", value: 99.2, unit: "%", formula: "SAE J1979-3 ZEVonUDS", provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x782"
+    response_address: "0x78A"
+    short_code: "IPB_ABS"
+    module_number: "0x782"
+    name: "Integrated Power Brake (Bosch IPB Regen Blend & EPB)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "BYD-IPB-E30"
+    sw_version: "IPB-BYD-24"
+    cal_id: "BYD-IPB-SEAL"
+    ping_ms: 3.1
+    default_coding_hex: "0782010200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/byd/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x783"
+    response_address: "0x78B"
+    short_code: "EPS"
+    module_number: "0x783"
+    name: "Electric Power Steering"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "BYD-EPS-E30"
+    sw_version: "EPS-BYD-24"
+    cal_id: "BYD-EPS-SEAL"
+    ping_ms: 3.2
+    default_coding_hex: "0783000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/byd/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x741"
+    response_address: "0x749"
+    short_code: "BCM"
+    module_number: "0x741"
+    name: "Body Control & Heat-Pump Thermal Domain"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    roles: ["BCM", "HVAC", "CLUSTER", "TPMS"]
+    hw_part: "BYD-BCM-E30"
+    sw_version: "BCM-BYD-24"
+    cal_id: "BYD-BCM-SEAL"
+    ping_ms: 3.3
+    default_coding_hex: "0741010400"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/byd/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x700"
+    response_address: "0x708"
+    short_code: "BPCM_OBC"
+    module_number: "0x700"
+    name: "Battery Power Control / 11 kW OBC & HV-12V DC-DC"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "BYD-BPCM-E30"
+    sw_version: "BPCM-BYD-24"
+    cal_id: "BYD-OBC-SEAL"
+    ping_ms: 3.2
+    default_coding_hex: "0700001100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/byd/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x704"
+    response_address: "0x70C"
+    short_code: "MPC_CAM"
+    module_number: "0x704"
+    name: "DiPilot Multipurpose Front ADAS Camera (MPC)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "BYD-MPC-E30"
+    sw_version: "MPC-BYD-24"
+    cal_id: "BYD-DIPILOT-CAM"
+    ping_ms: 3.4
+    default_coding_hex: "0704000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/byd/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7F2"
+    response_address: "0x7FA"
+    short_code: "FMRR_RADAR"
+    module_number: "0x7F2"
+    name: "Front Millimeter-Wave Radar (FMRR ACC/AEB)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "BYD-FMRR-E30"
+    sw_version: "FMRR-BYD-24"
+    cal_id: "BYD-RADAR-SEAL"
+    ping_ms: 3.5
+    default_coding_hex: "07F2000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/byd/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7F1"
+    response_address: "0x7F9"
+    short_code: "SRS"
+    module_number: "0x7F1"
+    name: "Supplemental Restraint System (Airbag)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "BYD-SRS-E30"
+    sw_version: "SRS-BYD-24"
+    cal_id: "BYD-SRS-SEAL"
+    ping_ms: 3.4
+    default_coding_hex: "07F1009901"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/byd/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows: []

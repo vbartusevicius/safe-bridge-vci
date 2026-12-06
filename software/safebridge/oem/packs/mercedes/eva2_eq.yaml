@@ -1,0 +1,158 @@
+id: "mercedes_eva2_eq"
+name: "Mercedes-Benz — EVA2 / EQ Electric Platform (EQE / EQS DoIP)"
+platform_code: "EVA2_EQ"
+generation: "2021–2027 (EQS V297, EQE V295, EQS SUV X296, EQE SUV X294)"
+model_years: [2021, 2027]
+vin_vds_patterns: ["CG", "EG", "DM", "297", "295", "296", "294"]
+vin_vds_required: true
+powertrains: ["EV"]
+platform_notes: "Mercedes-Benz EVA2 dedicated EV architecture (EQE/EQS) running DoIP Option 1 (Pins 3/11 & 12/13 + Pin 8 wake) with ZEVonUDS statutory HV-BMS read support and strict ZenZefi X.509 certificate gating on gateway/MBUX/ADAS writes."
+sample_vin: "W1KCG2DB8RA041290"
+sample_model: "2024 Mercedes-Benz EQS 450+ / EQE 350 (EVA2 EQ)"
+default_mux_mode: "DOIP_OPTION_1"
+
+sources:
+  - {name: "ENET/DoIP Mercedes EQ Compatibility", url: "https://enetwifi.com/mercedes-doip-adapter.html", scope: "EQS/EQE/EQC DoIP Option 1 Ethernet diagnostics", license: "CLEAN_ROOM"}
+  - {name: "SAE J1979-3 ZEVonUDS Standard", url: "https://www.sae.org/standards/content/j1979-3_202205/", scope: "Unauthenticated HV-BMS SOH, pack voltage & propulsion DTC read", license: "PUBLIC_STANDARD"}
+
+ecus:
+  - address: "0x7E4"
+    response_address: "0x7EC"
+    short_code: "BMS_HV"
+    module_number: "BMS"
+    name: "High-Voltage Battery Management System (ZEVonUDS)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / CAN-FD"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OPEN"
+    protocol: "DOIP_ISO13400"
+    safety_critical: true
+    hw_part: "A297 900 18 02"
+    sw_version: "BMS-EVA2-24"
+    cal_id: "MB-EVA2-108KWH"
+    ping_ms: 1.5
+    default_coding_hex: "07E401080098"
+    provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x22F45B", name: "HV Battery Pack SOH (J1979-3)", value: 98.1, unit: "%", formula: "SAE J1979-3 ZEVonUDS", provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E5"
+    response_address: "0x7ED"
+    short_code: "OBC_DCDC"
+    module_number: "OBC"
+    name: "On-Board AC Charger & HV-to-12V DC-DC Converter"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "A297 900 44 04"
+    sw_version: "OBC-22KW-EVA2"
+    cal_id: "MB-OBC-EVA2"
+    ping_ms: 1.6
+    default_coding_hex: "07E500220010"
+    provenance: {source_url: "https://enetwifi.com/mercedes-doip-adapter.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "EATS_R"
+    module_number: "CPC/eATS"
+    name: "Electric Drive Train Control & Rear eATS Inverter"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "A297 900 11 08"
+    sw_version: "CPC-NG-EVA2"
+    cal_id: "MB-EATS-R-297"
+    ping_ms: 1.4
+    default_coding_hex: "07E002970001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mercedes/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E3"
+    response_address: "0x7EB"
+    short_code: "ESP_EQ"
+    module_number: "ESP"
+    name: "Regenerative Brake & Stability Control (ESP + EPB)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    safety_critical: true
+    hw_part: "A297 900 62 01"
+    sw_version: "ESP-EVA2-24"
+    cal_id: "MB-ESP-297"
+    ping_ms: 1.6
+    default_coding_hex: "07E302970100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mercedes/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E4_EPS"
+    response_address: "0x7EC_EPS"
+    short_code: "EPS_RAS"
+    module_number: "EPS"
+    name: "Front Electric Power Steering & Rear-Axle Steering"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "A297 900 28 03"
+    sw_version: "EPS-EVA2-10DEG"
+    cal_id: "MB-EPS-RAS-297"
+    ping_ms: 1.7
+    default_coding_hex: "2970010A00"
+    provenance: {source_url: "https://enetwifi.com/mercedes-doip-adapter.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x1010"
+    response_address: "0x0E80"
+    short_code: "EZS_EVA2"
+    module_number: "EZS"
+    name: "Central Gateway & ZenZefi Security Controller"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "A297 900 70 10"
+    sw_version: "EZS-EVA2-Z2"
+    cal_id: "MB-EZS-297"
+    ping_ms: 1.2
+    default_coding_hex: "10100297AA00"
+    provenance: {source_url: "https://enetwifi.com/mercedes-doip-adapter.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "mb_eva2_epb_service"
+    title: "ESP_EQ Rear Brake Pad Service Position (DoIP)"
+    category: "Brakes & Steering"
+    ecu_address: "0x7E3"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E3"
+    new_coding_hex: "07E302970101"
+    summary: "Retract rear EPB actuators for pad replacement and run post-service clamp initialization on EQE/EQS."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Chock wheels and verify 12 V aux bus >= 12.5 V.", "Archive ESP_EQ state to Vault and command pad-change mode."]
+    provenance: {source_url: "https://enetwifi.com/mercedes-doip-adapter.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "mb_eva2_zenzefi_xentry"
+    title: "EVA2 ZenZefi Certificate Unlock & HV Module Commissioning (XENTRY)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x1010"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x1010"
+    new_coding_hex: "10100297AA01"
+    summary: "EVA2 HV battery/MBUX/EZS commissioning requires signed Mercedes-Benz ZenZefi X.509 certificates via XENTRY PassThru."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Enable SafeBridge DoIP Option 1 Pass-Through and launch Mercedes-Benz XENTRY / SERMI."]
+    provenance: {source_url: "https://b2bconnect.mercedes-benz.com/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

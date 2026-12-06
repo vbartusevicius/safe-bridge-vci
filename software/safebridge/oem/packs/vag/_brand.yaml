@@ -1,0 +1,15 @@
+brand_id: "vag"
+brand_name: "VAG Group (VW / Audi / Skoda / SEAT / Cupra)"
+region: "EU / Global"
+default_platform_id: "vag_mqb_evo_sfd"
+wmi_prefixes: ["WVW", "WVG", "WAU", "WA1", "TMB", "VSS", "3VW", "1VW", "1V2"]
+supported_makes: ["Volkswagen", "VW", "Audi", "Skoda", "SEAT", "Cupra"]
+oem_portal_name: "VAG erWin / ODIS SFD2"
+oem_portal_url: "https://erwin.volkswagen.de/"
+default_powertrains: ["ICE", "DIESEL", "HEV", "PHEV"]
+workflow_templates: ["ALL"]
+sources:
+  - {name: "Ross-Tech VCDS Wiki", url: "https://wiki.ross-tech.com/", scope: "VAG module numbering (01/02/03/08/09/15/17/19/22/44/5F/A5), basic settings & adaptations", license: "CLEAN_ROOM"}
+  - {name: "CarCoding Volkswagen ECU Scan Map (715 modules)", url: "https://carcoding.app/en/ecu/brand/volkswagen/", scope: "Verified 11-bit (+0x6A) & 29-bit MEB/EVO CAN request/response IDs", license: "CLEAN_ROOM"}
+  - {name: "OBDb Volkswagen Signalset (CC-BY-SA-4.0)", url: "https://github.com/OBDb/Volkswagen", scope: "Community-verified VAG UDS 0x22 DIDs & scaling formulas", license: "CC_BY_SA_4_0"}
+  - {name: "ISO 14229-1 (UDS) & ISO 13400-2:2025 (DoIP)", url: "https://www.iso.org/standard/72439.html", scope: "UDS services and DoIP Option 1 transport", license: "PUBLIC_STANDARD"}

@@ -1,0 +1,237 @@
+id: "jlr_d7_doip"
+name: "Jaguar Land Rover — D7 / MLA / PTA Platform (DoIP Option 1 & CAN-FD)"
+platform_code: "JLR_D7_MLA"
+generation: "2014–2027 (Defender L663, Range Rover L405/L460, Sport, Velar, Discovery 5, F-Pace, I-Pace)"
+model_years: [2014, 2027]
+is_brand_default: true
+powertrains: ["ICE", "DIESEL", "PHEV", "EV"]
+platform_notes: "JLR D7u / D7a / PTA / MLA-Flex architecture over DoIP Option 1 (Pins 3/11 & 12/13 + Pin 8 wake) & HS-CAN. Covers Ingenium ECM, ZF 8HP TCM & GSM Gear Selector, ABS/EPB, VDM Air Suspension & Terrain Response, BCM/GWM, PSCM, IPC, HVAC, BECM (I-Pace/PHEV), ADAS Camera/Radar, and TOPIx/SERMI-gated RCM/KVM."
+sample_vin: "SALEA7RU2R2248190"
+sample_model: "2024 Land Rover Defender 110 / Range Rover / Jaguar F-Pace & I-Pace (DoIP)"
+default_mux_mode: "DOIP_OPTION_1"
+
+sources:
+  - {name: "CarCoding Jaguar Land Rover ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/jlr/", scope: "Verified JLR 11-bit & 29-bit ECU addresses", license: "CLEAN_ROOM"}
+  - {name: "ISO 13400-3 DoIP Option 1", url: "https://www.iso.org/standard/72439.html", scope: "DoIP Option 1 Ethernet diagnostic physical layer", license: "PUBLIC_STANDARD"}
+
+ecus:
+  - address: "0x716"
+    response_address: "0x71E"
+    short_code: "GWM"
+    module_number: "0x716"
+    name: "Gateway Module (DoIP Central Router)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "SGW_SFD1"
+    protocol: "DOIP_ISO13400"
+    hw_part: "L8B2-14F642-AC"
+    sw_version: "GWM-L663-24"
+    cal_id: "JLR-GWM-DOIP"
+    ping_ms: 1.4
+    default_coding_hex: "0716010002"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/jlr/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM"
+    module_number: "0x7E0"
+    name: "Engine Control Module (Ingenium 2.0/3.0 I6 / V8)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / HS-CAN"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "L8A2-12A650-BA"
+    sw_version: "MEDC17-JLR-24"
+    cal_id: "JLR-AJ300-24"
+    ping_ms: 1.6
+    default_coding_hex: "07E0300001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/jlr/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 700.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "TCM"
+    module_number: "0x7E1"
+    name: "Transmission Control Module (ZF 8HP45 / 8HP76)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / HS-CAN"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "L8B2-7Z369-AB"
+    sw_version: "ZF8HP76-JLR"
+    cal_id: "JLR-TCM-8HP"
+    ping_ms: 1.6
+    default_coding_hex: "07E1087601"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/jlr/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x760"
+    response_address: "0x768"
+    short_code: "ABS_EPB"
+    module_number: "0x760"
+    name: "Anti-Lock Brake, Terrain Response & Integrated EPB"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / HS-CAN"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    safety_critical: true
+    hw_part: "L8B2-2C405-CA"
+    sw_version: "ABS-L663-24"
+    cal_id: "JLR-ABS-EPB"
+    ping_ms: 1.7
+    default_coding_hex: "0760010400"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/jlr/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DA20F1"
+    response_address: "0x18DAF120"
+    short_code: "VDM_AIR"
+    module_number: "0x20"
+    name: "Vehicle Dynamics & Electronic Air Suspension Module (EAS)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / 29-bit CAN"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "UDS_29BIT"
+    hw_part: "L8B2-3C142-AB"
+    sw_version: "VDM-EAS-24"
+    cal_id: "JLR-VDM-AIR"
+    ping_ms: 1.8
+    default_coding_hex: "2001042000"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/jlr/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x726"
+    response_address: "0x72E"
+    short_code: "BCM"
+    module_number: "0x726"
+    name: "Body Control Module (CJB / BMS / TPMS)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / HS-CAN"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "L8B2-14B476-AD"
+    sw_version: "BCM-L663-24"
+    cal_id: "JLR-BCM-DOIP"
+    ping_ms: 1.6
+    default_coding_hex: "0726010800"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/jlr/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x730"
+    response_address: "0x738"
+    short_code: "PSCM"
+    module_number: "0x730"
+    name: "Power Steering Control Module (EPAS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "L8B2-3F964-AA"
+    sw_version: "PSCM-L663-24"
+    cal_id: "JLR-EPS-L663"
+    ping_ms: 3.3
+    default_coding_hex: "0730000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/jlr/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x720"
+    response_address: "0x728"
+    short_code: "IPC"
+    module_number: "0x720"
+    name: "Interactive Driver Display Instrument Cluster"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "L8B2-10849-BA"
+    sw_version: "IPC-PIVI-24"
+    cal_id: "JLR-IPC-L663"
+    ping_ms: 1.5
+    default_coding_hex: "0720004800"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/jlr/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x733"
+    response_address: "0x73B"
+    short_code: "HVAC"
+    module_number: "0x733"
+    name: "Climate Control Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "L8B2-18C612-AA"
+    sw_version: "HVAC-L663-24"
+    cal_id: "JLR-HVAC-L663"
+    ping_ms: 3.5
+    default_coding_hex: "0733000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/jlr/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E4"
+    response_address: "0x7EC"
+    short_code: "BECM"
+    module_number: "0x7E4"
+    name: "Battery Energy Control Module (I-Pace / PHEV HV-BMS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    safety_critical: true
+    hw_part: "J9C3-10B687-AC"
+    sw_version: "BECM-JLR-24"
+    cal_id: "JLR-HV-BMS"
+    ping_ms: 3.2
+    default_coding_hex: "07E4009700"
+    provenance: {source_url: "https://carcoding.app/en/ecu/high-voltage-battery-module/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22F45B", name: "HV Battery SOH (J1979-3)", value: 96.4, unit: "%", formula: "SAE J1979-3 ZEVonUDS", provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x706"
+    response_address: "0x70E"
+    short_code: "IPMA"
+    module_number: "0x706"
+    name: "Image Processing Module A (Forward ADAS Camera)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "L8B2-19H406-AB"
+    sw_version: "IPMA-L663-24"
+    cal_id: "JLR-IPMA-24"
+    ping_ms: 1.7
+    default_coding_hex: "0706000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/jlr/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x737"
+    response_address: "0x73F"
+    short_code: "RCM_SRS"
+    module_number: "0x737"
+    name: "Restraints Control Module / KVM (TOPIx / SERMI Gated)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    safety_critical: true
+    hw_part: "L8B2-14B321-AA"
+    sw_version: "RCM-L663-24"
+    cal_id: "JLR-RCM-L663"
+    ping_ms: 1.6
+    default_coding_hex: "0737009901"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/jlr/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows: []

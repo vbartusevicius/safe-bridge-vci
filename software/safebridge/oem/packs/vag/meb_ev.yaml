@@ -1,0 +1,251 @@
+id: "vag_meb_ev"
+name: "VAG Group — MEB Electric Platform (ID.3 / ID.4 / Enyaq / Q4 e-tron)"
+platform_code: "MEB_EV"
+generation: "2020–2027 (VW ID.3/ID.4/ID.5/ID.7/ID.Buzz, Skoda Enyaq, Audi Q4 e-tron, Cupra Born)"
+model_years: [2020, 2027]
+vin_vds_patterns: ["ZZZE1", "ZZZE2", "ZZZE3", "ZZZE4", "ZZZE5", "ZZZEB", "ZZZNY", "ZZZFZ", "ZZZK1", "MPE", "SPE"]
+vin_vds_required: true
+require_hood_open: true
+powertrains: ["EV"]
+platform_notes: "VW MEB dedicated EV platform using dual-protocol OBD gateway routing: 29-bit CAN (0x17FC007B HV-BMS 8C, 0x17FC00B9 DC-DC/OBC C6) + 11-bit CAN (0x710 PowerDist/Gateway, 0x7E6 Drive Motor, 0x713 ABS, 0x746 Heat Pump) + DoIP Option 1 (ICAS1/ICAS3). SFD/SFD2 protected body/ADAS/infotainment modules marked OEM_SFD2_SERMI."
+sample_vin: "WVWZZZE1ZRP024810"
+sample_model: "2024 VW ID.4 Pro / ID.3 / Skoda Enyaq (MEB EV)"
+default_mux_mode: "DOIP_OPTION_1"
+
+sources:
+  - {name: "VW MEB EV CAN UDS Parameter List (spot2000)", url: "https://github.com/spot2000/Volkswagen-MEB-EV-CAN-parameters/blob/main/VW%20MEB%20UDS%20PIDs%20list.csv", scope: "Verified 29-bit 0x17FC007B BMS & 0x17FC00B9 DC-DC UDS 0x22 DIDs & formulas", license: "CLEAN_ROOM"}
+  - {name: "CellPulse MEB 11-bit + 29-bit SOH Discovery", url: "https://cellpulse.app/blog/meb-soh-atsp6", scope: "Verified 11-bit 0x710 DID 0x2AB2 usable HV capacity (raw * 50 / 1000 kWh)", license: "CLEAN_ROOM"}
+  - {name: "CarCoding Volkswagen MEB/EVO ECU Map", url: "https://carcoding.app/en/ecu/high-voltage-battery-module/", scope: "Verified MEB 29-bit addresses 0x17FC007B BMS, 0x17FC009C BECM2", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x17FC007B"
+    response_address: "0x17FE007B"
+    short_code: "BMS8C"
+    module_number: "8C"
+    name: "8C — High-Voltage Battery Management System (MEB 29-bit)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps 29-bit CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "UDS_29BIT"
+    safety_critical: true
+    hw_part: "0Z1 915 184 D"
+    sw_version: "1096"
+    cal_id: "EV_BMCe_MEB_82KWH"
+    ping_ms: 2.5
+    default_coding_hex: "8C0104007700"
+    provenance: {source_url: "https://github.com/spot2000/Volkswagen-MEB-EV-CAN-parameters/blob/main/VW%20MEB%20UDS%20PIDs%20list.csv", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22028C", name: "HV Battery SOC", value: 78.4, unit: "%", formula: "A / 2.5", provenance: {source_url: "https://www.meinid.com/thread/1640-obd2-header-pid-liste/?pageNo=3", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}}
+      - {pid: "0x221E3B", name: "HV Pack Voltage", value: 374.5, unit: "V", formula: "(256*A + B) * 0.25", provenance: {source_url: "https://github.com/spot2000/Volkswagen-MEB-EV-CAN-parameters/blob/main/VW%20MEB%20UDS%20PIDs%20list.csv", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}}
+      - {pid: "0x221E0E", name: "Max Battery Cell Temp", value: 24.5, unit: "°C", formula: "(256*A + B) / 64", provenance: {source_url: "https://www.meinid.com/thread/1640-obd2-header-pid-liste/?pageNo=3", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}}
+      - {pid: "0x22743B", name: "HV Coolant Circulation Pump", value: 35.0, unit: "%", formula: "A", provenance: {source_url: "https://github.com/spot2000/Volkswagen-MEB-EV-CAN-parameters/blob/main/VW%20MEB%20UDS%20PIDs%20list.csv", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}}
+    sample_dtcs: []
+  - address: "0x17FC00B9"
+    response_address: "0x17FE00B9"
+    short_code: "OBC_C6"
+    module_number: "C6"
+    name: "C6 — High-Voltage Charger & HV-to-12V DC-DC Converter"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps 29-bit CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "UDS_29BIT"
+    hw_part: "1EA 915 684 C"
+    sw_version: "0318"
+    cal_id: "EV_OBC_DCDC_MEB"
+    ping_ms: 2.8
+    default_coding_hex: "C60011004001"
+    provenance: {source_url: "https://github.com/spot2000/Volkswagen-MEB-EV-CAN-parameters/blob/main/VW%20MEB%20UDS%20PIDs%20list.csv", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22465D", name: "DC-DC 12 V Output Voltage", value: 14.12, unit: "V", formula: "(256*A + B) / 512", provenance: {source_url: "https://github.com/spot2000/Volkswagen-MEB-EV-CAN-parameters/blob/main/VW%20MEB%20UDS%20PIDs%20list.csv", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}}
+      - {pid: "0x22465B", name: "DC-DC 12 V Output Current", value: 18.5, unit: "A", formula: "(256*A + B) / 16", provenance: {source_url: "https://github.com/spot2000/Volkswagen-MEB-EV-CAN-parameters/blob/main/VW%20MEB%20UDS%20PIDs%20list.csv", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}}
+    sample_dtcs: []
+  - address: "0x710"
+    response_address: "0x77A"
+    short_code: "ICAS1"
+    module_number: "19"
+    name: "19 — ICAS1 Gateway & Energy Management (11-bit + DoIP)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / 11-bit CAN"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "SGW_SFD1"
+    protocol: "DOIP_ISO13400"
+    hw_part: "1EA 937 012 K"
+    sw_version: "0712"
+    cal_id: "EV_ICAS1_MEB_38"
+    ping_ms: 1.4
+    default_coding_hex: "190100044F007700"
+    provenance: {source_url: "https://cellpulse.app/blog/meb-soh-atsp6", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x222AB2", name: "Usable HV Battery Capacity", value: 71.25, unit: "kWh", formula: "(256*A + B) * 50 / 1000", provenance: {source_url: "https://cellpulse.app/blog/meb-soh-atsp6", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}}
+    sample_dtcs: []
+  - address: "0x7E6"
+    response_address: "0x7EE"
+    short_code: "EDU51"
+    module_number: "51"
+    name: "51 — Electric Drive Motor Inverter (APP310 / APP550)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "1EA 907 121 D"
+    sw_version: "0410"
+    cal_id: "EV_EDU_APP310_MEB"
+    ping_ms: 2.9
+    default_coding_hex: "510002040010"
+    provenance: {source_url: "https://github.com/ConnorHowell/vag-uds-ids", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x713"
+    response_address: "0x77D"
+    short_code: "ABS03"
+    module_number: "03"
+    name: "03 — Integrated Brake / Regen Blend & EPB (SFD2)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "1EA 614 517 K"
+    sw_version: "0240"
+    cal_id: "EV_Brake1MEB_eBKV"
+    ping_ms: 2.7
+    default_coding_hex: "41FA6AA124232975"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x746"
+    response_address: "0x7B0"
+    short_code: "HVAC08"
+    module_number: "08"
+    name: "08 — CO2 Heat Pump & Thermal Management"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "1EA 907 044 G"
+    sw_version: "0341"
+    cal_id: "EV_HeatPump_R744_MEB"
+    ping_ms: 3.3
+    default_coding_hex: "080102004000"
+    provenance: {source_url: "https://wiki.mr-fix.info/index.php?title=CAN-BUS_sniffing", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x712"
+    response_address: "0x77C"
+    short_code: "EPS44"
+    module_number: "44"
+    name: "44 — Electromechanical Power Steering"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "1EA 909 144 C"
+    sw_version: "2040"
+    cal_id: "EV_SteerAssisMEB"
+    ping_ms: 3.0
+    default_coding_hex: "810B"
+    provenance: {source_url: "http://obd-amigos.linuxtech.net/files/amigos_PIDs.pm", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x715"
+    response_address: "0x77F"
+    short_code: "SRS15"
+    module_number: "15"
+    name: "15 — Airbag & HV Crash Disconnect Controller"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "1EA 959 655 F"
+    sw_version: "0215"
+    cal_id: "EV_AirbaMEB_VW30"
+    ping_ms: 3.1
+    default_coding_hex: "98CCC00011005C54"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x773"
+    response_address: "0x7DD"
+    short_code: "ICAS3"
+    module_number: "5F"
+    name: "5F — ICAS3 Infotainment Computer (DoIP — SFD2)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "10A 035 816 L"
+    sw_version: "3.7.0"
+    cal_id: "EV_ICAS3_MEB"
+    ping_ms: 1.7
+    default_coding_hex: "5F0001020304"
+    provenance: {source_url: "http://obd-amigos.linuxtech.net/files/amigos_PIDs.pm", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x74F"
+    response_address: "0x7B9"
+    short_code: "ADAS_A5"
+    module_number: "A5"
+    name: "A5 — Front Driver Assist Camera (SFD2)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "1EA 980 653 C"
+    sw_version: "3410"
+    cal_id: "EV_MFK3_MEB"
+    ping_ms: 1.6
+    default_coding_hex: "0003070000000402"
+    provenance: {source_url: "https://www.geier99.de/wiki/doku.php?id=obdii%3Adiagnoseids", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "vag_meb_12v_bms_reg"
+    title: "19-ICAS1 12 V Auxiliary Battery Replacement Registration"
+    category: "Battery & Electrical"
+    ecu_address: "0x710"
+    uds_service: 46
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "SGW_SFD1"
+    coding_block_id: "0x0600"
+    new_coding_hex: "004956414F323032"
+    summary: "Register new 12 V EFB+ auxiliary battery in MEB ICAS1 Gateway after 12 V service replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: true}
+    params:
+      - {key: "battery_ah", label: "12 V Aux Capacity (Ah)", default_value: "49", input_type: "number"}
+      - {key: "vendor", label: "Vendor Code (VAO/JCB)", default_value: "VAO"}
+    steps: ["Open hood to unlock MEB gateway firewall.", "Snapshot ICAS1 12 V battery block to Vault and commit new coding."]
+    provenance: {source_url: "https://wiki.ross-tech.com/wiki/index.php/Battery_Replacement", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+  - id: "vag_meb_hv_coolant_bleed"
+    title: "08-Thermal / 8C-BMS HV Battery Coolant Circuit Bleed Routine"
+    category: "HVAC & Comfort"
+    ecu_address: "0x746"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0746"
+    new_coding_hex: "080102004001"
+    summary: "Cycle electric coolant pumps and 3-way valves to purge air after HV battery or heat-pump coolant service."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: true}
+    steps: ["Connect vacuum bleeder / verify coolant expansion reservoir filled.", "Snapshot 08-Thermal state to Vault and execute UDS 0x31 Bleed Routine."]
+    provenance: {source_url: "https://github.com/spot2000/Volkswagen-MEB-EV-CAN-parameters", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "vag_meb_sfd2_odis_passthrough"
+    title: "MEB SFD2 Protected Module Coding & HV Cell Module Swap (ODIS / SERMI)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x713"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x0713"
+    new_coding_hex: "41FA6AA124232976"
+    summary: "SFD2-protected MEB brake/BCM/ADAS/ICAS3 coding requires legal VAG ODIS / EU SERMI pass-through over DoIP."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: true}
+    steps: ["Enable SafeBridge DoIP Option 1 Pass-Through and authenticate via VAG ODIS / SERMI."]
+    provenance: {source_url: "https://erwin.volkswagen.de/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

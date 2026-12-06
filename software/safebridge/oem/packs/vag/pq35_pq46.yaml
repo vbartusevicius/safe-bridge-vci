@@ -1,0 +1,309 @@
+id: "vag_pq35_pq46"
+name: "VAG Group — PQ35 / PQ46 Platform (CAN TP2.0 / UDS)"
+platform_code: "PQ35_PQ46"
+generation: "2003–2014 (Golf 5/6, Passat B6/B7, Tiguan 5N, Octavia Mk2, Audi A3 8P)"
+model_years: [2003, 2014]
+platform_notes: "PQ35/PQ46 HS-CAN 500 kbps (Pins 6/14) using VW TP2.0 / KWP2000 & early UDS. No hood-open firewall and no SFD cryptographic lock. Covers 01 ECM, 02 DSG DQ250, 03 ABS MK60EC1, 08 Climatronic, 09 BCM PQ35, 15 Airbag, 16 Steering Column, 17 Cluster, 19 Gateway, 22 Haldex Gen 4, 44 EPS, and 53 EPB."
+sample_vin: "WVWZZZ1KZCW182940"
+sample_model: "2012 VW Golf 6 2.0 TDI / Passat B7 (PQ35 / PQ46)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "Ross-Tech VCDS Wiki (PQ35/PQ46)", url: "https://wiki.ross-tech.com/wiki/index.php/VW_Golf/Jetta/Bora_(1K/5M)", scope: "PQ35/PQ46 modules, G85 SAS, MK60EC1 ABS, DQ250 DSG & EPB basic settings", license: "CLEAN_ROOM"}
+  - {name: "OBDb Volkswagen Signalset (CC-BY-SA-4.0)", url: "https://github.com/OBDb/Volkswagen", scope: "PQ35 cluster DIDs 0x202F oil temp, 0x2203 odometer, 0x2206 fuel level", license: "CC_BY_SA_4_0"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM01"
+    module_number: "01"
+    name: "01 — Engine Control Module (EDC17C46 / MED17.5)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "03L 907 309 AE"
+    sw_version: "9978"
+    cal_id: "EV_ECM20TDI01103L"
+    ping_ms: 3.6
+    default_coding_hex: "00190012042401080000"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 820.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+      - {pid: "0x0123", name: "Common Rail Fuel Pressure", value: 29800.0, unit: "kPa", formula: "10*(256*A + B)", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs:
+      - code: "P2015"
+        failure_type: "00"
+        severity: "CONFIRMED"
+        mil_on: true
+        description: "Intake Manifold Runner Position Sensor/Switch Circuit Range/Performance (Bank 1)"
+        freeze_frame: {rpm: 1640, speed_kmh: 52, vbat_v: 14.1, coolant_c: 88, odometer_km: 198420, occurrences: 7}
+        possible_causes: ["Worn plastic intake flap actuator stop (EA189 TDI)", "Carbon buildup binding intake swirl flaps", "V157 motor internal potentiometer drift"]
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "DSG02"
+    module_number: "02"
+    name: "02 — Dual-Clutch Transmission (DQ250 6-Speed Wet)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "02E 927 770 AL"
+    sw_version: "3504"
+    cal_id: "GSG_DSG_AG6_511"
+    ping_ms: 3.9
+    default_coding_hex: "0000020"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x713"
+    response_address: "0x77D"
+    short_code: "ABS03"
+    module_number: "03"
+    name: "03 — ABS / ESP Brakes (ATE MK60EC1)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "1K0 907 379 BJ"
+    sw_version: "0121"
+    cal_id: "ESP_MK60EC1_H31"
+    ping_ms: 3.5
+    default_coding_hex: "113B200D09220001880B04E490190041310000"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x746"
+    response_address: "0x7B0"
+    short_code: "HVAC08"
+    module_number: "08"
+    name: "08 — Climatronic Auto HVAC"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "5K0 907 044 ES"
+    sw_version: "1112"
+    cal_id: "CLIMA_PQ35_H18"
+    ping_ms: 4.1
+    default_coding_hex: "0000004002"
+    provenance: {source_url: "https://wiki.mr-fix.info/index.php?title=CAN-BUS_sniffing", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x70E"
+    response_address: "0x778"
+    short_code: "BCM09"
+    module_number: "09"
+    name: "09 — Central Electrics (BCM PQ35)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "1K0 937 087 Q"
+    sw_version: "0651"
+    cal_id: "BCM_PQ35_H103"
+    ping_ms: 3.8
+    default_coding_hex: "40180A3A9025F3C040080080140001E443510088624D8D605C8000000040"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x715"
+    response_address: "0x77F"
+    short_code: "SRS15"
+    module_number: "15"
+    name: "15 — Airbag Control Module (VW10)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "5K0 959 655 D"
+    sw_version: "0721"
+    cal_id: "AIRBAG_VW10_H04"
+    ping_ms: 4.0
+    default_coding_hex: "00003134"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x70C"
+    response_address: "0x776"
+    short_code: "SWCM16"
+    module_number: "16"
+    name: "16 — Steering Column Electronics (G85 SAS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "5K0 953 569 H"
+    sw_version: "0140"
+    cal_id: "LENKS_MODUL_014"
+    ping_ms: 4.2
+    default_coding_hex: "1082140000"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x714"
+    response_address: "0x77E"
+    short_code: "IC17"
+    module_number: "17"
+    name: "17 — Instrument Cluster (VDO NEC)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "5K0 920 872 A"
+    sw_version: "0607"
+    cal_id: "EV_Kombi_UDS_VDD_RM09"
+    ping_ms: 3.7
+    default_coding_hex: "170F00"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22202F", name: "Engine Oil Temp (PQ35)", value: 91.0, unit: "°C", formula: "A - 58", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volkswagen/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x222203", name: "Cluster Odometer (PQ35)", value: 198450.0, unit: "km", formula: "10 * (256*A + B)", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volkswagen/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x222206", name: "Fuel Level (PQ35)", value: 38.0, unit: "L", formula: "A", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volkswagen/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x710"
+    response_address: "0x77A"
+    short_code: "GW19"
+    module_number: "19"
+    name: "19 — CAN Gateway (J533 PQ35)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "7N0 907 530 M"
+    sw_version: "1623"
+    cal_id: "J533_GW_PQ35"
+    ping_ms: 2.8
+    default_coding_hex: "351002"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x70F"
+    response_address: "0x779"
+    short_code: "AWD22"
+    module_number: "22"
+    name: "22 — All-Wheel Drive (Haldex Gen 4)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "0BR 907 554 C"
+    sw_version: "3018"
+    cal_id: "HALDEX_4M_PQ35"
+    ping_ms: 4.3
+    default_coding_hex: "0000005"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x712"
+    response_address: "0x77C"
+    short_code: "EPS44"
+    module_number: "44"
+    name: "44 — Electromechanical Power Steering (APA-BS Gen 3)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "1K0 909 144 M"
+    sw_version: "3201"
+    cal_id: "EPS_ZFLS_PQ35"
+    ping_ms: 3.9
+    default_coding_hex: "00000010"
+    provenance: {source_url: "http://obd-amigos.linuxtech.net/files/amigos_PIDs.pm", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x752"
+    response_address: "0x7BC"
+    short_code: "EPB53"
+    module_number: "53"
+    name: "53 — Electro-Mechanical Parking Brake (Passat B6/B7)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    safety_critical: true
+    hw_part: "3AA 907 801 G"
+    sw_version: "0009"
+    cal_id: "J540_EPB4_PQ46"
+    ping_ms: 4.1
+    default_coding_hex: "0022157"
+    provenance: {source_url: "https://github.com/ConnorHowell/vag-uds-ids", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "vag_pq_epb_service"
+    title: "53-EPB Rear Brake Pad Change Mode (Retract & Basic Setting)"
+    category: "Brakes & Steering"
+    ecu_address: "0x752"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0752"
+    new_coding_hex: "0022158"
+    summary: "Open rear TRW EPB calipers (Group 007), close (Group 006), and run Function Test (Group 010) on PQ46 Passat/Tiguan."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Connect battery charger (>= 12.5 V) and chock front wheels.", "Snapshot EPB coding to 32 MB Vault.", "Open calipers -> replace pads -> close & run clamp calibration."]
+    provenance: {source_url: "https://wiki.ross-tech.com/wiki/index.php/VW_Passat_(3C)_Parking_Brake", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+  - id: "vag_pq_dsg_dq250_adapt"
+    title: "02-DSG DQ250 Basic Setting & Clutch Kiss-Point Adaptation"
+    category: "Transmission & AWD"
+    ecu_address: "0x7E1"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E1"
+    new_coding_hex: "0000021"
+    summary: "Perform DQ250 transmission tolerances (Group 061), clutch adaptation (Group 060), and pressure reset after ATF/mechatronic service."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify ATF temp 30–100 °C, selector in P, parking brake ON.", "Archive DSG coding to Vault and run Basic Setting sequence."]
+    provenance: {source_url: "https://wiki.ross-tech.com/wiki/index.php/6-Speed_Direct_Shift_Gearbox_(DSG/02E)", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+  - id: "vag_pq_g85_sas_cal"
+    title: "44-EPS / 03-ABS Steering Angle Sensor (G85) Basic Setting"
+    category: "Brakes & Steering"
+    ecu_address: "0x712"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0712"
+    new_coding_hex: "00000011"
+    summary: "Zero G85 steering angle sensor and learn steering rack end-stops after wheel alignment or battery replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Center wheel straight, unlock 44-EPS (security access 40168), snapshot to Vault.", "Execute G85 zero-point calibration & full lock-to-lock stop learn."]
+    provenance: {source_url: "https://wiki.ross-tech.com/wiki/index.php/VW_Golf_(1K)_Steering_Assist", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+  - id: "vag_pq_dpf_ash_reset"
+    title: "01-Engine DPF Replacement Ash Reset & G450 Offset Learn"
+    category: "Emissions Service"
+    ecu_address: "0x7E0"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E0"
+    new_coding_hex: "00190012042401080001"
+    summary: "Reset learned oil ash mass and G450 differential pressure sensor offset after physical DPF or G450 sensor replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify new DPF/G450 hardware fitted.", "Archive ECM adaptation block to Vault and execute ash reset."]
+    provenance: {source_url: "https://wiki.ross-tech.com/wiki/index.php/Diesel_Particle_Filter_Emergency_Regeneration", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+  - id: "vag_pq_injector_ima"
+    title: "01-Engine Common-Rail TDI Injector IMA Coding (Cyl 1–4)"
+    category: "Injectors & Fuel"
+    ecu_address: "0x7E0"
+    uds_service: 46
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E0"
+    new_coding_hex: "414837345A5831"
+    summary: "Write 7-character IMA flow-trim code into EDC17 ECM after replacing a Bosch CR injector."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "cylinder", label: "Cylinder # (1–4)", default_value: "1", input_type: "number"}
+      - {key: "ima_code", label: "7-Char Injector IMA Code", default_value: "AH74ZX1"}
+    steps: ["Archive all 4 cylinder IMA codes to 32 MB Vault.", "Write new cylinder IMA code via UDS 0x2E."]
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}

@@ -1,0 +1,394 @@
+id: "vag_mqb_evo_sfd"
+name: "VAG Group — MQB Evo Platform (CAN-FD / DoIP / SFD2)"
+platform_code: "MQB_EVO"
+generation: "2020–2027 (Golf 8, Passat B9, Tiguan CT, Octavia Mk4, Cupra Formentor, Audi A3 8Y)"
+model_years: [2020, 2027]
+is_brand_default: true
+require_hood_open: true
+powertrains: ["ICE", "DIESEL", "HEV", "PHEV"]
+platform_notes: "MQB Evo with HS-CAN-FD + DoIP Option 1 (Pins 3/11 & 12/13). Requires hood open on 2020+ diagnostic gateways. MY2024+ SFD2-protected modules (03 ABS, 09 BCM, 5F MIB3, A5 Camera) are honestly marked OEM_SFD2_SERMI pass-through only."
+sample_vin: "WVWZZZCDZRW104821"
+sample_model: "2024 VW Golf 8 / Passat B9 / Octavia Mk4 (MQB Evo)"
+default_mux_mode: "DOIP_OPTION_1"
+
+sources:
+  - {name: "OBDb Volkswagen Signalset (CC-BY-SA-4.0)", url: "https://github.com/OBDb/Volkswagen", scope: "Driver-verified VAG 0x710 BMS (2A07/2A0C/2A0E) & 0x714 IC (22B8) DIDs", license: "CC_BY_SA_4_0"}
+  - {name: "Ross-Tech VCDS Wiki", url: "https://wiki.ross-tech.com/", scope: "VAG module numbering, hood-open firewall & SFD1 vs SFD2 boundaries", license: "CLEAN_ROOM"}
+  - {name: "CarCoding Volkswagen ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/volkswagen/", scope: "Verified MQB Evo 11-bit (+0x6A) & DoIP addressing", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x710"
+    response_address: "0x77A"
+    short_code: "GW19"
+    module_number: "19"
+    name: "19 — CAN-FD / DoIP Data Bus Diagnostic Gateway"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "SGW_SFD1"
+    protocol: "DOIP_ISO13400"
+    hw_part: "5WA 907 530 Q"
+    sw_version: "7094"
+    cal_id: "EV_GatewNF_013"
+    ping_ms: 1.4
+    default_coding_hex: "030100044F006400"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x222A0C", name: "12 V Battery SOC", value: 86.0, unit: "%", formula: "A", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volkswagen/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x222A0E", name: "Battery Internal Resistance", value: 4.8, unit: "mOhm", formula: "A * 0.2", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volkswagen/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x222A07", name: "12 V Battery Voltage", value: 12.74, unit: "V", formula: "(256*A + B)/1000 + 4", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volkswagen/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM01"
+    module_number: "01"
+    name: "01 — Engine Control Module (EA888 Evo4 / EA288 Evo)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "05L 907 309 D"
+    sw_version: "9972"
+    cal_id: "EV_ECM20TDI01105L"
+    ping_ms: 3.1
+    default_coding_hex: "0119001203240108"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x015C", name: "Engine Oil Temp", value: 93.0, unit: "°C", formula: "A - 40", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+      - {pid: "0x222010", name: "DPF Soot Mass Calc", value: 24.6, unit: "g", formula: "variant-specific UDS 0x22", provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}}
+      - {pid: "0x222011", name: "DPF Oil Ash Volume", value: 0.14, unit: "L", formula: "variant-specific UDS 0x22", provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}}
+    sample_dtcs:
+      - code: "P2002"
+        failure_type: "00"
+        severity: "CONFIRMED"
+        mil_on: true
+        description: "Diesel Particulate Filter Efficiency Below Threshold (Bank 1)"
+        freeze_frame: {rpm: 2140, speed_kmh: 92, vbat_v: 14.2, coolant_c: 90, odometer_km: 142310, occurrences: 3}
+        possible_causes: ["Differential pressure sensor G450 drift or cracked reference hose", "DPF ash accumulation exceeding threshold", "EGR cooler bypass sticking open"]
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "DSG02"
+    module_number: "02"
+    name: "02 — Dual-Clutch Transmission (DQ381 / DQ200)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "0GC 927 711 H"
+    sw_version: "2401"
+    cal_id: "EV_TCMDQ381061"
+    ping_ms: 3.3
+    default_coding_hex: "001400001800"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x220302", name: "DSG Total Drive Time", value: 1940.0, unit: "h", formula: "(256*A + B)/4", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volkswagen/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x713"
+    response_address: "0x77D"
+    short_code: "ABS03"
+    module_number: "03"
+    name: "03 — ABS / ESC / Electronic Parking Brake (SFD2)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "5WA 614 517 BG"
+    sw_version: "0132"
+    cal_id: "EV_Brake1UDSContiMK100"
+    ping_ms: 2.9
+    default_coding_hex: "41FA6AA124232973"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs:
+      - code: "C10E2"
+        failure_type: "54"
+        severity: "PENDING"
+        mil_on: false
+        description: "Electro-Mechanical Parking Brake — No Basic Setting"
+        freeze_frame: {rpm: 0, speed_kmh: 0, vbat_v: 12.5, coolant_c: 42, odometer_km: 142490, occurrences: 1}
+        possible_causes: ["Rear brake caliper replaced without running EPB basic setting"]
+  - address: "0x746"
+    response_address: "0x7B0"
+    short_code: "HVAC08"
+    module_number: "08"
+    name: "08 — Air Care Climatronic 3-Zone HVAC"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "SGW_SFD1"
+    hw_part: "5WA 907 044 K"
+    sw_version: "0281"
+    cal_id: "EV_ACClimaPrehVW38X"
+    ping_ms: 3.4
+    default_coding_hex: "10020100200100"
+    provenance: {source_url: "https://wiki.mr-fix.info/index.php?title=CAN-BUS_sniffing", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x70E"
+    response_address: "0x778"
+    short_code: "BCM09"
+    module_number: "09"
+    name: "09 — Central Electrics BCM (SFD2)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "5WA 937 086 Q"
+    sw_version: "0175"
+    cal_id: "EV_BCMCONTI_012"
+    ping_ms: 1.5
+    default_coding_hex: "00010846C24102FB"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x70A"
+    response_address: "0x774"
+    short_code: "PDC10"
+    module_number: "10"
+    name: "10 — Park Assist / Maneuver Braking"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "SGW_SFD1"
+    hw_part: "5WA 919 298 D"
+    sw_version: "0120"
+    cal_id: "EV_EPHVA2CAU380"
+    ping_ms: 3.6
+    default_coding_hex: "0271165121"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x757"
+    response_address: "0x7C1"
+    short_code: "ACC13"
+    module_number: "13"
+    name: "13 — Adaptive Cruise Control Radar (SFD2)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    hw_part: "5WA 907 572 C"
+    sw_version: "0420"
+    cal_id: "EV_ACCBOSCHVW38X"
+    ping_ms: 3.3
+    default_coding_hex: "320467C15DFFC728"
+    provenance: {source_url: "https://github.com/ConnorHowell/vag-uds-ids", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x715"
+    response_address: "0x77F"
+    short_code: "SRS15"
+    module_number: "15"
+    name: "15 — Airbag Control Module (VW30)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "5WA 959 655 M"
+    sw_version: "0290"
+    cal_id: "EV_AirbaVW30BOSCH"
+    ping_ms: 3.2
+    default_coding_hex: "98CCC00000005C54"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x714"
+    response_address: "0x77E"
+    short_code: "IC17"
+    module_number: "17"
+    name: "17 — Virtual Cockpit / Digital Instrument Cluster"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "SGW_SFD1"
+    protocol: "DOIP_ISO13400"
+    hw_part: "5H0 920 790 C"
+    sw_version: "3470"
+    cal_id: "EV_DashBoardVDDMQB"
+    ping_ms: 1.6
+    default_coding_hex: "04A502082B800008"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x2222B8", name: "Odometer (High-Res)", value: 142500.0, unit: "km", formula: "uint32 / 1000", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volkswagen/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x70F"
+    response_address: "0x779"
+    short_code: "AWD22"
+    module_number: "22"
+    name: "22 — All-Wheel Drive Coupling (4Motion)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "0CQ 907 554 M"
+    sw_version: "7120"
+    cal_id: "EV_AllWheelContrMQBEvo"
+    ping_ms: 3.5
+    default_coding_hex: "0001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x712"
+    response_address: "0x77C"
+    short_code: "EPS44"
+    module_number: "44"
+    name: "44 — Electromechanical Power Steering"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "5WA 909 144 F"
+    sw_version: "3070"
+    cal_id: "EV_SteerAssisMQBEvo"
+    ping_ms: 3.1
+    default_coding_hex: "8109"
+    provenance: {source_url: "http://obd-amigos.linuxtech.net/files/amigos_PIDs.pm", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x773"
+    response_address: "0x7DD"
+    short_code: "MIB5F"
+    module_number: "5F"
+    name: "5F — MIB3 Infotainment (DoIP — SFD2)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "5H0 035 816 K"
+    sw_version: "1941"
+    cal_id: "EV_MUOI4C_001"
+    ping_ms: 1.8
+    default_coding_hex: "02730001FF000000"
+    provenance: {source_url: "http://obd-amigos.linuxtech.net/files/amigos_PIDs.pm", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x74F"
+    response_address: "0x7B9"
+    short_code: "ADAS_A5"
+    module_number: "A5"
+    name: "A5 — Front Driver Assist Camera (MFK 3.0 — SFD2)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "5WA 980 653 D"
+    sw_version: "3403"
+    cal_id: "EV_MFK3_MQBEvo"
+    ping_ms: 1.7
+    default_coding_hex: "0003070000000401"
+    provenance: {source_url: "https://www.geier99.de/wiki/doku.php?id=obdii%3Adiagnoseids", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "vag_bms_battery_reg"
+    title: "19-Gateway BMS 12 V Battery Replacement Coding"
+    category: "Battery & Electrical"
+    ecu_address: "0x710"
+    uds_service: 46
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "SGW_SFD1"
+    coding_block_id: "0x0600"
+    new_coding_hex: "007056414F313233"
+    summary: "Write replacement AGM/EFB Ah rating, vendor code (VAO/JCB/EXI), and serial to Gateway 19."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: true}
+    params:
+      - {key: "battery_ah", label: "Battery Capacity (Ah)", default_value: "70", input_type: "number"}
+      - {key: "vendor", label: "Vendor Code (VAO/JCB/MLA)", default_value: "VAO"}
+      - {key: "serial", label: "10-Char Serial", default_value: "1111111112"}
+    steps: ["Pop vehicle hood to unlock VAG gateway.", "Snapshot 19-Gateway block 0x0600 to 32 MB Vault.", "Write new battery adaptation via UDS 0x2E."]
+    provenance: {source_url: "https://wiki.ross-tech.com/wiki/index.php/Battery_Replacement", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+  - id: "vag_injector_ima"
+    title: "01-Engine Piezo/Solenoid Injector IMA Coding (Cyl 1–4)"
+    category: "Injectors & Fuel"
+    ecu_address: "0x7E0"
+    uds_service: 46
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0605"
+    new_coding_hex: "414837345A5831"
+    summary: "Program 7-character factory injector flow-compensation code into ECM 01 after injector replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: true}
+    params:
+      - {key: "cylinder", label: "Cylinder # (1–4)", default_value: "1", input_type: "number"}
+      - {key: "ima_code", label: "7-Char IMA Code", default_value: "AH74ZX1"}
+    steps: ["Archive current cylinder 1–4 IMA values to 32 MB Vault.", "Validate 7-char checksum and write via UDS 0x2E."]
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "vag_dsg_clutch_adapt"
+    title: "02-DSG DQ250 / DQ381 Clutch Kiss-Point & Mechatronic Basic Setting"
+    category: "Transmission & AWD"
+    ecu_address: "0x7E1"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0608"
+    new_coding_hex: "001400001801"
+    summary: "Run full DSG gear-selector fork and K1/K2 clutch touch-point calibration after mechatronic or clutch pack replacement."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: true}
+    steps: ["Verify ATF temp 30–100 °C and selector in P.", "Snapshot DSG adaptation table to Vault.", "Execute UDS 0x31 Basic Setting."]
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+  - id: "vag_dpf_replacement_reset"
+    title: "01-Engine DPF Replacement Ash Reset & G450 Pressure Sensor Adaptation"
+    category: "Emissions Service"
+    ecu_address: "0x7E0"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0610"
+    new_coding_hex: "00000000"
+    summary: "Legitimate service reset of soot/ash volume and G450 differential pressure sensor offset after installing a new DPF."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: true}
+    steps: ["Confirm new physical DPF & G450 sensor installed.", "Commit pre-reset ECM snapshot to 32 MB Vault.", "Run UDS 0x31 Ash Reset & G450 Zeroing."]
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+  - id: "vag_scr_nox_adapt"
+    title: "01-Engine SCR / AdBlue Injector & NOx Sensor Replacement Adaptation"
+    category: "Emissions Service"
+    ecu_address: "0x7E0"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0612"
+    new_coding_hex: "0119001203240109"
+    summary: "Reset learned SCR dosing quantity, NOx sensor offset, and AdBlue tank level counter after component replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: true}
+    steps: ["Confirm AdBlue tank filled (>= 8 L) and replacement sensor fitted.", "Archive ECM adaptation block to Vault and run UDS 0x31 SCR reset."]
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "vag_cluster_mileage_sync"
+    title: "17-Cluster Virgin Replacement Upward Mileage Sync"
+    category: "Cluster & Body"
+    ecu_address: "0x714"
+    uds_service: 46
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    operation_class: "CLUSTER_UPWARD_SYNC"
+    security_gate: "SGW_SFD1"
+    coding_block_id: "0x0620"
+    new_coding_hex: "00022CA4"
+    summary: "Sync a virgin replacement instrument cluster upward to verified vehicle mileage (rollback blocked by WriteGuard)."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: true}
+    params:
+      - {key: "target_odometer_km", label: "Verified Vehicle Mileage (km)", default_value: "142500", input_type: "number"}
+    steps: ["WriteGuard enforces target_km >= previous_km.", "Snapshot original cluster block and commit upward sync."]
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "vag_abs_sfd2_coding"
+    title: "03-ABS Variant Coding (MY2024+ SFD2 Protected)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x713"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x0630"
+    new_coding_hex: "41FA6AA124232974"
+    summary: "MY2024+ ABS 03 is cryptographically protected by VAG SFD2 — requires signed OEM ODIS / SERMI pass-through."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: true}
+    steps: ["Switch SafeBridge VCI into J2534 / DoIP Pass-Through mode.", "Authenticate legally via VAG ODIS / SERMI."]
+    provenance: {source_url: "https://erwin.volkswagen.de/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

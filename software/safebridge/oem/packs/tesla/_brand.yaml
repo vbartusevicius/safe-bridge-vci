@@ -1,0 +1,14 @@
+brand_id: "tesla"
+brand_name: "Tesla, Inc."
+region: "Global"
+default_platform_id: "tesla_model_3_y_s_x"
+wmi_prefixes: ["5YJ", "7SA", "LRW", "XP7"]
+supported_makes: ["Tesla"]
+oem_portal_name: "Tesla Toolbox 3 / Service Portal"
+oem_portal_url: "https://service.tesla.com/"
+default_powertrains: ["EV"]
+workflow_templates: ["ALL"]
+sources:
+  - {name: "OBDb Tesla-Model-3 & model3dbc Open CAN Reference", url: "https://github.com/joshwardell/model3dbc", scope: "Tesla Model 3/Y Vehicle CAN (500 kbps) BMS 0x132/0x292/0x352/0x2B4 telemetry", license: "CLEAN_ROOM"}
+  - {name: "dalathegreat Battery-Emulator Tesla UDS Reference", url: "https://deepwiki.com/dalathegreat/Battery-Emulator/4.5-tesla-model-3y-and-model-sx-batteries", scope: "Tesla BMS UDS 0x602/0x610 query & contactor state machine", license: "CLEAN_ROOM"}
+  - {name: "SAE J1979-3 ZEVonUDS Standard", url: "https://www.sae.org/standards/content/j1979-3_202205/", scope: "Standardized EV HV-BMS SOH & propulsion read", license: "PUBLIC_STANDARD"}

@@ -1,0 +1,507 @@
+id: "volvo_p3"
+name: "Volvo Cars — P3 Platform (11-bit UDS)"
+platform_code: "P3"
+generation: "2007–2018 (S80 II, V70 III, XC70 III, XC60 I, S60/V60 II)"
+model_years: [2007, 2018]
+is_brand_default: true
+platform_notes: "Volvo P3 (EUCD shared architecture) using 11-bit UDS (ISO 14229) on HS-CAN 500 kbps (Pins 6/14) + MS-CAN 125 kbps (Pins 3/11). Full 16-module ECU tree covering ECM, TCM Aisin, CEM, BCM, PBM, DEM Haldex, SAS, PSCM, DIM, CCM, DDM, PDM, PSM, HCM, PAM, FSM, and VIDA/SERMI-gated SRS."
+sample_vin: "YV1DZ8256F2714920"
+sample_model: "2015 Volvo XC60 D5 AWD (P3)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "CarCoding Volvo ECU Scan Map (101 modules)", url: "https://carcoding.app/en/ecu/brand/volvo/", scope: "Verified P3 11-bit UDS request/response CAN IDs (+0x08)", license: "CLEAN_ROOM"}
+  - {name: "VolScan P3 Platform Guide", url: "https://volscan.tech/blog/volvo-p1-p2-p3-platforms/", scope: "P3 HS-CAN / MS-CAN bus split & module addressing", license: "CLEAN_ROOM"}
+  - {name: "OBDb Volvo-S90 Signalset (CC-BY-SA-4.0)", url: "https://github.com/OBDb/Volvo-S90", scope: "Community-verified Volvo UDS 0x22 DIDs & formulas", license: "CC_BY_SA_4_0"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM"
+    module_number: "0x7E0"
+    name: "Engine Control Module (D5 / D4 / T6)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "31355917 AA"
+    sw_version: "31432891 AC"
+    cal_id: "VOL-D5244T15-EU5"
+    ping_ms: 3.4
+    default_coding_hex: "4142374331443832"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x22D9DC", name: "Engine Oil Temp", value: 92.4, unit: "°C", formula: "(256*A + B)/10 - 273.14", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volvo-S90/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x22D941", name: "Boost Pressure (Absolute)", value: 148.5, unit: "kPa", formula: "(256*A + B)/10", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volvo-S90/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x22D9F3", name: "DPF Diff Pressure (Raw)", value: 18.5, unit: "hPa", formula: "256*A + B (engine-variant scale)", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volvo-S90/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x22D96C", name: "EGR Duty Cycle", value: 24.5, unit: "%", formula: "(256*A + B)/100", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volvo-S90/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x0123", name: "Fuel Rail Gauge Pressure", value: 34500.0, unit: "kPa", formula: "10 * (256*A + B)", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs:
+      - code: "P02CD"
+        failure_type: "00"
+        severity: "CONFIRMED"
+        mil_on: true
+        description: "Cylinder 1 Fuel Injector Offset Learning at Max Limit"
+        freeze_frame: {rpm: 1920, speed_kmh: 64, vbat_v: 14.1, coolant_c: 89, odometer_km: 168420, occurrences: 4}
+        possible_causes: ["Replacement injector installed without writing 7-char IMA trim code into ECM", "Worn piezo injector nozzle or copper seal blow-by", "Low rail pressure or fuel filter restriction"]
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "TCM"
+    module_number: "0x7E1"
+    name: "Transmission Control Module (Aisin TF-80SC / TG-81SC)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "31367214 AB"
+    sw_version: "31400219 AD"
+    cal_id: "AISIN-TF80SC-G2"
+    ping_ms: 3.8
+    default_coding_hex: "00084201A010"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x22D9A1", name: "ATF Oil Temperature", value: 74.2, unit: "°C", formula: "A - 60", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volvo-S90/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x22DA40", name: "Gear AT Position", value: 0.0, unit: "gear", formula: "int8(A)", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volvo-S90/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x726"
+    response_address: "0x72E"
+    short_code: "CEM"
+    module_number: "0x726"
+    name: "Central Electronic Module (Gateway & Power Master)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "SGW_SFD1"
+    hw_part: "31394620 AC"
+    sw_version: "31451102 AE"
+    cal_id: "VOL-CEM-P3-HI"
+    ping_ms: 2.9
+    default_coding_hex: "C001800055AA1204"
+    provenance: {source_url: "https://volscan.tech/blog/volvo-p1-p2-p3-platforms/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x224028", name: "BMS Battery SOC", value: 84.0, unit: "%", formula: "A", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Ford-F-150/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0", notes: "EUCD shared Ford/Volvo 0x726 BMS DID"}}
+      - {pid: "0x224027", name: "BMS Battery Age", value: 1640.0, unit: "days", formula: "256*A + B", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Ford-F-150/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs:
+      - code: "B10A2"
+        failure_type: "13"
+        severity: "PENDING"
+        mil_on: false
+        description: "CEM Battery Monitoring Sensor (BMS) Reset Required"
+        freeze_frame: {rpm: 0, speed_kmh: 0, vbat_v: 12.2, coolant_c: 24, odometer_km: 168450, occurrences: 1}
+        possible_causes: ["New 12 V AGM battery installed without running CEM BMS counter reset"]
+  - address: "0x760"
+    response_address: "0x768"
+    short_code: "BCM"
+    module_number: "0x760"
+    name: "Brake Control Module (ABS / DSTC / Hydraulic)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "31362109 AA"
+    sw_version: "31411890 AB"
+    cal_id: "ATE-MK25E1-VOL"
+    ping_ms: 3.6
+    default_coding_hex: "04200100FF18"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x222B0D", name: "Brake Hydraulic Pressure", value: 0.2, unit: "bar", formula: "256*A + B (EUCD scale)", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Ford-F-150/main/signalsets/v3/default.json", confidence: "REQUIRES_BENCH_VERIFY", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x756"
+    response_address: "0x75E"
+    short_code: "PBM"
+    module_number: "0x756"
+    name: "Parking Brake Module (Rear EPB Actuators)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "31362415 AA"
+    sw_version: "31400422 AB"
+    cal_id: "TRW-EPB-P3"
+    ping_ms: 4.0
+    default_coding_hex: "7560010002"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x795"
+    response_address: "0x79D"
+    short_code: "DEM"
+    module_number: "0x795"
+    name: "Differential Electronic Module (Haldex AWD Gen 4/5)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "31367751 AA"
+    sw_version: "31400988 AC"
+    cal_id: "HALDEX-GEN5-VOL"
+    ping_ms: 4.5
+    default_coding_hex: "550100180A20"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x223010", name: "Haldex Pump Current", value: 1.45, unit: "A", formula: "variant-specific UDS 0x22", provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}}
+      - {pid: "0x223012", name: "AWD Clutch Oil Temp", value: 46.5, unit: "°C", formula: "variant-specific UDS 0x22", provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}}
+    sample_dtcs:
+      - code: "C1113"
+        failure_type: "62"
+        severity: "CONFIRMED"
+        mil_on: false
+        description: "DEM Haldex Feeder Pump Calibration Not Performed"
+        freeze_frame: {rpm: 1450, speed_kmh: 18, vbat_v: 14.2, coolant_c: 78, odometer_km: 168400, occurrences: 3}
+        possible_causes: ["Replacement Haldex Gen 5 pump installed without running DEM pump priming & calibration", "Clogged pump intake screen / degraded Haldex oil"]
+  - address: "0x730"
+    response_address: "0x738"
+    short_code: "PSCM"
+    module_number: "0x730"
+    name: "Power Steering Control Module (EPAS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "31360912 AB"
+    sw_version: "31410082 AA"
+    cal_id: "VOL-PSCM-P3"
+    ping_ms: 4.1
+    default_coding_hex: "7300010200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x797"
+    response_address: "0x79F"
+    short_code: "SAS"
+    module_number: "0x797"
+    name: "Steering Wheel Angle Sensor Module"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "31313084 AB"
+    sw_version: "31320041 AA"
+    cal_id: "VOL-SAS-P3"
+    ping_ms: 6.1
+    default_coding_hex: "00000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x225101", name: "Steering Wheel Angle", value: 0.4, unit: "deg", formula: "variant-specific UDS 0x22", provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}}
+    sample_dtcs: []
+  - address: "0x720"
+    response_address: "0x728"
+    short_code: "DIM"
+    module_number: "0x720"
+    name: "Driver Information Module (TFT Instrument Cluster)"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "SGW_SFD1"
+    hw_part: "31412201 AC"
+    sw_version: "31441100 AD"
+    cal_id: "VOL-DIM-TFT"
+    ping_ms: 5.8
+    default_coding_hex: "000291EE0001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22404C", name: "Cluster Odometer", value: 168450.0, unit: "km", formula: "uint24 / 10 (EUCD shared)", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Ford-F-150/main/signalsets/v3/default.json", confidence: "REQUIRES_BENCH_VERIFY", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x733"
+    response_address: "0x73B"
+    short_code: "CCM"
+    module_number: "0x733"
+    name: "Climate Control Module (Dual-Zone HVAC)"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "31390421 AA"
+    sw_version: "31411200 AB"
+    cal_id: "VOL-CCM-P3"
+    ping_ms: 6.3
+    default_coding_hex: "7330010402"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x740"
+    response_address: "0x748"
+    short_code: "DDM"
+    module_number: "0x740"
+    name: "Driver Door Module"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "31349012 AA"
+    sw_version: "31388101 AB"
+    cal_id: "VOL-DDM-P3"
+    ping_ms: 6.5
+    default_coding_hex: "74000101"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x741"
+    response_address: "0x749"
+    short_code: "PDM"
+    module_number: "0x741"
+    name: "Passenger Door Module"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "31349013 AA"
+    sw_version: "31388102 AB"
+    cal_id: "VOL-PDM-P3"
+    ping_ms: 6.6
+    default_coding_hex: "74100101"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x744"
+    response_address: "0x74C"
+    short_code: "PSM"
+    module_number: "0x744"
+    name: "Power Seat Module (Memory Driver Seat)"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "31349220 AA"
+    sw_version: "31388400 AA"
+    cal_id: "VOL-PSM-P3"
+    ping_ms: 6.7
+    default_coding_hex: "74400100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x734"
+    response_address: "0x73C"
+    short_code: "HCM"
+    module_number: "0x734"
+    name: "Headlamp Control Module (Active Bending Bi-Xenon)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "31383191 AA"
+    sw_version: "31400512 AA"
+    cal_id: "VOL-HCM-ABL"
+    ping_ms: 4.4
+    default_coding_hex: "73400201"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/ford/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM", notes: "EUCD shared HCM address 0x734/0x73C"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x736"
+    response_address: "0x73E"
+    short_code: "PAM"
+    module_number: "0x736"
+    name: "Park Assist Module (Front & Rear Ultrasonic)"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "31341638 AA"
+    sw_version: "31390110 AA"
+    cal_id: "VOL-PAM-P3"
+    ping_ms: 6.2
+    default_coding_hex: "73600108"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x764"
+    response_address: "0x76C"
+    short_code: "FSM"
+    module_number: "0x764"
+    name: "Forward Sensing Module (City Safety / ACC Radar & Camera)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "31400890 AB"
+    sw_version: "31432110 AC"
+    cal_id: "VOL-FSM-ADAS"
+    ping_ms: 4.3
+    default_coding_hex: "7640040100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x737"
+    response_address: "0x73F"
+    short_code: "SRS"
+    module_number: "0x737"
+    name: "Supplemental Restraint System (VIDA/SERMI Gated)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "31387523 AA"
+    sw_version: "31420911 AB"
+    cal_id: "BOSCH-SRS-P3"
+    ping_ms: 4.1
+    default_coding_hex: "99A000112233"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "volvo_injector_ima"
+    title: "ECM Fuel Injector IMA Compensation Coding (Cyl 1–5)"
+    category: "Injectors & Fuel"
+    ecu_address: "0x7E0"
+    uds_service: 46
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0E10"
+    new_coding_hex: "374B3241463943"
+    summary: "Program individual 7-character factory calibration codes after replacing one or more Bosch/Denso diesel or direct-injection fuel injectors."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "cylinder", label: "Cylinder # (1–5)", default_value: "1", placeholder: "1", input_type: "number"}
+      - {key: "ima_code", label: "7-Char Injector IMA Code", default_value: "7K2AF9C", placeholder: "e.g. 7K2AF9C"}
+    steps: ["Read & archive all 5 current cylinder IMA codes into 32 MB Snapshot Vault.", "Validate 7-char alphanumeric checksum against Bosch/Denso IMA format.", "Write replacement cylinder IMA via UDS 0x2E and clear P02CD."]
+    provenance: {source_url: "https://www.iso.org/standard/72439.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM", notes: "UDS 0x2E DID differs between Bosch EDC17CP22/CP48 and Denso VEA."}
+  - id: "volvo_dem_haldex_cal"
+    title: "DEM Haldex Gen 4/5 Pump Priming & Clutch Calibration"
+    category: "Transmission & AWD"
+    ecu_address: "0x795"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0795"
+    new_coding_hex: "550100180A21"
+    summary: "Prime oil passages and learn pump current curve after replacing the Haldex AWD feeder pump, filter, or DEM module."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify Haldex AOC fluid topped to fill plug.", "Archive existing DEM pump curve into 32 MB Vault.", "Execute UDS 0x31 Pump Priming (15 s) + Clutch Zero-Torque Calibration."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "volvo_tcm_aisin_adapt"
+    title: "TCM Aisin TF-80SC / TG-81SC Fluid Counter & Shift Adaptation Reset"
+    category: "Transmission & AWD"
+    ecu_address: "0x7E1"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E1"
+    new_coding_hex: "00084201A011"
+    summary: "Reset transmission fluid oxidation counter and clutch fill adaptations after ATF flush, valve-body rebuild, or TCM swap."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm ATF temperature 50–60 °C and selector in PARK.", "Snapshot existing TCM shift adaptation table to Vault.", "Reset fluid degradation counter & initialize clutch relearn."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "volvo_cem_bms_reset"
+    title: "CEM 12 V Battery Monitoring System (BMS) Reset"
+    category: "Battery & Electrical"
+    ecu_address: "0x726"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "SGW_SFD1"
+    coding_block_id: "0x0726"
+    new_coding_hex: "C001800055AA1205"
+    summary: "Reset CEM battery age and charge-balance model after replacing the 12 V main or Start/Stop auxiliary battery."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "battery_ah", label: "Battery Capacity (Ah)", default_value: "80", placeholder: "70 / 80 / 90", input_type: "number"}
+      - {key: "battery_tech", label: "Chemistry (AGM / EFB)", default_value: "AGM", placeholder: "AGM"}
+    steps: ["Snapshot CEM battery adaptation block 0x0726 to Vault.", "Reset BMS age counter to 0 days and clear B10A2."]
+    provenance: {source_url: "https://volscan.tech/blog/volvo-p1-p2-p3-platforms/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "volvo_bcm_epb_service"
+    title: "PBM / BCM Rear Electronic Parking Brake (EPB) Service Mode & Bleed"
+    category: "Brakes & Steering"
+    ecu_address: "0x756"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0756"
+    new_coding_hex: "7560010003"
+    summary: "Retract rear caliper motors via PBM (0x756) for brake pad replacement and recalibrate clamping stops."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Chock front wheels and release parking brake lever.", "Archive PBM calibration state to 32 MB Vault.", "Command UDS 0x31 Retract Motors -> Replace Pads -> Calibrate."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "volvo_sas_zero_cal"
+    title: "SAS Steering Wheel Angle Sensor Zero-Point Calibration"
+    category: "Brakes & Steering"
+    ecu_address: "0x797"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0797"
+    new_coding_hex: "00000101"
+    summary: "Zero steering angle offset after alignment, steering rack, or SAS clockspring replacement to clear DSTC warnings."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Center front wheels dead-straight on level ground.", "Snapshot SAS offset to Vault and execute UDS 0x31 Zero Offset."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "volvo_ecm_dpf_replace"
+    title: "ECM DPF Replacement Ash Reset & Pressure Sensor Zero"
+    category: "Emissions Service"
+    ecu_address: "0x7E0"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0E20"
+    new_coding_hex: "00000000"
+    summary: "Reset ECM soot/ash model and differential pressure sensor zero-point after physical DPF or sensor replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify physical DPF & pressure hoses installed cleanly.", "Commit pre-reset ECM block to 32 MB Vault and run UDS 0x31 reset."]
+    provenance: {source_url: "https://www.iso.org/standard/72439.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "volvo_hcm_headlight_cal"
+    title: "HCM Active Bending Headlight Zero-Point Leveling"
+    category: "Lighting & ADAS"
+    ecu_address: "0x734"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0734"
+    new_coding_hex: "73400202"
+    summary: "Calibrate rear suspension level-sensor reference and bi-xenon stepper zero-point after headlamp or level sensor replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Park unloaded vehicle on level floor with tires at spec pressure.", "Snapshot HCM reference to Vault and run UDS 0x31 Level Calibration."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/ford/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "volvo_fsm_adas_cal"
+    title: "FSM Forward Camera / City Safety Dynamic Calibration"
+    category: "Lighting & ADAS"
+    ecu_address: "0x764"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0764"
+    new_coding_hex: "7640040101"
+    summary: "Initiate FSM windshield camera dynamic calibration after windshield replacement or FSM swap."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify windshield clean and camera bracket seated.", "Snapshot FSM calibration block to Vault.", "Start UDS 0x31 calibration mode, then complete road calibration drive."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "volvo_dim_cluster_sync"
+    title: "DIM Replacement Cluster Upward Mileage Match"
+    category: "Cluster & Body"
+    ecu_address: "0x720"
+    uds_service: 46
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    operation_class: "CLUSTER_UPWARD_SYNC"
+    security_gate: "SGW_SFD1"
+    coding_block_id: "0x0720"
+    new_coding_hex: "000291EE"
+    summary: "Match a virgin/replacement DIM cluster upward to verified vehicle mileage (WriteGuard enforces target >= previous)."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "target_odometer_km", label: "Verified Vehicle Mileage (km)", default_value: "168450", placeholder: ">= 168450", input_type: "number"}
+    steps: ["Verify legal replacement mileage >= stored vehicle mileage.", "Snapshot original DIM block and commit upward mileage match."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "volvo_srs_vida_passthrough"
+    title: "SRS / CEM Immobilizer Pairing (VIDA / SERMI Pass-Through)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x737"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x0737"
+    new_coding_hex: "99A000112234"
+    summary: "Anti-theft / SRS module marriage requires signed Volvo VIDA software download via legal J2534/DoIP pass-through."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Connect laptop via USB-C and launch legal Volvo VIDA / SERMI session over SafeBridge J2534."]
+    provenance: {source_url: "https://www.volvotechinfo.com/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

@@ -1,0 +1,208 @@
+id: "mercedes_w205_w213_doip"
+name: "Mercedes-Benz — W205 / W213 / W222 Platform (DoIP Option 1)"
+platform_code: "W205_W213_DOIP"
+generation: "2015–2027 (C-Class W205/W206, E-Class W213/W214, GLC X253, GLE V167, S-Class W222/W223)"
+model_years: [2015, 2027]
+is_brand_default: true
+platform_notes: "Mercedes-Benz MRA/MRA2 DoIP Option 1 (Pins 3/11 & 12/13 + Pin 8 wake) + HS-CAN. Honest ZenZefi / SCN disclosure: certificate-protected gateway, cluster, and ADAS/coding writes route cleanly through legal XENTRY PassThru / SERMI over DoIP."
+sample_vin: "W1KZF8DB2RA108420"
+sample_model: "2024 Mercedes-Benz E-Class W213 / C-Class W205-W206 (DoIP)"
+default_mux_mode: "DOIP_OPTION_1"
+
+sources:
+  - {name: "ENET/DoIP Mercedes Chassis Matrix", url: "https://enetwifi.com/mercedes-doip-adapter.html", scope: "W205/W206, W213/W214, W222/W223, X253, V167 DoIP Option 1 gateway architecture", license: "CLEAN_ROOM"}
+  - {name: "StarCOM W205/W213 ECU Coverage", url: "http://www.obdtester.com/starcom-diagnostic-coverage/mercedes_benz/c/2023_s205_w205", scope: "MED41, OM654, VGSNAG3 9G-Tronic, ESP205/213, EPS205, PARK213", license: "CLEAN_ROOM"}
+  - {name: "CarCoding Mercedes-Benz ECU Map", url: "https://carcoding.app/en/ecu/brand/mercedes/", scope: "Verified 11-bit CAN request/response IDs", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "MED41"
+    module_number: "ME"
+    name: "Engine Control Unit (Bosch MED41 M264 / MRD1 OM654)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / HS-CAN"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "A264 900 11 00"
+    sw_version: "MED41-24.2"
+    cal_id: "MB-M264-MED41"
+    ping_ms: 1.4
+    default_coding_hex: "07E041002640"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mercedes/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 720.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+      - {pid: "0x015C", name: "Engine Oil Temp", value: 94.0, unit: "°C", formula: "A - 40", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "VGSNAG3"
+    module_number: "ETC"
+    name: "9G-Tronic Transmission Control (VGSNAG3 725.0)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "A000 901 50 00"
+    sw_version: "VGSNAG3-24"
+    cal_id: "MB-7250-9G"
+    ping_ms: 1.5
+    default_coding_hex: "07E172500001"
+    provenance: {source_url: "http://www.obdtester.com/starcom-diagnostic-coverage/mercedes_benz/c/2023_s205_w205", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E3"
+    response_address: "0x7EB"
+    short_code: "ESP213"
+    module_number: "ESP"
+    name: "Electronic Stability Program & Integrated EPB (ESP213)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    safety_critical: true
+    hw_part: "A213 900 62 18"
+    sw_version: "ESP213-MOPF"
+    cal_id: "BOSCH-ESP213"
+    ping_ms: 1.6
+    default_coding_hex: "07E321300100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mercedes/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E4"
+    response_address: "0x7EC"
+    short_code: "EPS213"
+    module_number: "EPS"
+    name: "Electric Power Steering (EPS213)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OPEN"
+    protocol: "DOIP_ISO13400"
+    hw_part: "A213 900 18 14"
+    sw_version: "EPS213-V2"
+    cal_id: "MB-EPS213"
+    ping_ms: 1.6
+    default_coding_hex: "07E4000201"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mercedes/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E5"
+    response_address: "0x7ED"
+    short_code: "HVAC"
+    module_number: "KLA"
+    name: "THERMOTRONIC Climate Control (HVAC213)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OPEN"
+    protocol: "DOIP_ISO13400"
+    hw_part: "A213 900 44 19"
+    sw_version: "HVAC213-06"
+    cal_id: "MB-HVAC213"
+    ping_ms: 1.7
+    default_coding_hex: "07E5020100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mercedes/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E6"
+    response_address: "0x7EE"
+    short_code: "IC213"
+    module_number: "IC"
+    name: "Widescreen Cockpit Instrument Cluster (ZenZefi / SCN)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "A213 900 94 24"
+    sw_version: "IC213-MBUX"
+    cal_id: "MB-IC213-HI"
+    ping_ms: 1.5
+    default_coding_hex: "07E600018200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mercedes/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E2"
+    response_address: "0x7EA"
+    short_code: "ORC213"
+    module_number: "SRS"
+    name: "Occupant Restraint Controller / Airbag (ZenZefi / SERMI)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    safety_critical: true
+    hw_part: "A213 901 38 04"
+    sw_version: "ORC213-24"
+    cal_id: "MB-ORC213"
+    ping_ms: 1.6
+    default_coding_hex: "07E2008822"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mercedes/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x1010"
+    response_address: "0x0E80"
+    short_code: "EZS213"
+    module_number: "EZS"
+    name: "Electronic Ignition Switch & DoIP Security Gateway (ZenZefi)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "A213 900 72 28"
+    sw_version: "EZS213-Z2"
+    cal_id: "MB-EZS213-DOIP"
+    ping_ms: 1.2
+    default_coding_hex: "101000AA2130"
+    provenance: {source_url: "https://enetwifi.com/mercedes-doip-adapter.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM", notes: "DoIP logical target address varies across EZS213/EZS223; ZenZefi cert required for protected writes."}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "mb_w213_epb_service"
+    title: "ESP213 Rear Brake Pad Replacement Fitting Position"
+    category: "Brakes & Steering"
+    ecu_address: "0x7E3"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E3"
+    new_coding_hex: "07E321300101"
+    summary: "Move rear EPB actuators to fitting position for brake pad replacement and recalibrate clamping stops."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Chock front wheels and engage DoIP Option 1.", "Snapshot ESP213 state to Vault and command fitting position."]
+    provenance: {source_url: "http://www.obdtester.com/starcom-diagnostic-coverage/mercedes_benz/c/2023_s205_w205", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "mb_w213_9gtronic_adapt"
+    title: "VGSNAG3 9G-Tronic Oil Fill Check & Clutch Adaptation"
+    category: "Transmission & AWD"
+    ecu_address: "0x7E1"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E1"
+    new_coding_hex: "07E172500002"
+    summary: "Run 9G-Tronic fluid temperature/level verification and reset clutch shift adaptations after overhaul."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify 9G-Tronic ATF temperature in spec.", "Archive VGSNAG3 adaptation table to Vault and run UDS 0x31 routine."]
+    provenance: {source_url: "http://www.obdtester.com/starcom-diagnostic-coverage/mercedes_benz/c/2023_s205_w205", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "mb_w213_zenzefi_scn"
+    title: "EZS / IC / ADAS ZenZefi Certificate & SCN Coding (XENTRY Pass-Through)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x1010"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x1010"
+    new_coding_hex: "101000AA2131"
+    summary: "W206/W213-FL/W223 ZenZefi X.509 certificate unlock & SCN coding require legal Mercedes-Benz XENTRY / SERMI DoIP pass-through."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Enable SafeBridge DoIP Option 1 Pass-Through and launch official XENTRY Diagnosis / SERMI."]
+    provenance: {source_url: "https://b2bconnect.mercedes-benz.com/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

@@ -1,0 +1,1089 @@
+# SafeBridge VCI — Shared Composable Automotive Maintenance & Calibration Workflow Catalog
+# Automatically bound to matching platform ECUs by role & powertrain type, inheriting each ECU's true SecurityGate (LEG-4).
+# Every workflow is strictly LEG-2 compliant (zero emissions deletes, upward-only virgin cluster mileage matching).
+
+templates:
+  # ============================================================================
+  # 1. ROUTINE MAINTENANCE & FLUIDS (PERSONAL GARAGE DIY)
+  # ============================================================================
+  - template_id: "oil_service_reset"
+    title: "Engine Oil Life & Service Reminder Reset"
+    category: "Maintenance & Fluids"
+    ecu_roles: ["CLUSTER", "ECM"]
+    powertrains: ["ICE", "DIESEL", "HEV", "PHEV"]
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0501"
+    new_coding_hex: "00003A98016D"
+    summary: "Reset engine oil degradation counter and dashboard oil-change service reminder after DIY or workshop oil & filter replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "interval_km", label: "Next Oil Interval (km)", default_value: "15000", input_type: "number"}
+      - {key: "interval_days", label: "Next Oil Interval (days)", default_value: "365", input_type: "number"}
+    steps:
+      - "Verify engine oil & filter replaced and oil level at dipstick/electronic spec."
+      - "Snapshot existing cluster service counters into 32 MB Snapshot Vault."
+      - "Write reset oil-life counter and next service interval via UDS 0x2E."
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "inspection_service_reset"
+    title: "Periodic Vehicle Inspection Service Interval Reset"
+    category: "Maintenance & Fluids"
+    ecu_roles: ["CLUSTER"]
+    powertrains: ["ALL"]
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0502"
+    new_coding_hex: "0000753002DA"
+    summary: "Reset distance- and time-based periodic inspection reminder (distinct from oil service on EU/VAG/BMW/MB vehicles)."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "inspection_km", label: "Next Inspection (km)", default_value: "30000", input_type: "number"}
+      - {key: "inspection_days", label: "Next Inspection (days)", default_value: "730", input_type: "number"}
+    steps: ["Snapshot cluster inspection timers to Vault.", "Reset distance & days since inspection via UDS 0x2E."]
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "brake_fluid_service_reset"
+    title: "Brake Fluid & Pad Wear CBS Service Counter Reset"
+    category: "Maintenance & Fluids"
+    ecu_roles: ["CLUSTER", "ABS"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0503"
+    new_coding_hex: "00020730"
+    summary: "Reset 2-year DOT4 brake fluid flush timer and front/rear brake pad wear-sensor CBS counters after brake service."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm new brake pad wear sensor installed (closed circuit) and brake fluid flushed.", "Archive CBS state to Vault and reset service counter."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.bimmergeeks.net/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "oil_level_sensor_reset"
+    title: "Electronic Oil Level / Thermal Oil Sensor Calibration Reset"
+    category: "Maintenance & Fluids"
+    ecu_roles: ["ECM", "CLUSTER"]
+    powertrains: ["ICE", "DIESEL", "HEV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0504"
+    new_coding_hex: "00010001"
+    summary: "Re-initialize ultrasonic/thermal electronic oil-level sensor after oil pan service or sensor replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Park on level ground with engine oil at operating temp.", "Snapshot ECM oil-level trim to Vault and run sensor reset."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.iso.org/standard/72439.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "transport_mode_exit"
+    title: "Factory Transport / Shipping Mode Deactivation"
+    category: "Maintenance & Fluids"
+    ecu_roles: ["GATEWAY", "BCM"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0505"
+    new_coding_hex: "00000000"
+    summary: "Exit low-power factory transport/shipping mode that restricts HVAC, infotainment, and keyless entry after battery drain or module swap."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Archive Gateway/BCM power mode to Vault.", "Execute UDS 0x31 Exit Transport Mode."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.iso.org/standard/72439.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  # ============================================================================
+  # 2. BATTERY & 12V ELECTRICAL
+  # ============================================================================
+  - template_id: "bms_12v_battery_reg"
+    title: "12 V Main Battery (AGM / EFB / LiFePO4) BMS Registration"
+    category: "Battery & Electrical"
+    ecu_roles: ["GATEWAY", "BCM", "ECM"]
+    powertrains: ["ALL"]
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0600"
+    new_coding_hex: "008041474D01"
+    summary: "Register new 12 V battery capacity (Ah), chemistry (AGM/EFB/Li), and reset BMS aging & charge-balance counters so the alternator/DC-DC does not overcharge the new battery."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "battery_ah", label: "Battery Capacity (Ah)", default_value: "80", input_type: "number"}
+      - {key: "chemistry", label: "Chemistry (AGM / EFB / FLA / Li)", default_value: "AGM"}
+      - {key: "serial", label: "Battery Serial / BEM Code", default_value: "2026120601"}
+    steps: ["Snapshot existing BMS battery counters to 32 MB Vault.", "Write new capacity & chemistry via UDS 0x2E and reset age counter to 0 days."]
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/wiki/index.php/Battery_Replacement", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+
+  - template_id: "aux_12v_battery_reset"
+    title: "Start/Stop Secondary Auxiliary 12 V Battery Reset"
+    category: "Battery & Electrical"
+    ecu_roles: ["GATEWAY", "BCM"]
+    powertrains: ["ICE", "DIESEL", "HEV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0601"
+    new_coding_hex: "001241474D00"
+    summary: "Reset Start/Stop secondary 12 V auxiliary battery internal-resistance model after replacing the trunk/under-seat aux battery."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm auxiliary battery terminal voltage >= 12.5 V.", "Archive BMS block to Vault and reset auxiliary battery counter."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.iso.org/standard/72439.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "alternator_ibs_lin_test"
+    title: "Smart Alternator / LIN IBS Current Sensor Functional Check"
+    category: "Battery & Electrical"
+    ecu_roles: ["ECM", "GATEWAY"]
+    powertrains: ["ICE", "DIESEL", "HEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0602"
+    new_coding_hex: "000E1001"
+    summary: "Command LIN smart alternator setpoint sweep (12.8 V -> 14.5 V) and verify IBS shunt feedback to diagnose charging sag or ripple."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Snapshot charging control block to Vault.", "Run LIN regulator voltage-step check and confirm ripple < 300 mVpp."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.iso.org/standard/72439.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  # ============================================================================
+  # 3. BRAKES, EPB, STABILITY & TPMS
+  # ============================================================================
+  - template_id: "epb_pad_service_mode"
+    title: "Rear Electronic Parking Brake (EPB) Pad-Change Service Mode"
+    category: "Brakes & Steering"
+    ecu_roles: ["EPB", "ABS"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0701"
+    new_coding_hex: "01000001"
+    summary: "Retract rear electric caliper spindle motors into pad-replacement service position, wait for safe mechanical swap, then re-clamp and learn end-stops."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps:
+      - "Chock front wheels, release parking brake switch, and connect >= 12.5 V charger."
+      - "Archive EPB/ABS calibration block to 32 MB Vault."
+      - "Run UDS 0x31 Open Calipers -> Wait 15 s -> Replace Pads -> Close & Calibrate Clamping Force."
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+
+  - template_id: "abs_hydraulic_bleed"
+    title: "ABS / ESC Hydraulic Modulator Automated Brake Bleed"
+    category: "Brakes & Steering"
+    ecu_roles: ["ABS"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0702"
+    new_coding_hex: "02000001"
+    summary: "Cycle internal ABS return pump and isolation solenoids to expel trapped air after caliper, hose, master cylinder, or HCU replacement."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps:
+      - "Connect 1–2 bar pressure bleeder filled with fresh DOT4 LV fluid."
+      - "Snapshot ABS coding to Vault."
+      - "Execute guided LF -> RF -> LR -> RR solenoid/pump bleed cycles."
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+
+  - template_id: "brake_pressure_sensor_zero"
+    title: "Brake Hydraulic Pressure Sensor (G201 / Master Cylinder) Zeroing"
+    category: "Brakes & Steering"
+    ecu_roles: ["ABS"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0703"
+    new_coding_hex: "03000000"
+    summary: "Zero master-cylinder brake pressure offset with foot completely off brake pedal after HCU or booster replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Ensure zero pressure on brake pedal.", "Archive ABS sensor trims to Vault and run UDS 0x31 Zero Pressure."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+
+  - template_id: "brake_by_wire_pedal_learn"
+    title: "Brake-by-Wire / eBoost / Regen Blend Pedal Travel & Linear Valve Learn"
+    category: "Brakes & Steering"
+    ecu_roles: ["ABS"]
+    powertrains: ["EV", "PHEV", "HEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0704"
+    new_coding_hex: "04000001"
+    summary: "Calibrate integrated brake-by-wire (iBooster / MKC1 / IEB / ECB) pedal travel simulator and linear solenoid offset."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Keep vehicle level in PARK with foot off brake pedal.", "Snapshot brake controller to Vault and execute pedal/solenoid zero learn."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/toyota/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "yaw_lat_g_sensor_zero"
+    title: "ESP Yaw-Rate, Lateral & Longitudinal Acceleration Sensor Calibration"
+    category: "Brakes & Steering"
+    ecu_roles: ["ABS"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0705"
+    new_coding_hex: "05000000"
+    summary: "Zero 3-axis IMU yaw-rate and longitudinal/lateral G sensors on a level bay floor after alignment, ABS swap, or airbag/IMU replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Park on flat level surface (< 1° grade), do not rock vehicle.", "Archive ABS IMU offsets to Vault and execute zeroing."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+
+  - template_id: "tpms_sensor_register"
+    title: "TPMS 4-Wheel Direct Sensor ID Registration & Tire Threshold Reset"
+    category: "Brakes & Steering"
+    ecu_roles: ["TPMS", "BCM", "ABS"]
+    powertrains: ["ALL"]
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0706"
+    new_coding_hex: "1A2B3C4D"
+    summary: "Program replacement 433/315 MHz direct TPMS sensor hex IDs or reset indirect ABS rolling-radius tire monitor after seasonal tire swap."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "fl_id", label: "Front-Left TPMS ID (Hex)", default_value: "1A2B3C4"}
+      - {key: "fr_id", label: "Front-Right TPMS ID (Hex)", default_value: "1A2B3C5"}
+      - {key: "rl_id", label: "Rear-Left TPMS ID (Hex)", default_value: "1A2B3C6"}
+      - {key: "rr_id", label: "Rear-Right TPMS ID (Hex)", default_value: "1A2B3C7"}
+    steps: ["Verify cold tire pressures match door-jamb placard.", "Archive existing TPMS IDs to Vault and write new IDs via UDS 0x2E."]
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.iso.org/standard/72439.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  # ============================================================================
+  # 4. POWERTRAIN, ENGINE, FUEL & INJECTORS
+  # ============================================================================
+  - template_id: "injector_ima_coding"
+    title: "Fuel Injector IMA / C2I / QR Flow-Compensation Coding"
+    category: "Injectors & Fuel"
+    ecu_roles: ["ECM"]
+    powertrains: ["ICE", "DIESEL", "HEV", "PHEV"]
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0801"
+    new_coding_hex: "374B3241463943"
+    summary: "Write factory flow-compensation trim code stamped on replacement direct-injection petrol or common-rail diesel injector."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "cylinder", label: "Cylinder # (1–8)", default_value: "1", input_type: "number"}
+      - {key: "ima_code", label: "Injector IMA / QR Trim Code", default_value: "7K2AF9C"}
+    steps: ["Archive all current cylinder IMA codes to 32 MB Vault.", "Validate character checksum and write replacement cylinder code via UDS 0x2E."]
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.iso.org/standard/72439.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "fuel_pump_diesel_prime"
+    title: "Low-Pressure Fuel Pump Priming / Post-Filter Air Bleed"
+    category: "Injectors & Fuel"
+    ecu_roles: ["ECM"]
+    powertrains: ["DIESEL", "ICE"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0802"
+    new_coding_hex: "0802003C"
+    summary: "Run in-tank lift pump for 60 s to purge air after fuel-filter or fuel-line replacement — prevents catastrophic dry-running of CP4/HPFP high-pressure pumps."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm fuel tank > 25% full and fuel filter housing sealed.", "Snapshot ECM state and run 2x 60 s lift-pump prime cycles before cranking."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+
+  - template_id: "hpfp_rail_regulator_adapt"
+    title: "High-Pressure Fuel Pump (HPFP) & Rail Pressure Regulator Reset"
+    category: "Injectors & Fuel"
+    ecu_roles: ["ECM"]
+    powertrains: ["ICE", "DIESEL", "HEV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0803"
+    new_coding_hex: "08030001"
+    summary: "Reset learned HPFP quantity-control valve and rail pressure sensor offsets after pump, metering valve, or rail sensor replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify fuel system primed and leak-free.", "Archive ECM fuel-rail trims to Vault and run UDS 0x31 Reset."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.iso.org/standard/72439.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "throttle_body_relearn"
+    title: "Electronic Throttle Body (ETB) End-Stop & Idle Air Volume Learn"
+    category: "Powertrain"
+    ecu_roles: ["ECM"]
+    powertrains: ["ICE", "HEV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0804"
+    new_coding_hex: "08040001"
+    summary: "Relearn throttle-plate minimum/maximum potentiometer stops and idle air volume after cleaning carbon or replacing the throttle body."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Ensure foot off accelerator pedal and engine OFF (KOEO).", "Snapshot ECM idle trim to Vault and execute ETB alignment."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+
+  - template_id: "crank_variation_learn"
+    title: "Crankshaft Position (CKP) / Misfire Neutral Profile Variation Learn"
+    category: "Powertrain"
+    ecu_roles: ["ECM"]
+    powertrains: ["ICE", "DIESEL", "HEV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0805"
+    new_coding_hex: "08050001"
+    summary: "Learn crankshaft reluctor tooth-spacing tolerances after replacing CKP sensor, flywheel, timing chain/belt, or ECM."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Warm engine to > 80 °C, PARK/Neutral, parking brake ON.", "Archive ECM crank profile to Vault and execute variation learn."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.f150gen14.com/forum/attachments/418-01a-module-configuration-2022-f150-pdf.90678/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}
+
+  - template_id: "cam_vvt_valvetronic_relearn"
+    title: "Camshaft VVT / Valvetronic Eccentric Shaft Limit-Stop Relearn"
+    category: "Powertrain"
+    ecu_roles: ["ECM"]
+    powertrains: ["ICE", "HEV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0806"
+    new_coding_hex: "08060001"
+    summary: "Learn variable valve lift / cam phaser mechanical end-stops after timing chain, VVT actuator, or Valvetronic motor replacement."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Connect >= 12.5 V maintainer.", "Snapshot ECM cam/lift trims to Vault and run end-stop learning."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.bimmergeeks.net/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "turbo_wastegate_vgt_cal"
+    title: "Turbocharger Electronic Wastegate / VGT Actuator End-Stop Calibration"
+    category: "Powertrain"
+    ecu_roles: ["ECM"]
+    powertrains: ["ICE", "DIESEL", "HEV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0807"
+    new_coding_hex: "08070001"
+    summary: "Calibrate electronic boost-control wastegate voltage stops (open/closed) after replacing turbocharger or charge-pressure actuator."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify actuator linkage moves freely without binding.", "Archive ECM boost actuator stop voltages to Vault and run end-stop learn."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "intake_swirl_flap_adapt"
+    title: "Intake Manifold Swirl Flap / Runner Actuator Position Learn"
+    category: "Powertrain"
+    ecu_roles: ["ECM"]
+    powertrains: ["ICE", "DIESEL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0808"
+    new_coding_hex: "08080001"
+    summary: "Re-index intake manifold runner/swirl-flap actuator stops after intake manifold cleaning or V157/swirl motor replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Snapshot ECM intake-flap trims to Vault.", "Execute UDS 0x31 Runner End-Stop Adaptation."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "engine_coolant_pump_bleed"
+    title: "Electric Coolant Water Pump & Thermal Valve Air-Bleed Routine"
+    category: "Powertrain"
+    ecu_roles: ["ECM"]
+    powertrains: ["ICE", "DIESEL", "HEV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0809"
+    new_coding_hex: "08090001"
+    summary: "Actuate electric coolant pump(s) and rotary thermostat valves to bleed trapped air after thermostat, water pump, or radiator replacement."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Fill coolant reservoir to MAX and connect battery maintainer.", "Archive ECM state and execute 10-minute automated coolant purge."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.bimmergeeks.net/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "evap_leak_bay_test"
+    title: "EVAP Fuel-Tank Leak Detection Pump Service Bay Test"
+    category: "Powertrain"
+    ecu_roles: ["ECM"]
+    powertrains: ["ICE", "HEV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x080A"
+    new_coding_hex: "080A0001"
+    summary: "Run stationary EVAP purge/vent valve & leak-detection pump pressure decay test after replacing gas cap, purge solenoid, or charcoal canister."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify fuel level 15–85% and fuel cap tight.", "Run UDS 0x31 EVAP Bay Test and verify 0.5 mm leak pass."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://obd2pid.com/pids", confidence: "REQUIRES_BENCH_VERIFY", license: "PUBLIC_STANDARD"}
+
+  # ============================================================================
+  # 5. EMISSIONS AFTERTREATMENT SERVICE (LEG-2 LEGITIMATE SERVICE ONLY)
+  # ============================================================================
+  - template_id: "dpf_replacement_ash_reset"
+    title: "DPF / GPF Physical Replacement Ash Counter Reset"
+    category: "Emissions Service"
+    ecu_roles: ["ECM"]
+    powertrains: ["DIESEL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0901"
+    new_coding_hex: "00000000"
+    summary: "Legitimate reset of learned DPF oil-ash mass and soot model after installing a new or professionally cleaned particulate filter."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm physical replacement/cleaned DPF installed.", "Snapshot pre-reset ECM ash volume to Vault and execute ash counter reset."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+
+  - template_id: "dpf_diff_pressure_zero"
+    title: "DPF Differential Pressure Sensor (G450) Zero-Point Offset Learn"
+    category: "Emissions Service"
+    ecu_roles: ["ECM"]
+    powertrains: ["DIESEL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0902"
+    new_coding_hex: "09020000"
+    summary: "Zero differential exhaust pressure sensor atmospheric offset with engine OFF after replacing the pressure sensor or silicone reference hoses."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm engine OFF (0 RPM) and sensor hoses unobstructed.", "Snapshot ECM pressure offset to Vault and execute zero-point learn."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+
+  - template_id: "dpf_stationary_forced_regen"
+    title: "DPF Stationary Service Regeneration (Workshop Outdoor Only)"
+    category: "Emissions Service"
+    ecu_roles: ["ECM"]
+    powertrains: ["DIESEL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0903"
+    new_coding_hex: "09030001"
+    summary: "Trigger controlled stationary soot burn-off (~620 °C EGT) when soot load exceeds passive regen limit but remains below fire-hazard threshold."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps:
+      - "Park OUTDOORS away from flammable materials, coolant > 70 °C, fuel > 25%, soot load < max safety limit."
+      - "Monitor live EGT & soot mass telemetry during 20–35 min burn-off and allow full cooldown idle."
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/wiki/index.php/Diesel_Particle_Filter_Emergency_Regeneration", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+
+  - template_id: "egr_valve_endstop_learn"
+    title: "EGR Valve & Cooler Bypass Replacement End-Stop Learning"
+    category: "Emissions Service"
+    ecu_roles: ["ECM"]
+    powertrains: ["DIESEL", "ICE"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0904"
+    new_coding_hex: "09040001"
+    summary: "Learn closed/open position sensor limits after replacing a sticking EGR valve or EGR cooler module."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Archive ECM EGR offset to Vault.", "Run UDS 0x31 EGR End-Stop Learn and confirm smooth feedback trace."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "scr_adblue_replace_init"
+    title: "SCR / AdBlue Tank, Pump & Dosing Injector Replacement Priming & Reset"
+    category: "Emissions Service"
+    ecu_roles: ["SCR", "ECM"]
+    powertrains: ["DIESEL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0905"
+    new_coding_hex: "09050001"
+    summary: "Prime replacement AdBlue pump/line, run dosing-quantity test, and clear post-repair restart countdown (strictly legitimate repair, never SCR delete)."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Fill tank with fresh ISO 22241 AdBlue and verify new pump/injector fitted.", "Snapshot SCR/ECM state to Vault and execute line prime & initialization."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/psa/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "nox_sensor_adapt_reset"
+    title: "Upstream / Downstream NOx Sensor Replacement Adaptation Reset"
+    category: "Emissions Service"
+    ecu_roles: ["SCR", "ECM"]
+    powertrains: ["DIESEL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0906"
+    new_coding_hex: "09060001"
+    summary: "Reset learned NOx sensor drift & SCR catalyst efficiency trims after installing a replacement Bank 1 Sensor 1/2 NOx probe."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Archive ECM NOx trims to Vault.", "Execute UDS 0x31 NOx Sensor Adaptation Reset."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  # ============================================================================
+  # 6. TRANSMISSION, CLUTCH & AWD / DIFFERENTIAL
+  # ============================================================================
+  - template_id: "at_fluid_shift_adapt_reset"
+    title: "Automatic Transmission ATF Counter Reset & Shift Adaptation Learn"
+    category: "Transmission & AWD"
+    ecu_roles: ["TCM"]
+    powertrains: ["ICE", "DIESEL", "HEV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0A01"
+    new_coding_hex: "0A010001"
+    summary: "Reset ATF thermal degradation counter and clutch-fill shift adaptations after transmission fluid flush, valve-body rebuild, or TCM swap."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm ATF temperature inside OEM window (typically 40–70 °C) and selector in PARK.", "Archive TCM shift table to Vault and execute adaptation reset."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "dsg_dct_clutch_kiss_adapt"
+    title: "Dual-Clutch (DSG / DCT / S-Tronic) Clutch Kiss-Point & Shift-Fork Learn"
+    category: "Transmission & AWD"
+    ecu_roles: ["TCM"]
+    powertrains: ["ICE", "DIESEL", "HEV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0A02"
+    new_coding_hex: "0A020001"
+    summary: "Calibrate gear-selector fork positions and K1/K2 clutch touch-points after mechatronic, dual-clutch pack, or flywheel replacement."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify ATF temp 30–90 °C, foot on brake, selector in P.", "Snapshot TCM adaptation table to Vault and run Basic Setting."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/wiki/index.php/6-Speed_Direct_Shift_Gearbox_(DSG/02E)", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+
+  - template_id: "haldex_awd_pump_cal"
+    title: "AWD Coupling / Haldex Pump Priming & Clutch Zero-Torque Calibration"
+    category: "Transmission & AWD"
+    ecu_roles: ["AWD"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0A03"
+    new_coding_hex: "0A030001"
+    summary: "Prime AWD hydraulic coupling pump and learn current/torque curve after AWD oil/filter service, pump replacement, or DEM/VTG swap."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify AWD fluid level filled to plug.", "Archive AWD calibration curve to Vault and run pump priming + clutch zero learn."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "shift_by_wire_park_cal"
+    title: "Shift-by-Wire / Electronic Gear Selector Park-Lock Calibration"
+    category: "Transmission & AWD"
+    ecu_roles: ["TCM"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0A04"
+    new_coding_hex: "0A040001"
+    summary: "Calibrate electronic park-pawl actuator end-stops after replacing shift-by-wire selector module or transmission actuator."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Chock wheels and apply parking brake.", "Snapshot TCM park-lock stops to Vault and run calibration."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://carcoding.app/en/ecu/transmission-control-unit/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  # ============================================================================
+  # 7. STEERING & CHASSIS / AIR SUSPENSION
+  # ============================================================================
+  - template_id: "sas_zero_point_cal"
+    title: "Steering Wheel Angle Sensor (SAS / G85) Zero-Point Calibration"
+    category: "Brakes & Steering"
+    ecu_roles: ["SAS", "EPS", "ABS"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0B01"
+    new_coding_hex: "0B010000"
+    summary: "Zero steering wheel angle offset after four-wheel alignment, tie-rod/steering-rack repair, or clockspring replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Center front wheels dead-straight on level floor.", "Archive SAS offset to Vault and execute UDS 0x31 Zero Offset."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+
+  - template_id: "eps_rack_endstop_torque_cal"
+    title: "EPS Electric Steering Rack End-Stop & Torque Sensor Neutral Learn"
+    category: "Brakes & Steering"
+    ecu_roles: ["EPS"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0B02"
+    new_coding_hex: "0B020001"
+    summary: "Learn left/right mechanical rack stops and torsion-bar torque zero after steering rack or EPS motor replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Snapshot EPS coding to Vault.", "Run torque-neutral zeroing, then sweep steering full left -> full right -> center."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://carcoding.app/en/ecu/steering-module/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "air_suspension_ride_height_cal"
+    title: "4-Corner Active Air Suspension Ride-Height Calibration"
+    category: "Chassis & Suspension"
+    ecu_roles: ["AIR_SUSP"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0B03"
+    new_coding_hex: "0B0301A001A4"
+    summary: "Calibrate four-corner wheel-center-to-fender heights after air strut, compressor, valve-block, or height-sensor replacement."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "fl_mm", label: "Front-Left Wheel Center to Arch (mm)", default_value: "420", input_type: "number"}
+      - {key: "fr_mm", label: "Front-Right Wheel Center to Arch (mm)", default_value: "420", input_type: "number"}
+      - {key: "rl_mm", label: "Rear-Left Wheel Center to Arch (mm)", default_value: "425", input_type: "number"}
+      - {key: "rr_mm", label: "Rear-Right Wheel Center to Arch (mm)", default_value: "425", input_type: "number"}
+    steps: ["Park on level alignment rack with doors closed and tires at spec pressure.", "Archive height offsets to Vault and write measured corner heights."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "air_suspension_valve_bleed"
+    title: "Air Suspension Strut Deflate / Reservoir Refill & Jack Mode"
+    category: "Chassis & Suspension"
+    ecu_roles: ["AIR_SUSP"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0B04"
+    new_coding_hex: "0B040001"
+    summary: "Safely deflate/refill individual air springs for strut replacement or engage service lift/jack mode to prevent self-leveling on a hoist."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify vehicle supported safely.", "Snapshot suspension state to Vault and command bleed/fill valve routine."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://shop.youcanic.com/collections/porsche-diagnostic-scanner", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  # ============================================================================
+  # 8. EV / HYBRID HIGH-VOLTAGE & THERMAL (ZEVonUDS)
+  # ============================================================================
+  - template_id: "hv_battery_soh_isolation_check"
+    title: "HV Battery SOH, Cell-Voltage Delta & Isolation Readiness Inspection"
+    category: "EV & High-Voltage"
+    ecu_roles: ["HV_BMS"]
+    powertrains: ["EV", "PHEV", "HEV"]
+    uds_service: 34
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0xF45B"
+    new_coding_hex: "000003D8"
+    summary: "Read statutory SAE J1979-3 ZEVonUDS HV battery State-of-Health, max/min cell voltage delta, pack temperatures, and HV isolation resistance (kOhm)."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Query HV-BMS via UDS 0x22 (unauthenticated statutory read).", "Archive baseline HV health certificate into 32 MB Vault."]
+    routine_id: "0x22_F45B"
+    provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+
+  - template_id: "hv_coolant_circuit_bleed"
+    title: "EV / Hybrid HV Battery, Inverter & Heat-Pump Coolant Air-Bleed"
+    category: "EV & High-Voltage"
+    ecu_roles: ["HV_BMS", "EV_DRIVE", "HVAC"]
+    powertrains: ["EV", "PHEV", "HEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0C02"
+    new_coding_hex: "0C020001"
+    summary: "Cycle HV thermal electric coolant pumps and multi-way valves (e.g., heat pump / Octovalve) to purge trapped air after HV coolant service."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Use OEM-spec low-conductivity EV coolant only.", "Snapshot thermal state to Vault and execute pump/valve bleed routine."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://github.com/spot2000/Volkswagen-MEB-EV-CAN-parameters", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "iccu_obc_ldc_calibration"
+    title: "OBC / ICCU / HV-to-12V DC-DC Converter Voltage Trim Calibration"
+    category: "EV & High-Voltage"
+    ecu_roles: ["OBC_ICCU", "HV_BMS"]
+    powertrains: ["EV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0C03"
+    new_coding_hex: "0C030001"
+    summary: "Calibrate HV-to-12V LDC output voltage regulation and AC charger pilot calibration after OBC/ICCU replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify HVIL closed and 12 V aux bus >= 12.4 V.", "Archive OBC/ICCU block to Vault and run LDC voltage-trim calibration."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://github.com/OBDb/Hyundai-IONIQ-5", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "ev_charge_port_lock_cal"
+    title: "EV Charge-Port Lock Pin & Actuator End-Stop Calibration"
+    category: "EV & High-Voltage"
+    ecu_roles: ["OBC_ICCU", "BCM"]
+    powertrains: ["EV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0C04"
+    new_coding_hex: "0C040001"
+    summary: "Test and re-index CCS/NACS charge-port locking solenoid pin after replacing the charge-port inlet or lock actuator."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Ensure charge cable unplugged and flap open.", "Snapshot state to Vault and cycle lock pin end-stop learn."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.iso.org/standard/72439.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  # ============================================================================
+  # 9. BODY, HVAC, DOORS, SEATS & LIGHTING
+  # ============================================================================
+  - template_id: "hvac_blend_flap_endstop_cal"
+    title: "HVAC / Climatronic Blend-Door & Air-Distribution Flap Calibration"
+    category: "HVAC & Comfort"
+    ecu_roles: ["HVAC"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0D01"
+    new_coding_hex: "0D010001"
+    summary: "Sweep all temperature-blend, defroster, and recirculation stepper actuators end-to-end after actuator or HVAC panel replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Archive HVAC actuator end-stops to Vault.", "Execute UDS 0x31 Flap End-Stop Sweep (~30 s)."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+
+  - template_id: "ac_compressor_breakin_run"
+    title: "A/C Compressor Replacement First-Run Break-In & Oil Circulation"
+    category: "HVAC & Comfort"
+    ecu_roles: ["HVAC"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0D02"
+    new_coding_hex: "0D020001"
+    summary: "Run low-displacement A/C compressor break-in routine (120 s) to distribute PAG/POE oil evenly after installing a new compressor."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm A/C circuit vacuum-tested and charged to exact gram weight.", "Snapshot HVAC state and run 120 s compressor break-in."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+
+  - template_id: "power_window_pinch_init"
+    title: "Power Window Auto-Up & Anti-Pinch Hall-Stop Initialization"
+    category: "Cluster & Body"
+    ecu_roles: ["DOOR_DRV", "BCM"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0D03"
+    new_coding_hex: "0D030001"
+    summary: "Relearn upper/lower window regulator Hall-sensor stops and anti-pinch current threshold after regulator swap or 12 V disconnect."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Keep window glass paths clear of hands/obstructions.", "Snapshot door/BCM state to Vault and execute window normalization."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.f150gen14.com/forum/attachments/418-01a-module-configuration-2022-f150-pdf.90678/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}
+
+  - template_id: "sunroof_motor_norm"
+    title: "Panoramic Sunroof & Sunshade Motor End-Stop Normalization"
+    category: "Cluster & Body"
+    ecu_roles: ["BCM", "GATEWAY"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0D04"
+    new_coding_hex: "0D040001"
+    summary: "Relearn sunroof slide/tilt and roller-blind mechanical end-stops and pinch-force curve after motor or glass cassette service."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm sunroof tracks clean & lubricated.", "Snapshot BCM state to Vault and execute normalization sweep."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "power_tailgate_height_learn"
+    title: "Power Liftgate / Tailgate Spindle & Pinch-Sensor Calibration"
+    category: "Cluster & Body"
+    ecu_roles: ["BCM"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0D05"
+    new_coding_hex: "0D050001"
+    summary: "Learn power liftgate spindle motor upper/lower limits after replacing electric struts, latch, or tailgate module."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Ensure overhead clearance above tailgate.", "Snapshot BCM state and execute open/close limit learning."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.iso.org/standard/72439.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "memory_seat_motor_norm"
+    title: "Power Memory Seat & Steering Column End-Stop Normalization"
+    category: "Cluster & Body"
+    ecu_roles: ["SEAT", "BCM"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0D06"
+    new_coding_hex: "0D060001"
+    summary: "Normalize fore/aft, recline, height, and lumbar Hall-sensor travel limits after seat track or memory module replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm rear footwell clear of obstructions.", "Snapshot seat module to Vault and run axis normalization."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "headlamp_level_stepper_cal"
+    title: "Adaptive LED / Matrix / Bi-Xenon Headlamp Zero-Point Leveling"
+    category: "Lighting & ADAS"
+    ecu_roles: ["HEADLAMP", "BCM"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0D07"
+    new_coding_hex: "0D070001"
+    summary: "Store headlamp aim zero-point and initialize adaptive matrix/AFS stepper motors after headlamp, ballast, or ride-height sensor replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Park unloaded on level bay floor, align beams optically.", "Archive headlamp offsets to Vault and commit zero-point."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.f150gen14.com/forum/attachments/418-01a-module-configuration-2022-f150-pdf.90678/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}
+
+  - template_id: "rain_light_sensor_glass_adapt"
+    title: "Rain / Light / Humidity Sensor Windshield Glass-Type Adaptation"
+    category: "Lighting & ADAS"
+    ecu_roles: ["BCM"]
+    powertrains: ["ALL"]
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0D08"
+    new_coding_hex: "0D080102"
+    summary: "Calibrate optical rain/auto-headlamp sensor sensitivity for replacement clear, acoustic, or IR-tinted windshield glass."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify dry clean glass over sensor gel pad.", "Snapshot BCM sensor coding to Vault and apply glass-type calibration."]
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "cluster_upward_mileage_sync"
+    title: "Virgin / Replacement Instrument Cluster Upward Mileage Match"
+    category: "Cluster & Body"
+    ecu_roles: ["CLUSTER"]
+    powertrains: ["ALL"]
+    uds_service: 46
+    operation_class: "CLUSTER_UPWARD_SYNC"
+    security_gate: "SGW_SFD1"
+    coding_block_id: "0x0D09"
+    new_coding_hex: "00022CA4"
+    summary: "Legally match a virgin/replacement cluster upward to verified vehicle mileage (WriteGuard permanently blocks downward rollback per LEG-2)."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "target_odometer_km", label: "Verified Vehicle Mileage (km)", default_value: "142500", input_type: "number"}
+    steps: ["Verify target mileage >= previous vehicle mileage.", "Snapshot cluster block to Vault and commit upward sync."]
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  # ============================================================================
+  # 10. ADAS, CAMERA, RADAR & PARK ASSIST
+  # ============================================================================
+  - template_id: "adas_front_camera_cal"
+    title: "Front Windshield ADAS Camera (LKA / AEB / TSR) Static & Dynamic Calibration"
+    category: "Lighting & ADAS"
+    ecu_roles: ["ADAS_CAM"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0E01"
+    new_coding_hex: "0E010001"
+    summary: "Align forward lane-keep / emergency-braking camera pitch, roll, and yaw after windshield replacement, suspension work, or camera swap."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "mode", label: "Calibration Mode (STATIC / DYNAMIC)", default_value: "DYNAMIC"}
+      - {key: "arch_height_mm", label: "Front Wheel Arch Height (mm)", default_value: "680", input_type: "number"}
+    steps: ["Clean windshield glass and verify tire pressures/ride height.", "Archive camera calibration to Vault and initiate UDS 0x31 alignment."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.f150gen14.com/forum/attachments/418-01a-module-configuration-2022-f150-pdf.90678/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}
+
+  - template_id: "adas_front_radar_cal"
+    title: "Front Millimeter-Wave ACC / AEB Radar Alignment Calibration"
+    category: "Lighting & ADAS"
+    ecu_roles: ["ADAS_RADAR"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0E02"
+    new_coding_hex: "0E020001"
+    summary: "Measure and zero horizontal/vertical radar misalignment angle after front bumper removal, grille repair, or ACC radar replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify radar mounting bracket undamaged & corner reflector target aligned.", "Snapshot radar alignment to Vault and execute calibration."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.f150gen14.com/forum/attachments/418-01a-module-configuration-2022-f150-pdf.90678/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}
+
+  - template_id: "park_assist_sensor_offset"
+    title: "Ultrasonic Park Assist (PDC / PAM) & Rearview Camera Calibration"
+    category: "Lighting & ADAS"
+    ecu_roles: ["PARK", "BCM"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0E03"
+    new_coding_hex: "0E030001"
+    summary: "Verify ultrasonic bumper sensor ring-down times and initialize rearview/360° camera guideline overlays after bumper or sensor replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Ensure 2 m clearance around front and rear bumpers.", "Snapshot park module config to Vault and execute sensor/camera calibration."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  # ============================================================================
+  # 11. SECURITY / IMMOBILIZER / OEM PASS-THROUGH (LEG-4 HONEST GATE)
+  # ============================================================================
+  - template_id: "oem_immo_srs_commissioning"
+    title: "Airbag / SRS & Immobilizer Module Marriage (OEM / SERMI Pass-Through)"
+    category: "Security / OEM Pass-Through"
+    ecu_roles: ["SRS", "GATEWAY"]
+    powertrains: ["ALL"]
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x0F01"
+    new_coding_hex: "0F01AA55"
+    summary: "Theft-relevant immobilizer keys, component protection, and signed SRS/Gateway commissioning strictly route through legal OEM J2534/DoIP or EU SERMI credentials (zero bypass)."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Enable SafeBridge USB-C J2534/DoIP Pass-Through or submit signed OEM/SERMI challenge token."]
+    routine_id: "OEM_PASSTHROUGH"
+    provenance: {source_url: "https://www.iso.org/standard/72439.html", confidence: "OEM_DOC_REF", license: "PUBLIC_STANDARD"}
+
+  # ============================================================================
+  # 12. SPECIALIZED MASTER-TECH CALIBRATIONS
+  # ============================================================================
+  - template_id: "engine_torque_loss_adapt"
+    title: "DME / ECM Engine Torque-Loss & Drag Adaptation (Pre-Gearbox Calibration)"
+    category: "Powertrain"
+    ecu_roles: ["ECM"]
+    powertrains: ["ICE", "HEV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x080B"
+    new_coding_hex: "080B0001"
+    summary: "Run engine idle drag/torque-loss adaptation (coolant >= 80 °C, 3 min A/C OFF + 3 min A/C ON) required before PDK/DSG clutch calibration."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Warm engine >= 80 °C in PARK with all electrical loads off.", "Idle 3 min A/C OFF -> 3 min A/C ON -> ignition OFF 15 s to commit."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://static.nhtsa.gov/odi/tsbs/2020/MC-10177958-0001.pdf", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}
+
+  - template_id: "cvt_pulley_clutch_learn"
+    title: "CVT Continuously Variable Transmission Pulley Pressure & Clutch Learn"
+    category: "Transmission & AWD"
+    ecu_roles: ["TCM"]
+    powertrains: ["ICE", "HEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0A05"
+    new_coding_hex: "0A050001"
+    summary: "Learn CVT forward/reverse clutch kiss-points and primary/secondary pulley line pressure after CVTF change or valve-body replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm CVTF temp 40–65 °C and selector in P.", "Snapshot CVT adaptation block to Vault and run AT Learning."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/subaru/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "rear_axle_steering_cal"
+    title: "Rear-Axle Steering (RAS / HAL) Center-Point & End-Stop Calibration"
+    category: "Chassis & Suspension"
+    ecu_roles: ["AIR_SUSP", "EPS"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0B05"
+    new_coding_hex: "0B050001"
+    summary: "Learn active rear-axle steering actuator center-point and toe-angle stops after four-wheel alignment or rear actuator service."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Ensure vehicle on alignment turntable with rear wheels free to pivot.", "Snapshot RAS state to Vault and execute center-point learning."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://shop.youcanic.com/collections/porsche-diagnostic-scanner", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "adaptive_damper_cal"
+    title: "Adaptive Damper / Active Shock Absorber (DCC / PASM / EDC) Calibration"
+    category: "Chassis & Suspension"
+    ecu_roles: ["AIR_SUSP"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0B06"
+    new_coding_hex: "0B060001"
+    summary: "Learn four-corner wheel-hub acceleration sensors and damper valve zero-currents after shock absorber or lowering-spring service."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Raise vehicle on two-post hoist with wheels hanging unloaded (per OEM spec).", "Snapshot damper controller to Vault and execute rebound-stop learn."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "adas_bsm_corner_radar_cal"
+    title: "Blind-Spot Monitoring (BSM / LCA) Rear Corner Radar Alignment"
+    category: "Lighting & ADAS"
+    ecu_roles: ["ADAS_RADAR", "PARK"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0E04"
+    new_coding_hex: "0E040001"
+    summary: "Calibrate rear bumper left/right blind-spot & rear cross-traffic radar brackets after bumper repaint or rear quarter repair."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify rear bumper paint thickness within radar-transparent spec.", "Snapshot BSM alignment to Vault and execute Doppler/corner-reflector calibration."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.iso.org/standard/72439.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "surround_360_camera_cal"
+    title: "360° Surround-View Camera Mat Stitching & Pitch Calibration"
+    category: "Lighting & ADAS"
+    ecu_roles: ["ADAS_CAM", "PARK"]
+    powertrains: ["ALL"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0E05"
+    new_coding_hex: "0E050001"
+    summary: "Stitch front, side-mirror, and tailgate 360° cameras using floor calibration mats after side-mirror or bumper replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Lay checkered calibration mats symmetrically around vehicle.", "Archive camera stitch parameters to Vault and trigger optical calibration."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "ev_avas_sounder_test"
+    title: "EV Acoustic Vehicle Alerting System (AVAS / VSP) Pedestrian Sounder Test"
+    category: "EV & High-Voltage"
+    ecu_roles: ["BCM", "EV_DRIVE"]
+    powertrains: ["EV", "PHEV", "HEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0C05"
+    new_coding_hex: "0C050001"
+    summary: "Actuate exterior low-speed pedestrian warning speaker (UNECE R138 / FMVSS 141) to verify replacement speaker impedance and output."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Command UDS 0x31 AVAS Tone Sweep and verify audible output from front bumper speaker."]
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/nissan/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "tire_circumference_adapt"
+    title: "Wheel & Tire Rolling-Circumference Calibration (ABS / Cluster)"
+    category: "Maintenance & Fluids"
+    ecu_roles: ["ABS", "CLUSTER"]
+    powertrains: ["ALL"]
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0506"
+    new_coding_hex: "08280001"
+    summary: "Update stored rolling circumference (mm) after switching between OEM summer/winter wheel diameters so speedometer and ABS slip thresholds stay accurate."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "circumference_mm", label: "Tire Rolling Circumference (mm)", default_value: "2088", input_type: "number"}
+    steps: ["Snapshot existing wheel coding to Vault.", "Write OEM-approved rolling circumference via UDS 0x2E."]
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}

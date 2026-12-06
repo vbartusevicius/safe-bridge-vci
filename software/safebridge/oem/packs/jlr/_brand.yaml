@@ -1,0 +1,13 @@
+brand_id: "jlr"
+brand_name: "Jaguar Land Rover (Land Rover / Range Rover / Jaguar)"
+region: "EU / UK / Global"
+default_platform_id: "jlr_d7_doip"
+wmi_prefixes: ["SAL", "SAJ", "SAD"]
+supported_makes: ["Jaguar", "Land Rover", "Range Rover"]
+oem_portal_name: "JLR TOPIx Cloud / Pathfinder / SERMI"
+oem_portal_url: "https://topix.landrover.jlrext.com/"
+default_powertrains: ["ICE", "DIESEL", "PHEV", "EV"]
+workflow_templates: ["ALL"]
+sources:
+  - {name: "CarCoding Jaguar Land Rover ECU Scan Map (78 modules)", url: "https://carcoding.app/en/ecu/brand/jlr/", scope: "Verified JLR 11-bit (7E0 ECM, 7E1 TCM, 732 GSM, 760 ABS, 737 RCM) & 29-bit (18DA10F1, 18DA18F1, 18DA20F1 VDM) IDs", license: "CLEAN_ROOM"}
+  - {name: "ISO 13400-3 DoIP Option 1 & SAE J1979", url: "https://www.iso.org/standard/72439.html", scope: "JLR 2017+ Pathfinder/MLA DoIP Option 1 diagnostics", license: "PUBLIC_STANDARD"}

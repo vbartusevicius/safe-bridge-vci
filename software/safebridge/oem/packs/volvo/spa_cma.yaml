@@ -1,0 +1,276 @@
+id: "volvo_spa_cma"
+name: "Volvo Cars — SPA / CMA Platform (29-bit CAN & DoIP)"
+platform_code: "SPA_CMA"
+generation: "2016–2027 (XC90 II, XC60 II, S90/V90, S60/V60 III, XC40, EX30)"
+model_years: [2016, 2027]
+powertrains: ["ICE", "DIESEL", "PHEV", "EV"]
+platform_notes: "Volvo SPA & CMA architecture using DoIP Option 1 (100BASE-TX on Pins 3/11 & 12/13 + Pin 8 wake) and 29-bit UDS CAN (0x1DD0xxxx / DoIP logical 0x1002 VGM, 0x1A01 CEM, 0x1630 ECM, 0x1632 TCM, 0x1631 BCM, 0x1638 DEM, 0x1635 BECM, 0x1801 DIM, 0x1C01 SRS). CEM & SRS security writes require legal VIDA/SERMI pass-through."
+sample_vin: "YV4A22PKXR1048210"
+sample_model: "2024 Volvo XC90 B6 / T8 Recharge & XC40 (SPA / CMA)"
+default_mux_mode: "DOIP_OPTION_1"
+
+sources:
+  - {name: "CarCoding Volvo 29-bit SPA/CMA ECU Map", url: "https://carcoding.app/en/ecu/brand/volvo/", scope: "Verified 29-bit SPA/CMA CAN IDs (0x1DD01630 ECM, 0x1DD01632 TCM, 0x1DD01631 ABS, 0x1DD01638 DEM, 0x1DD01635 BECM, 0x1DD01A01 CEM)", license: "CLEAN_ROOM"}
+  - {name: "Hanterill CMA 49-Module DoIP Catalogue", url: "https://hanterill.com/en/docs/ecu-reference/", scope: "CMA DoIP logical addresses (0x1002 VGM, 0x1A01 CEM)", license: "CLEAN_ROOM"}
+  - {name: "OBDb Volvo-S90 Signalset (CC-BY-SA-4.0)", url: "https://github.com/OBDb/Volvo-S90", scope: "Driver-verified SPA S90 UDS 0x22 DIDs & scaling formulas", license: "CC_BY_SA_4_0"}
+  - {name: "SpayceTech SPA/CMA CEM Reference", url: "https://forums.spaycetech.com/showthread.php?tid=647", scope: "SPA/CMA CEM 0x1A01 & ECM 0x1630 architecture", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x1002"
+    response_address: "0x0E80"
+    short_code: "VGM"
+    module_number: "0x1002"
+    name: "Vehicle Gateway Module (DoIP Firewall & Router)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "SGW_SFD1"
+    protocol: "DOIP_ISO13400"
+    hw_part: "36003604 AA"
+    sw_version: "VGM-SPA-24.2"
+    cal_id: "VOL-VGM-DOIP"
+    ping_ms: 1.3
+    default_coding_hex: "10020100AA40"
+    provenance: {source_url: "https://hanterill.com/en/docs/ecu-reference/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x1DD01A01"
+    response_address: "0x00000E80"
+    short_code: "CEM"
+    module_number: "0x1A01"
+    name: "Central Electronic Module (SPA/CMA Security Master — VIDA/SERMI)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / 29-bit CAN"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "32320214 AB"
+    sw_version: "CEM-SPA-3.1"
+    cal_id: "VOL-CEM-SPA24"
+    ping_ms: 1.5
+    default_coding_hex: "1A01008055CC"
+    provenance: {source_url: "https://hanterill.com/en/docs/ecu-reference/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM", notes: "DoIP logical 0x1A01 / 29-bit CAN 0x1DD01A01; PIN/configuration protected."}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x1DD01630"
+    response_address: "0x00000E80"
+    short_code: "ECM"
+    module_number: "0x1630"
+    name: "Engine Control Module (VEA Drive-E B5/B6/T8)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / 29-bit CAN"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "32287612 AC"
+    sw_version: "DENSO-VEA-24"
+    cal_id: "VOL-B4204T-SPA"
+    ping_ms: 1.6
+    default_coding_hex: "163042343230"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22D9DC", name: "Engine Oil Temp", value: 94.1, unit: "°C", formula: "(256*A + B)/10 - 273.14", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volvo-S90/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x22D941", name: "Absolute Boost Pressure", value: 162.4, unit: "kPa", formula: "(256*A + B)/10", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volvo-S90/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x22D924", name: "Alternator / ISG Current", value: 38.4, unit: "A", formula: "(256*A + B)/100", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volvo-S90/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x22D9EE", name: "Fuel Pressure Regulator Current", value: 640.0, unit: "mA", formula: "256*A + B", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volvo-S90/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x1DD01632"
+    response_address: "0x00000E80"
+    short_code: "TCM"
+    module_number: "0x1632"
+    name: "Transmission Control Module (Aisin TG-81SC 8-Speed)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / 29-bit CAN"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "32255109 AB"
+    sw_version: "TG81SC-SPA24"
+    cal_id: "AISIN-TG81-SPA"
+    ping_ms: 1.7
+    default_coding_hex: "163208010400"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22D9A1", name: "ATF Oil Temp", value: 68.0, unit: "°C", formula: "A - 60", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volvo-S90/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x1DD01631"
+    response_address: "0x00000E80"
+    short_code: "BCM"
+    module_number: "0x1631"
+    name: "Brake Control Module (ESC / Integrated EPB)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / 29-bit CAN"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    safety_critical: true
+    hw_part: "32271904 AA"
+    sw_version: "BCM2-SPA-24"
+    cal_id: "VOL-BCM2-SPA"
+    ping_ms: 1.6
+    default_coding_hex: "163102008810"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs:
+      - code: "C1034"
+        failure_type: "54"
+        severity: "PENDING"
+        mil_on: false
+        description: "Rear Parking Brake Actuator Calibration Missing After Pad Replacement"
+        freeze_frame: {rpm: 0, speed_kmh: 0, vbat_v: 12.6, coolant_c: 34, odometer_km: 41200, occurrences: 1}
+        possible_causes: ["Rear brake pads replaced without running BCM EPB end-stop recalibration"]
+  - address: "0x1DD01638"
+    response_address: "0x00000E80"
+    short_code: "DEM"
+    module_number: "0x1638"
+    name: "Differential Electronic Module (BorgWarner AWD Gen 5/6)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / 29-bit CAN"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "32248011 AA"
+    sw_version: "DEM-SPA-24"
+    cal_id: "BW-AWD6-SPA"
+    ping_ms: 1.8
+    default_coding_hex: "163801001204"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x1DD01635"
+    response_address: "0x00000E80"
+    short_code: "BECM"
+    module_number: "0x1635"
+    name: "Battery Energy Control Module (48V MHEV / 400V PHEV/BEV)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / 29-bit CAN"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OPEN"
+    protocol: "DOIP_ISO13400"
+    safety_critical: true
+    hw_part: "32311092 AA"
+    sw_version: "BECM-SPA-24"
+    cal_id: "VOL-BECM-T8"
+    ping_ms: 1.7
+    default_coding_hex: "163504009800"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22F45B", name: "HV Battery Pack Remaining Life (J1979-3)", value: 97.6, unit: "%", formula: "SAE J1979-3 ZEVonUDS", provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x1DD01801"
+    response_address: "0x00000E80"
+    short_code: "DIM"
+    module_number: "0x1801"
+    name: "Driver Information Module (12.3-in Digital Cluster)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / 29-bit CAN"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "32300412 AA"
+    sw_version: "DIM-AAOS-24"
+    cal_id: "VOL-DIM-SPA2"
+    ping_ms: 1.5
+    default_coding_hex: "18010000A0F0"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x1DD01614"
+    response_address: "0x00000E80"
+    short_code: "SUM"
+    module_number: "0x1614"
+    name: "Suspension Module (Four-C Active Air Suspension)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP / 29-bit CAN"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "32291104 AA"
+    sw_version: "SUM-SPA-24"
+    cal_id: "VOL-SUM-AIR"
+    ping_ms: 1.9
+    default_coding_hex: "161401004040"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x1C01"
+    response_address: "0x0E80"
+    short_code: "SRS"
+    module_number: "0x1C01"
+    name: "Supplemental Restraint System (VIDA / SERMI Gated)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    safety_critical: true
+    hw_part: "32280119 AA"
+    sw_version: "SRS-SPA-24"
+    cal_id: "BOSCH-SRS-SPA"
+    ping_ms: 1.6
+    default_coding_hex: "1C01FF001122"
+    provenance: {source_url: "https://volvocartoolapp.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "volvo_spa_epb_service"
+    title: "BCM2 Rear EPB Pad-Change Service Mode & Calibration (DoIP)"
+    category: "Brakes & Steering"
+    ecu_address: "0x1DD01631"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x1631"
+    new_coding_hex: "163102008811"
+    summary: "Place SPA/CMA rear EPB actuators in service retract position for pad replacement and run end-stop calibration."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Engage DoIP Option 1 relay mux and chock front wheels.", "Snapshot BCM2 state to 32 MB Vault.", "Execute UDS 0x31 Retract -> Replace Pads -> Clamp Calibrate."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "volvo_spa_tcm_adapt"
+    title: "TCM Aisin TG-81SC Oil Counter Reset & Shift Adaptation"
+    category: "Transmission & AWD"
+    ecu_address: "0x1DD01632"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x1632"
+    new_coding_hex: "163208010401"
+    summary: "Reset TG-81SC ATF degradation counter and initialize adaptive clutch learning after fluid service or TCM swap."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm ATF temp 50–60 °C in PARK.", "Archive TCM adaptation block to Vault and run UDS 0x31 reset."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "volvo_spa_sum_ride_height"
+    title: "SUM Four-C Air Suspension Ride-Height Calibration"
+    category: "Chassis & Suspension"
+    ecu_address: "0x1DD01614"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x1614"
+    new_coding_hex: "161401004041"
+    summary: "Learn four-corner wheel-arch ride heights after air strut, compressor, or height sensor replacement."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "fl_mm", label: "Front-Left Wheel Center to Arch (mm)", default_value: "438", input_type: "number"}
+      - {key: "fr_mm", label: "Front-Right Wheel Center to Arch (mm)", default_value: "438", input_type: "number"}
+      - {key: "rl_mm", label: "Rear-Left Wheel Center to Arch (mm)", default_value: "442", input_type: "number"}
+      - {key: "rr_mm", label: "Rear-Right Wheel Center to Arch (mm)", default_value: "442", input_type: "number"}
+    steps: ["Park on level alignment rack with doors closed.", "Snapshot SUM ride-height offsets to Vault.", "Write measured corner heights via UDS 0x31."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "volvo_spa_cem_vida_passthrough"
+    title: "SPA/CMA CEM Configuration & Module Reload (VIDA / SERMI Pass-Through)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x1DD01A01"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x1A01"
+    new_coding_hex: "1A01008055CD"
+    summary: "SPA/CMA CEM configuration and immobilizer/SRS reloads are cryptographically signed — route legally through Volvo VIDA over SafeBridge DoIP Pass-Through."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Enable SafeBridge DoIP Option 1 Pass-Through and launch legal Volvo VIDA / SERMI session."]
+    provenance: {source_url: "https://www.volvotechinfo.com/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

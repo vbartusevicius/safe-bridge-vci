@@ -1,0 +1,195 @@
+id: "tesla_model_3_y_s_x"
+name: "Tesla — Model 3 / Y / S / X (Vehicle CAN & Ethernet Service)"
+platform_code: "TESLA_EV"
+generation: "2018–2027 (Model 3 Highland, Model Y Juniper, Model S/X Palladium)"
+model_years: [2018, 2027]
+is_brand_default: true
+powertrains: ["EV"]
+platform_notes: "Tesla Vehicle CAN (500 kbps via Tesla 26-pin/center-console OBD-II breakout harness) + Ethernet service diagnostics. Supports live HV-BMS pack voltage/SOC/cell-delta/isolation reads, Octovalve/Supermanifold thermal coolant bleed, EPB service, steering/EPAS zeroing, and honest Tesla Toolbox 3 pass-through disclosure for Gateway/Security/Pyrofuse/Autopilot firmware commissioning."
+sample_vin: "5YJ3E1EB4RF482910"
+sample_model: "2024 Tesla Model 3 / Model Y / Model S-X (EV)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "Tesla Model 3/Y CAN Battery Reference (model3dbc)", url: "https://git.xszz.org/tuncasoftbildik/tesla-can-mod/blob/main/TESLA_CAN_BATTERY_REFERENCE.md", scope: "Verified CAN IDs: 0x132 pack V/I, 0x292 SOC, 0x401 brick voltages, 0x2B4 DC-DC", license: "CLEAN_ROOM"}
+  - {name: "dalathegreat Battery-Emulator Tesla UDS", url: "https://deepwiki.com/dalathegreat/Battery-Emulator/4.5-tesla-model-3y-and-model-sx-batteries", scope: "Tesla BMS UDS 0x602 / 0x610 & 0x72A serial queries", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x602"
+    response_address: "0x612"
+    short_code: "BMS_HV"
+    module_number: "BMS"
+    name: "High-Voltage Battery Management System (LFP / NCA 400 V)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps Vehicle CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    safety_critical: true
+    hw_part: "1133010-00-G"
+    sw_version: "BMS-M3Y-2024"
+    cal_id: "TSL-BMS-75KWH"
+    ping_ms: 2.4
+    default_coding_hex: "0602040097"
+    provenance: {source_url: "https://deepwiki.com/dalathegreat/Battery-Emulator/4.5-tesla-model-3y-and-model-sx-batteries", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x0132:HV_V", name: "HV Pack Voltage (CAN 0x132)", value: 382.4, unit: "V", formula: "uint16(bix=0) * 0.01", provenance: {source_url: "https://git.xszz.org/tuncasoftbildik/tesla-can-mod/blob/main/TESLA_CAN_BATTERY_REFERENCE.md", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}}
+      - {pid: "0x0292:SOC", name: "HV Pack SOC UI (CAN 0x292)", value: 81.2, unit: "%", formula: "uint10(bix=10) * 0.1", provenance: {source_url: "https://git.xszz.org/tuncasoftbildik/tesla-can-mod/blob/main/TESLA_CAN_BATTERY_REFERENCE.md", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}}
+    sample_dtcs: []
+  - address: "0x610"
+    response_address: "0x620"
+    short_code: "PCS_OBC"
+    module_number: "PCS"
+    name: "Power Conversion System (11 kW OBC + HV-to-12V/16V DC-DC)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps Vehicle CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "1135558-00-H"
+    sw_version: "PCS-GEN3-24"
+    cal_id: "TSL-PCS-M3Y"
+    ping_ms: 2.7
+    default_coding_hex: "0610016011"
+    provenance: {source_url: "https://deepwiki.com/dalathegreat/Battery-Emulator/4.5-tesla-model-3y-and-model-sx-batteries", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "DI_DRIVE"
+    module_number: "DI"
+    name: "Rear / Front SiC Drive Inverter (Permanent Magnet / Induction)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps Vehicle CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "1120980-00-J"
+    sw_version: "DI-4D1-24"
+    cal_id: "TSL-DI-REAR"
+    ping_ms: 2.6
+    default_coding_hex: "07E0040100"
+    provenance: {source_url: "https://github.com/joshwardell/model3dbc", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x713"
+    response_address: "0x77D"
+    short_code: "ESP_EPB"
+    module_number: "ESP"
+    name: "Bosch ESP9 / iBooster Brake-by-Wire & Rear EPB"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps Vehicle CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "1188811-00-E"
+    sw_version: "ESP-M3Y-24"
+    cal_id: "TSL-ESP-IBOOST"
+    ping_ms: 2.8
+    default_coding_hex: "0713010200"
+    provenance: {source_url: "https://github.com/joshwardell/model3dbc", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x712"
+    response_address: "0x77C"
+    short_code: "EPAS"
+    module_number: "EPAS"
+    name: "Electric Power Assisted Steering (EPAS3)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps Vehicle CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "1044831-00-G"
+    sw_version: "EPAS3-24"
+    cal_id: "TSL-EPAS-M3Y"
+    ping_ms: 2.9
+    default_coding_hex: "0712000100"
+    provenance: {source_url: "https://github.com/joshwardell/model3dbc", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x746"
+    response_address: "0x7B0"
+    short_code: "HVAC_OCTO"
+    module_number: "VCFRONT"
+    name: "VCFRONT Thermal Controller (Octovalve / Heat Pump / Supermanifold)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps Vehicle CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "1500400-00-F"
+    sw_version: "VCFRONT-HP-24"
+    cal_id: "TSL-OCTOVALVE"
+    ping_ms: 2.7
+    default_coding_hex: "0746000801"
+    provenance: {source_url: "https://github.com/joshwardell/model3dbc", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x740"
+    response_address: "0x748"
+    short_code: "VCLEFT"
+    module_number: "VCLEFT"
+    name: "Body Controller Left (Windows, Doors, Seat, Charge Port)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps Vehicle CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    roles: ["BCM", "DOOR_DRV", "SEAT"]
+    hw_part: "1494420-00-E"
+    sw_version: "VCLEFT-24"
+    cal_id: "TSL-VCLEFT"
+    ping_ms: 2.8
+    default_coding_hex: "0740000100"
+    provenance: {source_url: "https://github.com/joshwardell/model3dbc", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x74F"
+    response_address: "0x7B9"
+    short_code: "DAS_HW4"
+    module_number: "DAS"
+    name: "Autopilot / FSD Vision Camera Computer (Toolbox 3 Gated)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX Ethernet"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "1846000-00-A"
+    sw_version: "HW4-2024.38"
+    cal_id: "TSL-FSD-HW4"
+    ping_ms: 1.5
+    default_coding_hex: "074F000401"
+    provenance: {source_url: "https://service.tesla.com/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x710"
+    response_address: "0x77A"
+    short_code: "GTW"
+    module_number: "GTW"
+    name: "Security Gateway & RCM/Airbag Master (Toolbox 3 / SERMI Gated)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX Ethernet"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    roles: ["GATEWAY", "SRS"]
+    safety_critical: true
+    hw_part: "1522100-00-C"
+    sw_version: "GTW-2024.38"
+    cal_id: "TSL-GTW-SEC"
+    ping_ms: 1.3
+    default_coding_hex: "071000AA01"
+    provenance: {source_url: "https://service.tesla.com/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "tesla_toolbox3_passthrough"
+    template_id: "oem_immo_srs_commissioning"
+    title: "GTW — Tesla Toolbox 3 Module Redeploy & Pyrofuse Reset (Official Pass-Through)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x710"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x0710"
+    new_coding_hex: "071000AA02"
+    summary: "Tesla security gateway pairing, HV pyrofuse crash-latch clearing, and firmware redeploy require legal Tesla Toolbox 3 session."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Connect SafeBridge Ethernet/CAN bridge to Tesla Toolbox 3 portal with authorized workshop login."]
+    provenance: {source_url: "https://service.tesla.com/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

@@ -1,0 +1,228 @@
+id: "gm_global_a_swcan"
+name: "General Motors — Global A / GMLAN (HS-CAN + SW-CAN Pin 1)"
+platform_code: "GLOBAL_A_SWCAN"
+generation: "2007–2020 (Silverado K2XX, Malibu, Camaro, Equinox, Cruze, Bolt EV, Opel Insignia/Astra J)"
+model_years: [2007, 2020]
+platform_notes: "GM Global A dual-bus architecture: HS-CAN 500 kbps (Pins 6/14) + Single-Wire CAN GMLAN 33.3 kbps on OBD Pin 1 (switched cleanly via SafeBridge NCV7356 + U13 mux at 0 mA relay draw). GMLAN body/chassis modules use +0x400 response offset (0x241->0x641 BCM, 0x243->0x643 EBCM, 0x24C->0x64C IPC)."
+sample_vin: "1G1FB1RX6J0148920"
+sample_model: "2018 Chevrolet Camaro / Silverado K2XX / Bolt EV (Global A SW-CAN)"
+default_mux_mode: "GM_SW_CAN"
+
+sources:
+  - {name: "GMLAN 11-bit Header Reference (mattatcha/gmlan)", url: "https://github.com/mattatcha/gmlan/blob/master/GMLAN_11bit.h", scope: "Verified GMLAN 0x241 BCM, 0x242 TDM/EPS, 0x243 EBCM, 0x244 EHU, 0x247 SDM, 0x24C IPC, 0x251 HVAC, 0x258 RFA (+0x400 responses)", license: "CLEAN_ROOM"}
+  - {name: "CarCoding GM ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/gm/", scope: "Verified GM powertrain (0x7E0 ECM, 0x7E2 TCM, 0x7E1 HCP) & body IDs", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM"
+    module_number: "K20"
+    name: "Engine Control Module (E38 / E78 / E92)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "12678513"
+    sw_version: "E92-2018.3"
+    cal_id: "GM-LT1-E92"
+    ping_ms: 3.1
+    default_coding_hex: "60011200AABB"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 650.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+      - {pid: "0x015C", name: "Engine Oil Temp", value: 92.0, unit: "°C", formula: "A - 40", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E2"
+    response_address: "0x7EA"
+    short_code: "TCM"
+    module_number: "K71"
+    name: "Transmission Control Module (6L80 / 8L90)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "24287420"
+    sw_version: "T87-8L90"
+    cal_id: "GM-8L90-T87"
+    ping_ms: 3.4
+    default_coding_hex: "7E2008900010"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x241"
+    response_address: "0x641"
+    short_code: "BCM_SW"
+    module_number: "K9"
+    name: "Body Control Module (GMLAN SW-CAN Pin 1)"
+    bus: "GM_SW_CAN"
+    bus_speed: "33.3 kbps SW-CAN"
+    required_mux: "GM_SW_CAN"
+    security_gate: "OPEN"
+    protocol: "GMLAN_SWCAN"
+    hw_part: "13524906"
+    sw_version: "BCM-GMLAN-4"
+    cal_id: "GM-BCM-SW1"
+    ping_ms: 7.2
+    default_coding_hex: "24100881122"
+    provenance: {source_url: "https://github.com/mattatcha/gmlan/blob/master/GMLAN_11bit.h", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs:
+      - code: "U0140"
+        failure_type: "00"
+        severity: "PENDING"
+        mil_on: false
+        description: "Lost Communication With Body Control Module (SW-CAN Wake)"
+        freeze_frame: {rpm: 0, speed_kmh: 0, vbat_v: 12.1, coolant_c: 32, odometer_km: 82100, occurrences: 1}
+        possible_causes: ["Low battery wake-up voltage on Pin 1 SW-CAN"]
+  - address: "0x243"
+    response_address: "0x643"
+    short_code: "EBCM"
+    module_number: "K17"
+    name: "Electronic Brake Control Module (ABS / StabiliTrak)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "23494210"
+    sw_version: "EBCM-TRW-GA"
+    cal_id: "GM-EBCM-GA"
+    ping_ms: 3.6
+    default_coding_hex: "2430010400"
+    provenance: {source_url: "https://github.com/mattatcha/gmlan/blob/master/GMLAN_11bit.h", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x242"
+    response_address: "0x642"
+    short_code: "EPS"
+    module_number: "K43"
+    name: "Electric Power Steering / Theft Deterrent Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "84210942"
+    sw_version: "EPS-GA-18"
+    cal_id: "GM-EPS-GA"
+    ping_ms: 3.8
+    default_coding_hex: "2420010002"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x24C"
+    response_address: "0x64C"
+    short_code: "IPC"
+    module_number: "P16"
+    name: "Instrument Panel Cluster (GMLAN SW-CAN)"
+    bus: "GM_SW_CAN"
+    bus_speed: "33.3 kbps SW-CAN"
+    required_mux: "GM_SW_CAN"
+    security_gate: "OPEN"
+    protocol: "GMLAN_SWCAN"
+    hw_part: "84192840"
+    sw_version: "IPC-GA-18"
+    cal_id: "GM-IPC-SW"
+    ping_ms: 7.5
+    default_coding_hex: "24C00140B4"
+    provenance: {source_url: "https://github.com/mattatcha/gmlan/blob/master/GMLAN_11bit.h", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x247"
+    response_address: "0x647"
+    short_code: "SDM"
+    module_number: "K36"
+    name: "Inflatable Restraint Sensing & Diagnostic Module (Airbag)"
+    bus: "GM_SW_CAN"
+    bus_speed: "33.3 kbps SW-CAN"
+    required_mux: "GM_SW_CAN"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "GMLAN_SWCAN"
+    safety_critical: true
+    hw_part: "13524810"
+    sw_version: "SDM-GA-18"
+    cal_id: "GM-SDM-GA"
+    ping_ms: 7.6
+    default_coding_hex: "2470099110"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x251"
+    response_address: "0x651"
+    short_code: "HVAC"
+    module_number: "K33"
+    name: "HVAC Control Module (GMLAN SW-CAN)"
+    bus: "GM_SW_CAN"
+    bus_speed: "33.3 kbps SW-CAN"
+    required_mux: "GM_SW_CAN"
+    security_gate: "OPEN"
+    protocol: "GMLAN_SWCAN"
+    hw_part: "13598210"
+    sw_version: "HVAC-GA-18"
+    cal_id: "GM-HVAC-SW"
+    ping_ms: 7.8
+    default_coding_hex: "2510010200"
+    provenance: {source_url: "https://github.com/mattatcha/gmlan/blob/master/GMLAN_11bit.h", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x259"
+    response_address: "0x659"
+    short_code: "UPA"
+    module_number: "K182"
+    name: "Parking Assist Control Module (APA / UPA)"
+    bus: "GM_SW_CAN"
+    bus_speed: "33.3 kbps SW-CAN"
+    required_mux: "GM_SW_CAN"
+    security_gate: "OPEN"
+    protocol: "GMLAN_SWCAN"
+    hw_part: "23418910"
+    sw_version: "UPA-GA-18"
+    cal_id: "GM-UPA-SW"
+    ping_ms: 7.9
+    default_coding_hex: "2590010800"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "gm_swcan_bcm_relearn"
+    title: "GMLAN SW-CAN Body Control & TPMS Sensor Relearn"
+    category: "Cluster & Body"
+    ecu_address: "0x241"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0241"
+    new_coding_hex: "24100881123"
+    summary: "Routes FDCAN3 through U13 + NCV7356 onto OBD Pin 1 (33.3 kbps) for GMLAN body/TPMS calibrations."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Switch U13 mux to GM SW-CAN (0 mA relay draw).", "Archive BCM config to Vault.", "Trigger UDS 0x31 TPMS Relearn."]
+    provenance: {source_url: "https://github.com/mattatcha/gmlan/blob/master/GMLAN_11bit.h", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "gm_crank_variation"
+    title: "ECM Crankshaft Position System Variation Learn (CASE)"
+    category: "Powertrain"
+    ecu_address: "0x7E0"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E0"
+    new_coding_hex: "60011200AABC"
+    summary: "Required after replacing ECM, crankshaft position sensor, harmonic balancer, or engine assembly."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Snapshot ECM calibration block to Vault.", "Execute UDS 0x31 CASE Variation Learn."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "gm_tcm_fast_learn"
+    title: "TCM 6L80 / 8L90 Transmission Service Fast Learn"
+    category: "Transmission & AWD"
+    ecu_address: "0x7E2"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E2"
+    new_coding_hex: "7E2008900011"
+    summary: "Run hydraulic clutch-volume Service Fast Learn after transmission, valve-body, or TCM replacement."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify ATF temp 70–90 °C, foot firmly on brake pedal.", "Archive TCM block to Vault and execute Service Fast Learn."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}

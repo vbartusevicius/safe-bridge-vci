@@ -1,0 +1,12 @@
+brand_id: "gm"
+brand_name: "General Motors (Chevrolet / GMC / Cadillac / Buick / Opel)"
+region: "US / Global"
+default_platform_id: "gm_global_b_ultium_doip"
+wmi_prefixes: ["1G1", "1GC", "1GT", "1G6", "1GY", "1G4", "2G1", "3GC", "3GT", "W0L"]
+supported_makes: ["Chevrolet", "GMC", "Cadillac", "Buick", "Opel", "Vauxhall"]
+oem_portal_name: "GM Techline Connect / SPS2"
+oem_portal_url: "https://www.acdelcotds.com/"
+sources:
+  - {name: "CarCoding GM ECU Scan Map (41 modules)", url: "https://carcoding.app/en/ecu/brand/gm/", scope: "Verified GM 11-bit GMLAN (0x241..0x259 -> +0x400) & powertrain (0x7E0..0x7E4) IDs", license: "CLEAN_ROOM"}
+  - {name: "SAE J2411 Single-Wire CAN (GMLAN)", url: "https://www.sae.org/standards/content/j2411_200002/", scope: "OBD Pin 1 33.3/83.3 kbps SW-CAN physical layer", license: "PUBLIC_STANDARD"}
+  - {name: "ISO 13400-3 DoIP Option 2 (GM Global B / Ultium)", url: "https://www.iso.org/standard/72439.html", scope: "DoIP RX on Pins 1/9, TX on Pins 12/13", license: "PUBLIC_STANDARD"}

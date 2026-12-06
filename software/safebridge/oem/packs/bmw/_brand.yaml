@@ -1,0 +1,13 @@
+brand_id: "bmw"
+brand_name: "BMW Group (BMW / MINI)"
+region: "EU / Global"
+default_platform_id: "bmw_g_u_series_doip"
+wmi_prefixes: ["WBA", "WBS", "WBY", "WMW", "5UX", "5YM", "3MW"]
+supported_makes: ["BMW", "MINI"]
+oem_portal_name: "BMW AOS / ISTA"
+oem_portal_url: "https://aos.bmwgroup.com/"
+sources:
+  - {name: "ISO 13400-3 DoIP Option 1 (ENET)", url: "https://www.iso.org/standard/72439.html", scope: "ENET Pins 3/11 RX, 12/13 TX, Pin 8 activation wake", license: "PUBLIC_STANDARD"}
+  - {name: "BMW E90/F/G Diagnostic Address Map", url: "https://gist.github.com/MorGuux/1f4567374fc3075ececb2e7c5acdc342", scope: "BMW hex ECU diagnostic addresses (0x12 DME, 0x18 EGS, 0x29 DSC, 0x40 CAS/FEM/BDC, 0x60 KOMBI, 0x78 IHKA)", license: "CLEAN_ROOM"}
+  - {name: "BimmerGuide Fxx Hardware Hex Addresses", url: "https://www.bimmerguide.de/hardware-hex-adressen-fxx-modelle/", scope: "Verified BMW F/G hex diagnostic addresses (0x01 ACSM, 0x18 EGS, 0x29 DSC, 0x30 EPS, 0x60 KOMBI, 0x78 IHKA)", license: "CLEAN_ROOM"}
+  - {name: "SAE J1979 Standard OBD-II PIDs", url: "https://obd2pid.com/pids", scope: "Mode 01/02 powertrain telemetry & freeze frames", license: "PUBLIC_STANDARD"}

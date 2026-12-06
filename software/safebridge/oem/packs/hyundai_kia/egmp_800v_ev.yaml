@@ -1,0 +1,304 @@
+id: "hyundai_kia_egmp_800v_ev"
+name: "Hyundai / Kia / Genesis — E-GMP 800 V EV Platform (ZEVonUDS)"
+platform_code: "EGMP_800V"
+generation: "2021–2027 (Hyundai Ioniq 5/6, Kia EV6/EV9, Genesis GV60)"
+model_years: [2021, 2027]
+vin_vds_patterns: ["C381", "C481", "C581", "KR4", "KR7", "KR8", "C44", "E5", "E6", "E9"]
+vin_vds_required: true
+is_brand_default: true
+powertrains: ["EV"]
+platform_notes: "E-GMP 800 V EV architecture over HS-CAN-FD with full ZEVonUDS & driver-verified OBDb UDS 0x22 DIDs (0x7E4 BMS_HV, 0x7E5 ICCU, 0x744 VCMS, 0x7E2 VCU, 0x7E3 MCU, 0x7D1 IEB, 0x7D4 MDPS, 0x7C6 CLU, 0x770 IGPM, 0x7A0 BCM, 0x7B3 Heat Pump, 0x730 ADAS_DRV). Engineered for <0.5 mA EV sleep so 12 V aux batteries never drain."
+sample_vin: "KNAC381AFRA198302"
+sample_model: "2024 Kia EV6 / Hyundai Ioniq 5 / Genesis GV60 (E-GMP 800V)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "OBDb Hyundai-IONIQ-5 Signalset (CC-BY-SA-4.0)", url: "https://github.com/OBDb/Hyundai-IONIQ-5", scope: "Driver-verified E-GMP UDS 0x22 DIDs (7E4 0101/0105, 7E5 E001/E002/E011, 744 E001/E003, 7E2 E004, 7E3 E001, 7D4 0101, 7D1 0104, 7C6 B002, 730 F010)", license: "CC_BY_SA_4_0"}
+  - {name: "SAE J1979-3 ZEVonUDS / CARB CCR §1962.5", url: "https://www.sae.org/standards/content/j1979-3_202205/", scope: "Statutory HV-BMS SOH, cell delta & propulsion DTC read", license: "PUBLIC_STANDARD"}
+  - {name: "CarCoding Hyundai ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/hyundai/", scope: "Verified HMG 11-bit CAN request/response IDs", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x7E4"
+    response_address: "0x7EC"
+    short_code: "BMS_HV"
+    module_number: "0x7E4"
+    name: "High-Voltage Battery Management System (800 V ZEVonUDS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    safety_critical: true
+    hw_part: "375A0-CV050"
+    sw_version: "NE1A-BMS-2409"
+    cal_id: "EGMP-77KWH-800V"
+    ping_ms: 2.6
+    default_coding_hex: "E80001040098"
+    provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}
+    sample_pids:
+      - {pid: "0x220105", name: "HV Pack SOH", value: 98.4, unit: "%", formula: "uint16(bix=200) / 10", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x220101:SOC", name: "HV Pack SOC", value: 78.5, unit: "%", formula: "uint8(bix=32) / 2", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x220101:HV_V", name: "HV Pack DC Voltage", value: 742.5, unit: "V", formula: "uint16(bix=96) / 10", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x220101:ISO_R", name: "HV Isolation Resistance", value: 1850.0, unit: "kOhm", formula: "uint16(bix=456)", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x7E5"
+    response_address: "0x7ED"
+    short_code: "ICCU"
+    module_number: "0x7E5"
+    name: "Integrated Charging Control Unit (LDC 12 V + 11 kW OBC)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "36401-1XAA0"
+    sw_version: "ICCU-R14-2024"
+    cal_id: "EGMP-ICCU-EU"
+    ping_ms: 2.8
+    default_coding_hex: "1CC002026F10"
+    provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}
+    sample_pids:
+      - {pid: "0x22E011:LDC_V", name: "LDC 12 V Output Voltage", value: 13.85, unit: "V", formula: "uint16(bix=80) / 1000", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x22E011:LDC_T", name: "LDC Converter Temp", value: 31.0, unit: "°C", formula: "uint8(bix=72) - 100", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x22E011:AUX_SOC", name: "12 V Aux Battery SOC", value: 88.0, unit: "%", formula: "uint8(bix=160)", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs:
+      - code: "P1A90"
+        failure_type: "96"
+        severity: "CONFIRMED"
+        mil_on: true
+        description: "ICCU 12 V LDC Pre-Charge Calibration Required After Replacement"
+        freeze_frame: {rpm: 0, speed_kmh: 0, vbat_v: 12.5, coolant_c: 29, odometer_km: 38420, occurrences: 2}
+        possible_causes: ["Replacement ICCU installed without running LDC voltage-trim calibration"]
+  - address: "0x744"
+    response_address: "0x74C"
+    short_code: "VCMS"
+    module_number: "0x744"
+    name: "Vehicle Charge Management System (CCS2 / 800 V DCFC)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "36410-GI000"
+    sw_version: "VCMS-EGMP-24"
+    cal_id: "HMG-VCMS-800V"
+    ping_ms: 2.9
+    default_coding_hex: "0744000800"
+    provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}
+    sample_pids:
+      - {pid: "0x22E001:AUX_V", name: "VCMS Aux 12 V Voltage", value: 12.78, unit: "V", formula: "uint16(bix=88) / 100", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x7E2"
+    response_address: "0x7EA"
+    short_code: "VCU"
+    module_number: "0x7E2"
+    name: "Vehicle Control Unit (Torque Vectoring & AWD Disconnector)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "36600-GI100"
+    sw_version: "VCU-EGMP-24"
+    cal_id: "HMG-VCU-AWD"
+    ping_ms: 2.7
+    default_coding_hex: "07E2010400"
+    provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}
+    sample_pids:
+      - {pid: "0x22E004:AUX_V", name: "VCU 12 V Bus Voltage", value: 12.76, unit: "V", formula: "uint16_le(bix=96) * 4.883 / 10000", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x7E3"
+    response_address: "0x7EB"
+    short_code: "MCU_R"
+    module_number: "0x7E3"
+    name: "Motor Control Unit / SiC 800 V Inverter (Rear / Front)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "36601-GI200"
+    sw_version: "MCU-SIC-800V"
+    cal_id: "HMG-MCU-EGMP"
+    ping_ms: 2.8
+    default_coding_hex: "07E3080020"
+    provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}
+    sample_pids:
+      - {pid: "0x22E001:INV_T", name: "Inverter Temp", value: 34.2, unit: "°C", formula: "int16_le(bix=216) / 100", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x22E001:MOT_T", name: "Drive Motor Temp", value: 38.5, unit: "°C", formula: "int16_le(bix=200) / 100", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x7D1"
+    response_address: "0x7D9"
+    short_code: "IEB"
+    module_number: "0x7D1"
+    name: "Integrated Electronic Brake (EPB & Regen Blend)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "58510-CV100"
+    sw_version: "IEB-GEN2-24"
+    cal_id: "MANDO-IEB-EGMP"
+    ping_ms: 3.1
+    default_coding_hex: "1EB040201100"
+    provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7D4"
+    response_address: "0x7DC"
+    short_code: "MDPS"
+    module_number: "0x7D4"
+    name: "Rack-Mounted Motor-Driven Power Steering (R-MDPS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "56500-GI000"
+    sw_version: "MDPS-EGMP-24"
+    cal_id: "HMG-RMDPS-EV6"
+    ping_ms: 3.0
+    default_coding_hex: "07D4000200"
+    provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}
+    sample_pids:
+      - {pid: "0x220101:SAS", name: "Steering Wheel Angle", value: 0.0, unit: "deg", formula: "int16(bix=56) / 10", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x7C6"
+    response_address: "0x7CE"
+    short_code: "CLU"
+    module_number: "0x7C6"
+    name: "Panoramic Dual-Display Instrument Cluster"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "94013-CV100"
+    sw_version: "CLU-EGMP-24"
+    cal_id: "HMG-CLU-EV6"
+    ping_ms: 3.2
+    default_coding_hex: "07C6009614"
+    provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}
+    sample_pids:
+      - {pid: "0x22B002", name: "Odometer (Metric)", value: 38420.0, unit: "km", formula: "uint24(bix=48)", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x770"
+    response_address: "0x778"
+    short_code: "IGPM"
+    module_number: "0x770"
+    name: "Integrated Gateway & Power Distribution Module (ICU)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "SGW_SFD1"
+    hw_part: "91950-GI050"
+    sw_version: "IGPM-EGMP-24"
+    cal_id: "HMG-ICU-EV6"
+    ping_ms: 2.5
+    default_coding_hex: "0770020100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/hyundai/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7A0"
+    response_address: "0x7A8"
+    short_code: "BCM"
+    module_number: "0x7A0"
+    name: "Body Control Module & TPMS"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "95400-GI050"
+    sw_version: "BCM-EGMP-24"
+    cal_id: "HMG-BCM-EV6"
+    ping_ms: 3.3
+    default_coding_hex: "07A0020400"
+    provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7B3"
+    response_address: "0x7BB"
+    short_code: "HVAC"
+    module_number: "0x7B3"
+    name: "Heat Pump & Battery Thermal HVAC Controller"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "97250-GI100"
+    sw_version: "HVAC-HP-24"
+    cal_id: "HMG-HP-EGMP"
+    ping_ms: 3.4
+    default_coding_hex: "07B3020010"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/hyundai/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x730"
+    response_address: "0x738"
+    short_code: "ADAS_DRV"
+    module_number: "0x730"
+    name: "ADAS Driving Controller (HDA2 / Front Camera & Radar Fusion)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "99110-GI100"
+    sw_version: "ADAS-HDA2-24"
+    cal_id: "HMG-HDA2-EGMP"
+    ping_ms: 3.1
+    default_coding_hex: "0730010200"
+    provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "hmg_iccu_ldc_calibration"
+    title: "ICCU / 12 V Aux Battery Sensor Calibration (E-GMP)"
+    category: "Battery & Electrical"
+    ecu_address: "0x7E5"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E5"
+    new_coding_hex: "1CC002026F11"
+    summary: "Recalibrate replacement ICCU LDC voltage trim & 12 V auxiliary battery sensor on Kia EV6 / Ioniq 5."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify HV interlock closed and 12 V bus >= 12.4 V.", "Commit pre-write ICCU snapshot to Vault.", "Run UDS 0x31 LDC Calibration & clear P1A90."]
+    provenance: {source_url: "https://github.com/OBDb/Hyundai-IONIQ-5", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "hmg_ieb_pad_service"
+    title: "IEB Electronic Brake Pad Change & Pressure Bleed"
+    category: "Brakes & Steering"
+    ecu_address: "0x7D1"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07D1"
+    new_coding_hex: "1EB040201101"
+    summary: "Offline IEB brake service mode without requiring a paid cloud account or NASTF login."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Chock wheels and ensure PARK (0 km/h).", "Archive IEB coding to Vault.", "Execute UDS 0x31 Pad Retract / End-Stop Relearn."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/hyundai/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "hmg_egmp_coolant_bleed"
+    title: "VCU / BMS Low-Conductivity EV Coolant Purge Routine"
+    category: "HVAC & Comfort"
+    ecu_address: "0x7E2"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E2"
+    new_coding_hex: "07E2010401"
+    summary: "Actuate E-GMP electric water pumps (EWP) to purge air bubbles after BSC-1/BSC-2 low-conductivity HV coolant flush."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Use genuine low-conductivity EV coolant only.", "Snapshot VCU state to Vault and execute EWP air-bleed cycle."]
+    provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "hmg_egmp_mdps_zero"
+    title: "MDPS Steering Angle Zero-Point Calibration"
+    category: "Brakes & Steering"
+    ecu_address: "0x7D4"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x07D4"
+    new_coding_hex: "07D4000201"
+    summary: "Zero absolute steering angle sensor after suspension alignment or steering rack service."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Center wheels straight on level floor.", "Snapshot MDPS state to Vault and run ASP zero-point routine."]
+    provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Hyundai-IONIQ-5/main/signalsets/v3/default.json", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}

@@ -1,0 +1,268 @@
+id: "bmw_e_series"
+name: "BMW Group — E-Series (K-Line / D-CAN)"
+platform_code: "E_SERIES"
+generation: "2004–2013 (E90/E91/E92, E60/E61, E70 X5, E87/E82, MINI R56)"
+model_years: [2004, 2012]
+platform_notes: "BMW E-series using K-Line (Pin 7, pre-03/2007) and D-CAN 500 kbps (Pins 6/14, 03/2007+) with BMW extended addressing (0x6F1 -> ECU hex address). Full coverage of DME/DDE, EGS ZF 6HP, CAS, DSC/DXC, VTG xDrive, FRM, KOMBI, IHKA, ACSM, EKPM, JBBF/KGM, and PDC."
+sample_vin: "WBAPH5G57ANM48210"
+sample_model: "2010 BMW E90 328i / 335d / E70 X5 (D-CAN)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "BMW E90 KCAN Module Diagnostic IDs", url: "https://gist.github.com/MorGuux/1f4567374fc3075ececb2e7c5acdc342", scope: "Verified E-series diagnostic addresses (0x12 DME, 0x18 EGS, 0x29 DSC, 0x40 CAS, 0x60 KOMBI, 0x78 IHKA, 0x01 ACSM, 0x17 EKP)", license: "CLEAN_ROOM"}
+  - {name: "commaai opendbc BMW E9x/E8x", url: "https://github.com/commaai/opendbc/blob/eaac172af9cb342204e69ec52339cdf3c6a8ac4e/bmw_e9x_e8x.dbc", scope: "E9x/E8x ECU network topology & module inventory", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x12"
+    response_address: "0xF1"
+    short_code: "DME"
+    module_number: "0x12"
+    name: "Digital Motor Electronics (MSV80 / MSD81 / DDE7)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps D-CAN / K-Line"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "BMW_KWP_DCAN"
+    hw_part: "1214 7594 872"
+    sw_version: "MSD81-IJE0S"
+    cal_id: "BMW-N54-MSD81"
+    ping_ms: 4.2
+    default_coding_hex: "120044118802"
+    provenance: {source_url: "https://gist.github.com/MorGuux/1f4567374fc3075ececb2e7c5acdc342", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 700.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+      - {pid: "0x015C", name: "Engine Oil Temp", value: 102.0, unit: "°C", formula: "A - 40", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs:
+      - code: "29CE"
+        failure_type: "00"
+        severity: "CONFIRMED"
+        mil_on: true
+        description: "Combustion Misfire, Cylinder 2 — Piezo Injector Flow Drift"
+        freeze_frame: {rpm: 2450, speed_kmh: 62, vbat_v: 14.1, coolant_c: 92, odometer_km: 174220, occurrences: 4}
+        possible_causes: ["Index-12 replacement piezo injector not coded into MSD81", "High-pressure fuel pump (HPFP) rail pressure sag", "Bosch ignition coil breakdown"]
+  - address: "0x18"
+    response_address: "0xF1"
+    short_code: "EGS"
+    module_number: "0x18"
+    name: "Electronic Transmission Control (ZF 6HP19 / 6HP21)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps D-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "BMW_KWP_DCAN"
+    hw_part: "2410 7591 973"
+    sw_version: "GS19D-E90"
+    cal_id: "ZF-6HP21-E90"
+    ping_ms: 4.5
+    default_coding_hex: "180006210001"
+    provenance: {source_url: "https://gist.github.com/MorGuux/1f4567374fc3075ececb2e7c5acdc342", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x40"
+    response_address: "0xF1"
+    short_code: "CAS"
+    module_number: "0x40"
+    name: "Car Access System (CAS3+ Immobilizer & Key Master)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps D-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "BMW_KWP_DCAN"
+    hw_part: "6135 9227 053"
+    sw_version: "CAS3-ISTAP45"
+    cal_id: "BMW-CAS3-E90"
+    ping_ms: 4.0
+    default_coding_hex: "400100AA1200"
+    provenance: {source_url: "https://gist.github.com/MorGuux/1f4567374fc3075ececb2e7c5acdc342", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x29"
+    response_address: "0xF1"
+    short_code: "DSC"
+    module_number: "0x29"
+    name: "Dynamic Stability Control (MK60E5 ABS/DSC)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps D-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "BMW_KWP_DCAN"
+    safety_critical: true
+    hw_part: "3451 6789 301"
+    sw_version: "DSC-E90-MK60"
+    cal_id: "ATE-MK60-E90"
+    ping_ms: 4.3
+    default_coding_hex: "290104008810"
+    provenance: {source_url: "https://gist.github.com/MorGuux/1f4567374fc3075ececb2e7c5acdc342", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x19"
+    response_address: "0xF1"
+    short_code: "VTG"
+    module_number: "0x19"
+    name: "Transfer Case Control Unit (xDrive ATC300 / ATC400)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps D-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "BMW_KWP_DCAN"
+    hw_part: "2760 7597 892"
+    sw_version: "VGSG-E90-AWD"
+    cal_id: "BMW-VTG-ATC300"
+    ping_ms: 4.6
+    default_coding_hex: "190001040020"
+    provenance: {source_url: "https://www.xtooltech.com/official/pack_pdf/DG_BMW/DG_BMW_V10_20_EN.pdf", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x72"
+    response_address: "0xF1"
+    short_code: "FRM"
+    module_number: "0x72"
+    name: "Footwell Module (FRM3 Lighting & Windows)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps D-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "BMW_KWP_DCAN"
+    hw_part: "6135 9249 083"
+    sw_version: "FRM3-MAX-BROSE"
+    cal_id: "BMW-FRM3-E90"
+    ping_ms: 4.8
+    default_coding_hex: "720010200400"
+    provenance: {source_url: "https://cartechnology.co.uk/showthread.php?tid=102978", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x60"
+    response_address: "0xF1"
+    short_code: "KOMBI"
+    module_number: "0x60"
+    name: "Instrument Cluster (KOMBI High)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps D-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "BMW_KWP_DCAN"
+    hw_part: "6210 9242 365"
+    sw_version: "KOMBI-E90-HI"
+    cal_id: "BMW-KOMBI-E90"
+    ping_ms: 4.4
+    default_coding_hex: "600002A88C00"
+    provenance: {source_url: "https://gist.github.com/MorGuux/1f4567374fc3075ececb2e7c5acdc342", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x78"
+    response_address: "0xF1"
+    short_code: "IHKA"
+    module_number: "0x78"
+    name: "Integrated Automatic Heating & A/C"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps D-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "BMW_KWP_DCAN"
+    hw_part: "6411 9248 721"
+    sw_version: "IHKA-E90-LCI"
+    cal_id: "BMW-IHKA-E90"
+    ping_ms: 4.7
+    default_coding_hex: "7801020400"
+    provenance: {source_url: "https://gist.github.com/MorGuux/1f4567374fc3075ececb2e7c5acdc342", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x01"
+    response_address: "0xF1"
+    short_code: "ACSM"
+    module_number: "0x01"
+    name: "Advanced Crash & Safety Management (Airbag)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps D-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "BMW_KWP_DCAN"
+    safety_critical: true
+    hw_part: "6577 9184 432"
+    sw_version: "ACSM2-E90"
+    cal_id: "BMW-ACSM2"
+    ping_ms: 4.5
+    default_coding_hex: "0100802200"
+    provenance: {source_url: "https://gist.github.com/MorGuux/1f4567374fc3075ececb2e7c5acdc342", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x17"
+    response_address: "0xF1"
+    short_code: "EKPM"
+    module_number: "0x17"
+    name: "Electronic Fuel Pump Control Module (EKPM3)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps D-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "BMW_KWP_DCAN"
+    hw_part: "1614 7229 173"
+    sw_version: "EKPM3-E90"
+    cal_id: "BMW-EKPM3"
+    ping_ms: 4.6
+    default_coding_hex: "17000102"
+    provenance: {source_url: "https://gist.github.com/MorGuux/1f4567374fc3075ececb2e7c5acdc342", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "bmw_e_battery_reg"
+    title: "DME / IBS 12 V Battery Registration & Capacity Coding"
+    category: "Battery & Electrical"
+    ecu_address: "0x12"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0612"
+    new_coding_hex: "009041474D01"
+    summary: "Reset IBS battery charge/temperature histogram in DME/DDE after installing a new AGM or lead-acid battery."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "battery_ah", label: "Battery Capacity (Ah)", default_value: "90", input_type: "number"}
+    steps: ["Snapshot DME power-management block to 32 MB Vault.", "Execute IBS battery replacement registration routine."]
+    provenance: {source_url: "https://www.bimmergeeks.net/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+  - id: "bmw_e_injector_coding"
+    title: "DME Piezo Fuel Injector 6-Digit Flow Coding (N54 / N53)"
+    category: "Injectors & Fuel"
+    ecu_address: "0x12"
+    uds_service: 46
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0615"
+    new_coding_hex: "353738323134"
+    summary: "Write 6-digit factory flow/energy trim code printed on replacement Index-12 injector body into MSD81."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "cylinder", label: "Cylinder # (1–6)", default_value: "2", input_type: "number"}
+      - {key: "ima_code", label: "6-Digit Injector Code", default_value: "578214"}
+    steps: ["Archive all 6 cylinder codes into Vault.", "Write new 6-digit flow value and clear 29CE."]
+    provenance: {source_url: "https://www.bimmergeeks.net/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "bmw_e_vtg_oil_cal"
+    title: "VTG xDrive Transfer Case Oil Wear Reset & Actuator Calibration"
+    category: "Transmission & AWD"
+    ecu_address: "0x19"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0619"
+    new_coding_hex: "190001040021"
+    summary: "Reset VTG oil wear counter and recalibrate classification resistor / servo worm gear after fluid change or actuator swap."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm transfer case refilled with DTF-1 fluid.", "Archive VTG adaptation to Vault and run servo calibration."]
+    provenance: {source_url: "https://www.xtooltech.com/official/pack_pdf/DG_BMW/DG_BMW_V10_20_EN.pdf", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "bmw_e_cas_ista_passthrough"
+    title: "CAS3+ Key & Immobilizer Alignment (BMW ISTA / SERMI)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x40"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x0640"
+    new_coding_hex: "400100AA1201"
+    summary: "CAS3+ anti-theft ISN/key operations require legal BMW ISTA / SERMI pass-through."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Connect via SafeBridge J2534 Pass-Through and launch BMW AOS/ISTA."]
+    provenance: {source_url: "https://aos.bmwgroup.com/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

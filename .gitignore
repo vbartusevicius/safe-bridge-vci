@@ -20,6 +20,7 @@ dist/
 *.tmp
 *.erc
 *_sklib.py
+.playwright-mcp/
 
 # KiCad backups & caches
 *-backups/

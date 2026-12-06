@@ -1,0 +1,12 @@
+brand_id: "mazda"
+brand_name: "Mazda Motor Corporation"
+region: "Global"
+default_platform_id: "mazda_skyactiv_can"
+wmi_prefixes: ["JM1", "JMZ", "JM3", "3MZ", "7MM"]
+supported_makes: ["Mazda"]
+oem_portal_name: "Mazda MDARS (Mazda Service Info)"
+oem_portal_url: "https://www.mazdaserviceinfo.com/"
+sources:
+  - {name: "CarCoding Mazda ECU Scan Map (35 modules)", url: "https://carcoding.app/en/ecu/brand/mazda/", scope: "Verified Mazda 11-bit CAN IDs (7E0 PCM, 7E1 TCM, 760 ABS/DSC, 756 EPB, 720 IPC, 726 BCM, 723 GW, 730 PSCM, 737 SRS, 706 IPMA, 764 MRCC, 761 4WD, 734 AFS)", license: "CLEAN_ROOM"}
+  - {name: "FORScan Technical Documentation (Mazda HS/MS-CAN)", url: "https://forscan.org/documentation.html", scope: "Mazda Skyactiv HS-CAN (6/14) & MS-CAN (3/11) addressing and service procedures", license: "CLEAN_ROOM"}
+  - {name: "SAE J1979 / ISO 14229-1 Standards", url: "https://obd2pid.com/pids", scope: "Standard Mode 01 powertrain PIDs and UDS services", license: "PUBLIC_STANDARD"}

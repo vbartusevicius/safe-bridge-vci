@@ -1,0 +1,223 @@
+id: "gm_global_b_ultium_doip"
+name: "General Motors — Global B / VIP / Ultium (CAN-FD & DoIP Option 2)"
+platform_code: "GLOBAL_B_ULTIUM"
+generation: "2020–2027 (C8 Corvette, Silverado/Sierra Refresh, Tahoe/Escalade, Blazer EV, Equinox EV, Cadillac Lyriq)"
+model_years: [2020, 2027]
+is_brand_default: true
+powertrains: ["ICE", "DIESEL", "EV"]
+platform_notes: "GM Vehicle Intelligence Platform (VIP / Global B & Ultium EV). Eliminates GMLAN SW-CAN in favor of dual-wire CAN-FD + DoIP Option 2 (Pins 1/9 RX & 12/13 TX via SafeBridge K2+K3). K56 Serial Data Gateway & authenticated SPS2 flashing are honestly marked OEM_SFD2_SERMI pass-through only."
+sample_vin: "1G1YC2D40R5109842"
+sample_model: "2024 Chevrolet Corvette C8 / Silverado / Blazer EV (Global B / Ultium)"
+default_mux_mode: "DOIP_OPTION_2"
+
+sources:
+  - {name: "GM TechLink VIP Electrical Architecture (Vol. 23 No. 6)", url: "https://www.equinoxevforum.com/attachments/gm_techlink_06_mid-march_2021-pdf.5734/", scope: "VIP K56 Serial Data Gateway, K9 BCM Power Mode Master, two-wire CAN-FD & Ethernet DoIP", license: "CLEAN_ROOM"}
+  - {name: "ISO 13400-3 DoIP Option 2", url: "https://www.iso.org/standard/72439.html", scope: "DoIP Option 2 RX on OBD Pins 1/9, TX on Pins 12/13", license: "PUBLIC_STANDARD"}
+  - {name: "CarCoding GM ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/gm/", scope: "GM 0x7E0 ECM, 0x7E4 BECM Ultium, 0x7E1 HCP, 0x241 BCM, 0x243 EBCM, 0x24C IPC", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x1010"
+    response_address: "0x1090"
+    short_code: "CGM_K56"
+    module_number: "K56"
+    name: "Serial Data Gateway Module (VIP Global B — SPS2 / Cyber Gated)"
+    bus: "DOIP_OPT2"
+    bus_speed: "100BASE-TX DoIP (Opt. 2)"
+    required_mux: "DOIP_OPTION_2"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "13556210"
+    sw_version: "VIP-GB-2024"
+    cal_id: "GM-ULTIUM-CGM"
+    ping_ms: 1.5
+    default_coding_hex: "10102026A000"
+    provenance: {source_url: "https://www.equinoxevforum.com/attachments/gm_techlink_06_mid-march_2021-pdf.5734/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM", notes: "DoIP logical address verified per K56 gateway; authenticated VIP flashing requires GM Techline Connect / SPS2."}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM"
+    module_number: "K20"
+    name: "Engine / Propulsion Control Module (E99 / E01)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "12726018"
+    sw_version: "E99-2024.4"
+    cal_id: "GM-L87-E99"
+    ping_ms: 3.1
+    default_coding_hex: "60011200AABB"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 640.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+      - {pid: "0x015C", name: "Engine Oil Temp", value: 95.0, unit: "°C", formula: "A - 40", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E4"
+    response_address: "0x7EC"
+    short_code: "BECM"
+    module_number: "K16"
+    name: "Ultium High-Voltage Battery Energy Control Module (ZEVonUDS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    safety_critical: true
+    hw_part: "24298840"
+    sw_version: "ULTIUM-BMS-24"
+    cal_id: "GM-ULTIUM-85KWH"
+    ping_ms: 2.8
+    default_coding_hex: "7E4008509800"
+    provenance: {source_url: "https://carcoding.app/en/ecu/high-voltage-battery-module/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22F45B", name: "Ultium HV Battery SOH (J1979-3)", value: 99.1, unit: "%", formula: "SAE J1979-3 ZEVonUDS", provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "HCP"
+    module_number: "K114"
+    name: "Hybrid / Electric Propulsion Control Processor"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "24299104"
+    sw_version: "HCP-VIP-24"
+    cal_id: "GM-HCP-ULT"
+    ping_ms: 3.0
+    default_coding_hex: "7E10040020"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x241"
+    response_address: "0x641"
+    short_code: "BCM_K9"
+    module_number: "K9"
+    name: "Body Control Module (VIP Power Mode Master — SPS2 Gated)"
+    bus: "DOIP_OPT2"
+    bus_speed: "100BASE-TX DoIP / CAN-FD"
+    required_mux: "DOIP_OPTION_2"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "13558120"
+    sw_version: "BCM-VIP-24"
+    cal_id: "GM-BCM-VIP"
+    ping_ms: 1.7
+    default_coding_hex: "24100881124"
+    provenance: {source_url: "https://www.equinoxevforum.com/attachments/gm_techlink_06_mid-march_2021-pdf.5734/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x243"
+    response_address: "0x643"
+    short_code: "EBCM"
+    module_number: "K17"
+    name: "Electronic Brake Control Module (eBoost / Integrated EPB)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "84910420"
+    sw_version: "EBCM-VIP-24"
+    cal_id: "GM-EBCM-GB"
+    ping_ms: 2.9
+    default_coding_hex: "2430020100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x242"
+    response_address: "0x642"
+    short_code: "EPS"
+    module_number: "K43"
+    name: "Electric Power Steering Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "85120410"
+    sw_version: "EPS-VIP-24"
+    cal_id: "GM-EPS-GB"
+    ping_ms: 3.0
+    default_coding_hex: "2420020001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x24C"
+    response_address: "0x64C"
+    short_code: "IPC"
+    module_number: "P16"
+    name: "Digital Instrument Cluster (VIP DoIP)"
+    bus: "DOIP_OPT2"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_2"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "85541020"
+    sw_version: "IPC-VIP-24"
+    cal_id: "GM-IPC-GB"
+    ping_ms: 1.6
+    default_coding_hex: "24C0020800"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x247"
+    response_address: "0x647"
+    short_code: "SDM"
+    module_number: "K36"
+    name: "Airbag Sensing & Diagnostic Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "13556840"
+    sw_version: "SDM-VIP-24"
+    cal_id: "GM-SDM-GB"
+    ping_ms: 3.2
+    default_coding_hex: "2470099114"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "gm_gb_crank_variation"
+    title: "ECM Crankshaft Position System Variation Learn (CASE)"
+    category: "Powertrain"
+    ecu_address: "0x7E0"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E0"
+    new_coding_hex: "60011200AABC"
+    summary: "Relearn crankshaft trigger-wheel variation after ECM, crank sensor, or engine replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Snapshot ECM calibration block to Vault.", "Execute UDS 0x31 CASE Variation Learn."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "gm_gb_epb_service"
+    title: "EBCM Rear EPB Service Mode & Brake Pedal Sensor Calibration"
+    category: "Brakes & Steering"
+    ecu_address: "0x243"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0243"
+    new_coding_hex: "2430020101"
+    summary: "Enter rear EPB pad-service retract mode and recalibrate brake-by-wire pedal travel sensor on Global B."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Chock wheels and archive EBCM state to Vault.", "Execute UDS 0x31 EPB Retract / Calibrate."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "gm_gb_vip_sps2_passthrough"
+    title: "Global B / Ultium VIP Module Programming (GM Techline Connect SPS2)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x1010"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x1010"
+    new_coding_hex: "10102026A001"
+    summary: "GM Global B VIP encrypted gateway & K9 BCM / K56 CGM module commissioning require legal GM Techline Connect (SPS2) via J2534/DoIP Option 2."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Switch SafeBridge to DoIP Option 2 Pass-Through (Pins 1/9 & 12/13) and launch GM Techline Connect SPS2."]
+    provenance: {source_url: "https://www.acdelcotds.com/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

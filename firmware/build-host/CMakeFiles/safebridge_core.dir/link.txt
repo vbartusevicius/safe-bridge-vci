@@ -1,0 +1,2 @@
+/usr/bin/ar qc libsafebridge_core.a CMakeFiles/safebridge_core.dir/src/WriteGuard.cpp.o CMakeFiles/safebridge_core.dir/src/RelayPinMux.cpp.o CMakeFiles/safebridge_core.dir/src/SnapshotVault.cpp.o CMakeFiles/safebridge_core.dir/src/UdsObdCodec.cpp.o CMakeFiles/safebridge_core.dir/src/DoipFrame.cpp.o CMakeFiles/safebridge_core.dir/src/PowerSleepManager.cpp.o CMakeFiles/safebridge_core.dir/src/SpiBridgeFrame.cpp.o CMakeFiles/safebridge_core.dir/src/Stm32An2606Flasher.cpp.o
+/usr/bin/ranlib libsafebridge_core.a

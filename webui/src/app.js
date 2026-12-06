@@ -2,11 +2,16 @@
   "use strict";
 
   const WORKFLOWS = [
-    { id: "bms_reg", title: "BMS Battery Registration", desc: "Register replacement 12 V AGM/EFB/LiFePO4 battery capacity & serial.", opClass: 0 },
-    { id: "epb_service", title: "EPB Brake Service Mode", desc: "Retract rear calipers for pad change & recalibrate clamping force.", opClass: 0 },
-    { id: "dpf_replace", title: "DPF / GPF Replacement Reset", desc: "Reset ash load counter & run forced stationary regeneration.", opClass: 0 },
-    { id: "egr_scr_cal", title: "EGR / SCR / Injector Coding", desc: "Adapt replacement EGR valve, NOx/SCR sensor, or injector IMA codes.", opClass: 0 },
-    { id: "cluster_sync", title: "Cluster Mileage Sync (Upward)", desc: "Match replaced virgin instrument cluster to true vehicle mileage (rollback blocked).", opClass: 1 }
+    { id: "oil_reset", title: "Oil & Inspection Service Reset", desc: "Reset oil-life, periodic inspection & brake fluid CBS counters after garage service.", opClass: 0 },
+    { id: "epb_service", title: "EPB Brake Pad Service & ABS Bleed", desc: "Retract rear calipers (incl. Porsche 4-stage air-gap/cal), bleed ABS & zero brake sensors.", opClass: 0 },
+    { id: "bms_reg", title: "12 V BMS Battery Registration", desc: "Register replacement AGM/EFB/LiFePO4 battery capacity & reset aging counters.", opClass: 0 },
+    { id: "dpf_replace", title: "DPF / GPF / EGR / SCR Service", desc: "Reset replacement DPF ash/G450, run stationary regen, or prime replacement AdBlue/NOx (no deletes).", opClass: 0 },
+    { id: "injector_ima", title: "Injector IMA & Fuel/Throttle Learn", desc: "Code injector IMA/QR trims, prime diesel lift pump, relearn throttle/CKP/Valvetronic.", opClass: 0 },
+    { id: "gearbox_awd", title: "Gearbox (PDK/DSG/ZF/Aisin/CVT) & AWD", desc: "Calibrate clutch kiss-points, ATF shift adaptations, Haldex/VTG/Q4 pumps & shift-by-wire.", opClass: 0 },
+    { id: "steer_susp", title: "Steering (SAS/EPS) & Air Suspension", desc: "Zero steering angle/torque sensors, calibrate 4-corner ride heights & rear-axle steering.", opClass: 0 },
+    { id: "ev_hv", title: "EV / Hybrid HV-BMS & Thermal Bleed", desc: "Read ZEVonUDS SOH/cell delta, bleed HV/Octovalve coolant & calibrate ICCU/OBC.", opClass: 0 },
+    { id: "adas_body", title: "ADAS Camera/Radar, HVAC & Body", desc: "Aim front camera/radar/360° mats, level LED headlamps, normalize windows/sunroof/HVAC flaps.", opClass: 0 },
+    { id: "cluster_sync", title: "Cluster Mileage Sync (Upward Only)", desc: "Match replaced virgin cluster upward to true mileage (rollback blocked; SFD2/SERMI via pass-through).", opClass: 1 }
   ];
 
   let telemetry = { vbat_mv: null, ripple_mv: null, speed_kmh: null, temp_c: null, write_allowed: false };

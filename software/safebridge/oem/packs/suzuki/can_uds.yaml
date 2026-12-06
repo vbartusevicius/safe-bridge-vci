@@ -1,0 +1,158 @@
+id: "suzuki_can_uds"
+name: "Suzuki — HEARTECT Platform (Swift / Vitara / S-Cross / Jimny)"
+platform_code: "SUZUKI_HEARTECT"
+generation: "2015–2027 (Swift, Vitara, S-Cross, Ignis, Jimny, Across)"
+model_years: [2015, 2027]
+is_brand_default: true
+powertrains: ["ICE", "HEV"]
+platform_notes: "Suzuki HEARTECT HS-CAN 500 kbps using +0x400 body/chassis response addressing (0x261->0x661 ABS, 0x262->0x662 AllGrip 4WD, 0x263->0x663 EPS, 0x271->0x671 BCM, 0x272->0x672 HVAC, 0x273->0x673 SRS)."
+sample_vin: "TSMLYDA1S00841920"
+sample_model: "2024 Suzuki Vitara / Swift / S-Cross / Jimny (HEARTECT)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "CarCoding Suzuki ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/suzuki/", scope: "Verified Suzuki +0x400 request/response CAN IDs", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM"
+    module_number: "0x7E0"
+    name: "Engine Control Module (Boosterjet K14D / Dualjet K12D SHVS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "33910-86R00"
+    sw_version: "BOSCH-K14D-24"
+    cal_id: "SUZ-K14D-48V"
+    ping_ms: 3.1
+    default_coding_hex: "07E0140001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/suzuki/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 720.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "TCM"
+    module_number: "0x7E1"
+    name: "Transmission Control Module (Aisin 6AT / AGS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "38880-86R00"
+    sw_version: "AT6-SUZ-24"
+    cal_id: "SUZ-TCM-LY"
+    ping_ms: 3.3
+    default_coding_hex: "07E1000601"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/suzuki/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x261"
+    response_address: "0x661"
+    short_code: "ABS_ESP"
+    module_number: "0x261"
+    name: "ABS / ESP Stability Control Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    safety_critical: true
+    hw_part: "56110-86R00"
+    sw_version: "ESP-SUZ-24"
+    cal_id: "SUZ-ABS-LY"
+    ping_ms: 3.4
+    default_coding_hex: "0261010200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/suzuki/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x262"
+    response_address: "0x662"
+    short_code: "ALLGRIP_4WD"
+    module_number: "0x262"
+    name: "AllGrip Select 4WD Coupling Controller"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "38885-54P00"
+    sw_version: "4WD-SUZ-24"
+    cal_id: "SUZ-ALLGRIP"
+    ping_ms: 3.6
+    default_coding_hex: "0262000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/suzuki/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x263"
+    response_address: "0x663"
+    short_code: "EPS"
+    module_number: "0x263"
+    name: "Electric Power Steering"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "38720-86R00"
+    sw_version: "EPS-SUZ-24"
+    cal_id: "SUZ-EPS-LY"
+    ping_ms: 3.5
+    default_coding_hex: "0263000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/suzuki/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x271"
+    response_address: "0x671"
+    short_code: "BCM"
+    module_number: "0x271"
+    name: "Body Control Module & TPMS Receiver"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    roles: ["BCM", "CLUSTER", "TPMS"]
+    hw_part: "36770-86R00"
+    sw_version: "BCM-SUZ-24"
+    cal_id: "SUZ-BCM-LY"
+    ping_ms: 3.6
+    default_coding_hex: "0271000200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/suzuki/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x272"
+    response_address: "0x672"
+    short_code: "HVAC"
+    module_number: "0x272"
+    name: "Automatic Climate Control"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "39510-86R00"
+    sw_version: "HVAC-SUZ-24"
+    cal_id: "SUZ-HVAC-LY"
+    ping_ms: 3.7
+    default_coding_hex: "0272000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/suzuki/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x273"
+    response_address: "0x673"
+    short_code: "SRS"
+    module_number: "0x273"
+    name: "SRS Airbag Controller"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "38910-86R00"
+    sw_version: "SRS-SUZ-24"
+    cal_id: "SUZ-SRS-LY"
+    ping_ms: 3.5
+    default_coding_hex: "0273009901"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/suzuki/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows: []

@@ -1,0 +1,283 @@
+id: "toyota_tnga_hybrid_canfd"
+name: "Toyota / Lexus — TNGA Hybrid & CAN-FD Platform"
+platform_code: "TNGA_HYBRID"
+generation: "2018–2027 (RAV4 XA50, Camry XV70/80, Corolla E210, Prius XW60, Lexus NX/RX/ES)"
+model_years: [2018, 2027]
+is_brand_default: true
+powertrains: ["ICE", "HEV", "PHEV"]
+platform_notes: "Toyota New Global Architecture (TNGA-K / TNGA-C / GA-L) Hybrid & ICE over HS-CAN / CAN-FD. Full 12-ECU tree covering ECM, eCVT/TCM, HV Control (0x7E2), HV Battery (0x7E3), ABS/VSC/EPB (0x7B0), AWD Coupling (0x7B1), EPS/EMPS (0x7A1), Main Body ECU (0x750), Combination Meter (0x7C0), A/C Amp (0x7C4), Front Radar (0x790), and SRS (0x780)."
+sample_vin: "JTMB6RFV2RD148920"
+sample_model: "2024 Toyota RAV4 Hybrid / Camry / Lexus NX 350h (TNGA)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "CarCoding Toyota ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/toyota/", scope: "Verified Toyota 11-bit CAN request/response IDs", license: "CLEAN_ROOM"}
+  - {name: "OBDb Toyota-RAV4 Signalset (CC-BY-SA-4.0)", url: "https://github.com/OBDb/Toyota-RAV4", scope: "Driver-verified TNGA RAV4 UDS 0x22 DIDs & formulas", license: "CC_BY_SA_4_0"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM"
+    module_number: "0x7E0"
+    name: "Engine Control Module (Dynamic Force A25A-FXS / M20A)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "89661-42W20"
+    sw_version: "A25AFXS-24"
+    cal_id: "TOY-TNGA-A25A"
+    ping_ms: 3.1
+    default_coding_hex: "07E0A25A0001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/toyota/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x221074", name: "Engine Oil Pressure", value: 285.0, unit: "kPa", formula: "(256*A + B) * 10 / 128", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Toyota-RAV4/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x221043", name: "Electric Water Pump RPM", value: 1850.0, unit: "rpm", formula: "B * 25", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Toyota-RAV4/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x7E2"
+    response_address: "0x7EA"
+    short_code: "HV_CTRL"
+    module_number: "0x7E2"
+    name: "Hybrid Vehicle Control ECU (THS-IV Power Split & MG1/MG2)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "89981-42120"
+    sw_version: "THS4-TNGA-24"
+    cal_id: "TOY-HV-XA50"
+    ping_ms: 3.2
+    default_coding_hex: "07E204002010"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/toyota/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E3"
+    response_address: "0x7EB"
+    short_code: "HV_BATT"
+    module_number: "0x7E3"
+    name: "Hybrid Battery Management ECU (NiMH / Li-Ion Pack)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    safety_critical: true
+    hw_part: "89890-42090"
+    sw_version: "HVBM-XA50-24"
+    cal_id: "TOY-HVBM-TNGA"
+    ping_ms: 3.3
+    default_coding_hex: "07E302440096"
+    provenance: {source_url: "https://carcoding.app/en/ecu/high-voltage-system-modules/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22F45B", name: "HV Battery Pack SOH (J1979-3)", value: 96.8, unit: "%", formula: "SAE J1979-3 ZEVonUDS", provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7B0"
+    response_address: "0x7B8"
+    short_code: "ABS_VSC"
+    module_number: "0x7B0"
+    name: "Skid Control ECU (ABS / VSC / Regen Brake / EPB)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "44510-42490"
+    sw_version: "ADVICS-VSC-24"
+    cal_id: "TOY-ABS-TNGA"
+    ping_ms: 3.4
+    default_coding_hex: "07B001020400"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/toyota/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x221006", name: "Master Cylinder Sensor Temp", value: 36.0, unit: "°C", formula: "A - 80", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Toyota-RAV4/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs:
+      - code: "C1345"
+        failure_type: "00"
+        severity: "PENDING"
+        mil_on: false
+        description: "Linear Solenoid Valve Offset Learning Undone"
+        freeze_frame: {rpm: 0, speed_kmh: 0, vbat_v: 12.6, coolant_c: 45, odometer_km: 64100, occurrences: 1}
+        possible_causes: ["Brake actuator replaced or hydraulic brake bleed performed without running Linear Solenoid Offset Learn"]
+  - address: "0x7B1"
+    response_address: "0x7B9"
+    short_code: "AWD"
+    module_number: "0x7B1"
+    name: "4WD / E-Four AWD Torque Vectoring Controller"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "89530-42110"
+    sw_version: "AWD-TNGA-24"
+    cal_id: "TOY-AWD-XA50"
+    ping_ms: 3.5
+    default_coding_hex: "07B1001020"
+    provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Toyota-RAV4/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}
+    sample_pids:
+      - {pid: "0x221026", name: "AWD Coupling Temp", value: 42.0, unit: "°C", formula: "(256*A + B) / 128", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Toyota-RAV4/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x7A1"
+    response_address: "0x7A9"
+    short_code: "EPS"
+    module_number: "0x7A1"
+    name: "Electric Power Steering (EMPS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "89650-42420"
+    sw_version: "EMPS-TNGA-24"
+    cal_id: "TOY-EPS-XA50"
+    ping_ms: 3.4
+    default_coding_hex: "07A1000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/toyota/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x750"
+    response_address: "0x758"
+    short_code: "MAIN_BODY"
+    module_number: "0x750"
+    name: "Main Body ECU (Multiplex Network Body / TPMS / Smart Key)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "SGW_SFD1"
+    hw_part: "82730-42490"
+    sw_version: "BODY-TNGA-24"
+    cal_id: "TOY-BODY-XA50"
+    ping_ms: 3.6
+    default_coding_hex: "0750010400"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/toyota/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7C0"
+    response_address: "0x7C8"
+    short_code: "METER"
+    module_number: "0x7C0"
+    name: "Combination Meter (Digital Instrument Cluster)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "83800-42V40"
+    sw_version: "METER-TNGA-24"
+    cal_id: "TOY-METER-XA50"
+    ping_ms: 3.5
+    default_coding_hex: "07C000FA64"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/toyota/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x221021", name: "Cluster B+ Voltage", value: 12.75, unit: "V", formula: "A / 10", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Toyota-RAV4/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x221022", name: "Fuel Tank Level", value: 42.5, unit: "L", formula: "(256*A + B) / 100", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Toyota-RAV4/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x7C4"
+    response_address: "0x7CC"
+    short_code: "HVAC"
+    module_number: "0x7C4"
+    name: "A/C Amplifier (Dual-Zone Heat Pump HVAC)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "88650-42620"
+    sw_version: "ACAMP-TNGA-24"
+    cal_id: "TOY-HVAC-XA50"
+    ping_ms: 3.8
+    default_coding_hex: "07C4010100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/toyota/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x2121", name: "Cabin Air Temp", value: 21.5, unit: "°C", formula: "A * 63.75 / 255 - 6.5", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Toyota-RAV4/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x790"
+    response_address: "0x798"
+    short_code: "RADAR"
+    module_number: "0x790"
+    name: "Toyota Safety Sense (TSS 3.0) Millimeter-Wave Radar"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "88210-42010"
+    sw_version: "TSS3-RADAR-24"
+    cal_id: "TOY-TSS3-RADAR"
+    ping_ms: 3.6
+    default_coding_hex: "0790001020"
+    provenance: {source_url: "https://github.com/andrewraharjo/CAN-Bus-Hack_Prius_Focus/blob/master/ecomcat_api/config.py", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x780"
+    response_address: "0x788"
+    short_code: "SRS"
+    module_number: "0x780"
+    name: "SRS Center Airbag Sensor Assembly"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "89170-42B60"
+    sw_version: "SRS-TNGA-24"
+    cal_id: "TOY-SRS-XA50"
+    ping_ms: 3.7
+    default_coding_hex: "0780009901"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/toyota/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "toyota_linear_solenoid_learn"
+    title: "ABS/VSC Linear Solenoid Valve Offset Learning & Hybrid Brake Bleed"
+    category: "Brakes & Steering"
+    ecu_address: "0x7B0"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07B0"
+    new_coding_hex: "07B001020401"
+    summary: "Run Toyota ECB/VSC Linear Solenoid Offset Learning after brake actuator replacement or hydraulic bleed to clear C1345."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Set shift lever to P, release brake pedal, ensure level floor & >= 12.5 V.", "Archive Skid Control ECU state to Vault.", "Execute Linear Solenoid Offset Learning (~90 s) and clear C1345."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/toyota/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "toyota_epb_service_mode"
+    title: "ABS/VSC Rear Electronic Parking Brake Pad Service Mode"
+    category: "Brakes & Steering"
+    ecu_address: "0x7B0"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07B0"
+    new_coding_hex: "07B001020402"
+    summary: "Retract rear EPB actuators for pad replacement and run post-service zero-point calibration."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Chock front wheels.", "Snapshot ABS/VSC block to Vault and command EPB retract."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/toyota/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "toyota_eps_torque_zero"
+    title: "EPS Torque Sensor Zero-Point Calibration"
+    category: "Brakes & Steering"
+    ecu_address: "0x7A1"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x07A1"
+    new_coding_hex: "07A1000101"
+    summary: "Zero EPS steering torque & angle sensor after wheel alignment or steering gear replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Center steering wheel straight with hands off.", "Snapshot EPS state to Vault and execute zero-point learn."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/toyota/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "toyota_tpms_id_register"
+    title: "Main Body ECU TPMS 4-Wheel Sensor ID Registration"
+    category: "Cluster & Body"
+    ecu_address: "0x750"
+    uds_service: 46
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "SGW_SFD1"
+    coding_block_id: "0x0750"
+    new_coding_hex: "0750010401"
+    summary: "Write 7-character hexadecimal TPMS transmitter IDs to Main Body ECU after wheel/sensor replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "fl_id", label: "Front-Left TPMS ID (7-hex)", default_value: "1A2B3C4"}
+      - {key: "fr_id", label: "Front-Right TPMS ID (7-hex)", default_value: "1A2B3C5"}
+    steps: ["Archive current TPMS IDs to 32 MB Vault.", "Write new TPMS transmitter IDs via UDS 0x2E."]
+    provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Toyota-RAV4/main/signalsets/v3/default.json", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}

@@ -1,0 +1,13 @@
+brand_id: "suzuki"
+brand_name: "Suzuki Motor Corporation"
+region: "EU / Asia / Global"
+default_platform_id: "suzuki_can_uds"
+wmi_prefixes: ["JS2", "JS3", "TSM", "MA3"]
+supported_makes: ["Suzuki"]
+oem_portal_name: "Suzuki SDT-II (Service Info)"
+oem_portal_url: "https://www.suzuki-sdi.com/"
+default_powertrains: ["ICE", "HEV"]
+workflow_templates: ["ALL"]
+sources:
+  - {name: "CarCoding Suzuki ECU Scan Map (8 modules)", url: "https://carcoding.app/en/ecu/brand/suzuki/", scope: "Verified Suzuki 11-bit CAN IDs (7E0 ECM, 7E1 TCM, 261/661 ABS, 273/673 SRS, 271/671 BCM, 272/672 HVAC, 263/663 EPS, 262/662 4WD)", license: "CLEAN_ROOM"}
+  - {name: "SAE J1979 / ISO 14229-1 Standards", url: "https://obd2pid.com/pids", scope: "Standard Mode 01 powertrain PIDs & UDS services", license: "PUBLIC_STANDARD"}

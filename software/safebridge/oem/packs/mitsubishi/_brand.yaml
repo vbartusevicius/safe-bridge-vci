@@ -1,0 +1,13 @@
+brand_id: "mitsubishi"
+brand_name: "Mitsubishi Motors"
+region: "Global"
+default_platform_id: "mitsubishi_can_uds"
+wmi_prefixes: ["JA3", "JA4", "JMB", "MMB"]
+supported_makes: ["Mitsubishi"]
+oem_portal_name: "Mitsubishi MUT-III SE (Service Info)"
+oem_portal_url: "https://www.mitsubishitechinfo.com/"
+default_powertrains: ["ICE", "DIESEL", "PHEV"]
+workflow_templates: ["ALL"]
+sources:
+  - {name: "CarCoding Mitsubishi ECU Scan Map (17 modules)", url: "https://carcoding.app/en/ecu/brand/mitsubishi/", scope: "Verified Mitsubishi 11-bit CAN IDs (7E0 ECM, 7E1 TCM, 782/783 Cluster, 620/504 ETACS, 771/772 HVAC, 761/762 PHEV BMU, 765/766 OBC, 7B6/7B7 AWC)", license: "CLEAN_ROOM"}
+  - {name: "SAE J1979 & J1979-3 Standards", url: "https://obd2pid.com/pids", scope: "Standard OBD-II & PHEV HV-BMS telemetry", license: "PUBLIC_STANDARD"}

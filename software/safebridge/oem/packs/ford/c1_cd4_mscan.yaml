@@ -1,0 +1,293 @@
+id: "ford_c1_cd4_mscan"
+name: "Ford / Lincoln — C1 / CD4 / T3 Platform (HS-CAN + MS-CAN)"
+platform_code: "C1_CD4_MSCAN"
+generation: "2011–2020 (Focus Mk3, Fusion/Mondeo CD4, Escape/Kuga, F-150 13th Gen, Explorer)"
+model_years: [2011, 2020]
+platform_notes: "Dual-bus Ford architecture: HS-CAN 500 kbps (Pins 6/14) + MS-CAN 125 kbps (Pins 3/11 routed simultaneously via SafeBridge K1 NC — zero manual toggle switch required). Covers PCM, TCM, BdyCM, ABS, PSCM, IPC, RCM, APIM SYNC3, HVAC, DDM, PDM, PAM, AWD, and HCM. PATS key programming requires legal FDRS/NASTF."
+sample_vin: "1FA6P8CF5H5219402"
+sample_model: "2017 Ford Focus / Fusion / F-150 13th Gen (HS + MS-CAN)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "FORScan Technical Documentation", url: "https://forscan.org/documentation.html", scope: "Dual-bus HS-CAN / MS-CAN module split & As-Built coding", license: "CLEAN_ROOM"}
+  - {name: "OBDb Ford-F-150 Signalset (CC-BY-SA-4.0)", url: "https://github.com/OBDb/Ford-F-150", scope: "Verified DIDs: 0x720 404C odo, 0x726 4027/4028/4029 BMS, 0x760 2B00 EPB, 0x7DF 1E1C TOT", license: "CC_BY_SA_4_0"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "PCM"
+    module_number: "0x7E0"
+    name: "Powertrain Control Module (EcoBoost / TDCi / Ti-VCT)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "HL3A-12A650-CA"
+    sw_version: "HL3A-14C204-CD"
+    cal_id: "FORD-20EB-CD4"
+    ping_ms: 3.3
+    default_coding_hex: "07E0A1B2C301"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/ford/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x220307", name: "Low-Pressure Fuel Pump Duty", value: 42.5, unit: "%", formula: "(256*A + B) * 25 / 8192", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Ford-F-150/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x22030F", name: "Commanded Lambda", value: 1.0, unit: "λ", formula: "(256*A + B) / 32768", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Ford-F-150/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "TCM"
+    module_number: "0x7E1"
+    name: "Transmission Control Module (6F35 / PowerShift DPS6)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "FV6P-7Z369-EA"
+    sw_version: "FV6P-14C337-AB"
+    cal_id: "FORD-6F35-TCM"
+    ping_ms: 3.6
+    default_coding_hex: "07E100104002"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/ford/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x221E1C", name: "Transmission Fluid Temp", value: 76.5, unit: "°C", formula: "int16 / 16", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Ford-F-150/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x726"
+    response_address: "0x72E"
+    short_code: "BdyCM"
+    module_number: "0x726"
+    name: "Body Control Module (As-Built, TPMS & BMS)"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "HU5T-14B476-CA"
+    sw_version: "HU5T-14C184-AC"
+    cal_id: "BDYCM-CD4-17"
+    ping_ms: 5.8
+    default_coding_hex: "726040100010035"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/ford/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x224027", name: "BMS Battery Age", value: 1420.0, unit: "days", formula: "256*A + B", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Ford-F-150/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x224028", name: "BMS Battery SOC", value: 82.0, unit: "%", formula: "A", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Ford-F-150/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+      - {pid: "0x222813", name: "Front-Left Tire Pressure", value: 34.5, unit: "psi", formula: "(256*A + B) / 20", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Ford-F-150/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs:
+      - code: "B10A2"
+        failure_type: "13"
+        severity: "PENDING"
+        mil_on: false
+        description: "BMS Battery Sensor Aging Threshold Exceeded"
+        freeze_frame: {rpm: 0, speed_kmh: 0, vbat_v: 12.3, coolant_c: 28, odometer_km: 112400, occurrences: 1}
+        possible_causes: ["New 12 V battery installed without resetting BdyCM BMS age counter"]
+  - address: "0x760"
+    response_address: "0x768"
+    short_code: "ABS"
+    module_number: "0x760"
+    name: "Anti-Lock Brake / AdvanceTrac Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "HG9C-2C405-BA"
+    sw_version: "HG9C-2D053-AC"
+    cal_id: "FORD-ABS-CD4"
+    ping_ms: 3.5
+    default_coding_hex: "760010203000"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/ford/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x222B00", name: "Parking Brake Engaged", value: 1.0, unit: "bool", formula: "bit0(A)", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Ford-F-150/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x730"
+    response_address: "0x738"
+    short_code: "PSCM"
+    module_number: "0x730"
+    name: "Power Steering Control Module (EPAS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "HG9C-3F964-AB"
+    sw_version: "HG9C-14D003-AA"
+    cal_id: "FORD-PSCM-CD4"
+    ping_ms: 3.7
+    default_coding_hex: "7300010200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/ford/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x720"
+    response_address: "0x728"
+    short_code: "IPC"
+    module_number: "0x720"
+    name: "Instrument Panel Cluster (MS-CAN)"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "HS7T-10849-GA"
+    sw_version: "HS7T-14C026-AD"
+    cal_id: "FORD-IPC-CD4"
+    ping_ms: 6.1
+    default_coding_hex: "72001010010"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/ford/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22404C", name: "Cluster Odometer", value: 112400.0, unit: "km", formula: "uint24 / 10", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Ford-F-150/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x737"
+    response_address: "0x73F"
+    short_code: "RCM"
+    module_number: "0x737"
+    name: "Restraints Control Module (Airbag)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "HS7T-14B321-AE"
+    sw_version: "HS7T-14C028-AA"
+    cal_id: "FORD-RCM-CD4"
+    ping_ms: 3.9
+    default_coding_hex: "7370100200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/ford/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7D0"
+    response_address: "0x7D8"
+    short_code: "APIM"
+    module_number: "0x7D0"
+    name: "Accessory Protocol Interface Module (SYNC 3)"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "HJ5T-14G371-GCA"
+    sw_version: "SYNC3-3.4"
+    cal_id: "FORD-APIM-S3"
+    ping_ms: 6.4
+    default_coding_hex: "7D00101AA20"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/ford/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x733"
+    response_address: "0x73B"
+    short_code: "HVAC"
+    module_number: "0x733"
+    name: "Climate Control Module (MS-CAN)"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "HS7T-18C612-BA"
+    sw_version: "HS7T-14C184-AA"
+    cal_id: "FORD-HVAC-CD4"
+    ping_ms: 6.5
+    default_coding_hex: "7330010200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/ford/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x740"
+    response_address: "0x748"
+    short_code: "DDM"
+    module_number: "0x740"
+    name: "Driver Door Module (MS-CAN)"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "DG9T-14B531-AD"
+    sw_version: "DG9T-14C064-AB"
+    cal_id: "FORD-DDM-MS"
+    ping_ms: 6.4
+    default_coding_hex: "74001020045"
+    provenance: {source_url: "https://forscan.org/documentation.html", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x741"
+    response_address: "0x749"
+    short_code: "PDM"
+    module_number: "0x741"
+    name: "Passenger Door Module (MS-CAN)"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "DG9T-14B533-AD"
+    sw_version: "DG9T-14C108-AB"
+    cal_id: "FORD-PDM-MS"
+    ping_ms: 6.5
+    default_coding_hex: "74101020046"
+    provenance: {source_url: "https://forscan.org/documentation.html", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x736"
+    response_address: "0x73E"
+    short_code: "PAM"
+    module_number: "0x736"
+    name: "Parking Aid Module (MS-CAN)"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "HS7T-15K866-AA"
+    sw_version: "HS7T-14C090-AA"
+    cal_id: "FORD-PAM-MS"
+    ping_ms: 6.6
+    default_coding_hex: "7360010400"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/ford/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "ford_c1_bms_reset"
+    title: "BdyCM Battery Monitoring System (BMS) Age Reset"
+    category: "Battery & Electrical"
+    ecu_address: "0x726"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0726"
+    new_coding_hex: "726040100000034"
+    summary: "Archive BdyCM As-Built block to 32 MB Vault and reset BMS battery age counter to 0 days."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Backup BdyCM As-Built block to Vault.", "Execute UDS 0x31 BMS Reset and clear B10A2."]
+    provenance: {source_url: "https://forscan.org/documentation.html", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+  - id: "ford_c1_dps6_clutch_learn"
+    title: "TCM PowerShift DPS6 / 6F35 Adaptive Clutch & Shift Table Reset"
+    category: "Transmission & AWD"
+    ecu_address: "0x7E1"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E1"
+    new_coding_hex: "07E100104003"
+    summary: "Run TCM TR sensor, shift drum, and clutch touch-point adaptive learn after TCM or dual-clutch replacement."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Ensure PARK engaged and transmission temp in range.", "Snapshot TCM calibration to Vault and execute adaptive learn."]
+    provenance: {source_url: "https://forscan.org/documentation.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "ford_c1_ivd_abs_init"
+    title: "ABS Integrated Vehicle Dynamics (IVD) Sensor Calibration"
+    category: "Brakes & Steering"
+    ecu_address: "0x760"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0760"
+    new_coding_hex: "760010203001"
+    summary: "Zero yaw-rate, lateral acceleration, and brake pressure sensors after ABS module or alignment service."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Park on level ground with steering wheel centered.", "Snapshot ABS block to Vault and execute IVD initialization."]
+    provenance: {source_url: "https://forscan.org/documentation.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "ford_c1_pats_fdrs_passthrough"
+    title: "PATS Immobilizer Key Programming & Parameter Reset (FDRS / NASTF)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x737"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x0737"
+    new_coding_hex: "7370100201"
+    summary: "Ford PATS anti-theft key programming requires official Ford FDRS / NASTF VSP credential via J2534 pass-through."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Switch SafeBridge to USB-C J2534 Pass-Through and launch legal Ford FDRS."]
+    provenance: {source_url: "https://www.motorcraftservice.com/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

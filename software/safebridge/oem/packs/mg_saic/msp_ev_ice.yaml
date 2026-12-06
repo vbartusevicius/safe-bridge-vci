@@ -1,0 +1,174 @@
+id: "mg_saic_msp_ev"
+name: "MG / SAIC — MSP Electric & HS Hybrid Platform (MG4 / MG5 / ZS EV / HS)"
+platform_code: "SAIC_MSP"
+generation: "2020–2027 (MG4 EV, MG5 EV, ZS EV, MG HS PHEV/ICE, Cyberster)"
+model_years: [2020, 2027]
+is_brand_default: true
+powertrains: ["EV", "PHEV", "ICE"]
+platform_notes: "SAIC Modular Scalable Platform (MSP) over 11-bit HS-CAN (500 kbps). Covers GWM Gateway (0x710), VCU (0x7E3), BMS Mk2 (0x7E5), CCU/EVCC Charger (0x7E4), DC-DC (0x785), IPK Cluster (0x760), ATC Climate (0x750), TPMS (0x724), PEPS Keyless (0x745), and Gear Selector (0x771)."
+sample_vin: "LSJWH409XRN148210"
+sample_model: "2024 MG4 EV / ZS EV / MG HS (SAIC MSP)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "CarCoding MG ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/mg/", scope: "Verified MG 11-bit CAN request/response IDs (+0x08)", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x710"
+    response_address: "0x718"
+    short_code: "GWM"
+    module_number: "0x710"
+    name: "Gateway Module (SGW Central Router)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "SGW_SFD1"
+    hw_part: "SAIC-GWM-EH32"
+    sw_version: "GWM-MG4-24"
+    cal_id: "MG-GWM-MSP"
+    ping_ms: 2.8
+    default_coding_hex: "0710010002"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mg/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E3"
+    response_address: "0x7EB"
+    short_code: "VCU"
+    module_number: "0x7E3"
+    name: "Vehicle Control Unit (EV Propulsion & Torque Control)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "SAIC-VCU-EH32"
+    sw_version: "VCU-MG4-24"
+    cal_id: "MG-VCU-MSP"
+    ping_ms: 3.0
+    default_coding_hex: "07E3010400"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mg/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E5"
+    response_address: "0x7ED"
+    short_code: "BMS_MK2"
+    module_number: "0x7E5"
+    name: "HV Battery Management System Mk2 (MG4 / MG5 / HS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    safety_critical: true
+    hw_part: "SAIC-BMS-64KWH"
+    sw_version: "BMS-MK2-24"
+    cal_id: "MG-BMS-MSP"
+    ping_ms: 2.9
+    default_coding_hex: "07E5009800"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mg/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22F45B", name: "HV Battery Pack SOH (J1979-3)", value: 98.2, unit: "%", formula: "SAE J1979-3 ZEVonUDS", provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E4"
+    response_address: "0x7EC"
+    short_code: "CCU_OBC"
+    module_number: "0x7E4"
+    name: "Combined Charging Unit (11 kW OBC + CCS EVCC)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "SAIC-CCU-EH32"
+    sw_version: "CCU-MG4-24"
+    cal_id: "MG-CCU-MSP"
+    ping_ms: 3.1
+    default_coding_hex: "07E4001100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mg/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x785"
+    response_address: "0x78D"
+    short_code: "DCDC"
+    module_number: "0x785"
+    name: "HV-to-12V DC-DC Converter"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "SAIC-DCDC-EH32"
+    sw_version: "DCDC-MG4-24"
+    cal_id: "MG-DCDC-MSP"
+    ping_ms: 3.2
+    default_coding_hex: "0785001400"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mg/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x760"
+    response_address: "0x768"
+    short_code: "IPK"
+    module_number: "0x760"
+    name: "Instrument Pack Cluster (IPK)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "SAIC-IPK-EH32"
+    sw_version: "IPK-MG4-24"
+    cal_id: "MG-IPK-MSP"
+    ping_ms: 3.3
+    default_coding_hex: "0760004000"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mg/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x750"
+    response_address: "0x758"
+    short_code: "ATC_HVAC"
+    module_number: "0x750"
+    name: "Automatic Temperature Control / Heat Pump HVAC"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "SAIC-ATC-EH32"
+    sw_version: "ATC-MG4-24"
+    cal_id: "MG-HVAC-MSP"
+    ping_ms: 3.4
+    default_coding_hex: "0750000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mg/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x724"
+    response_address: "0x72C"
+    short_code: "TPMS"
+    module_number: "0x724"
+    name: "Direct Tire Pressure Monitoring System"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "SAIC-TPMS-433"
+    sw_version: "TPMS-MG4-24"
+    cal_id: "MG-TPMS-MSP"
+    ping_ms: 3.5
+    default_coding_hex: "0724043301"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mg/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x745"
+    response_address: "0x74D"
+    short_code: "PEPS_BCM"
+    module_number: "0x745"
+    name: "Body & Keyless Entry Control Module (PEPS / SERMI Gated)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    roles: ["BCM", "SRS"]
+    hw_part: "SAIC-PEPS-EH32"
+    sw_version: "PEPS-MG4-24"
+    cal_id: "MG-PEPS-MSP"
+    ping_ms: 3.4
+    default_coding_hex: "074500AA01"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mg/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows: []

@@ -1,0 +1,199 @@
+id: "mercedes_w204_w212"
+name: "Mercedes-Benz — W204 / W212 Platform (HS-CAN)"
+platform_code: "W204_W212"
+generation: "2007–2016 (C-Class W204, E-Class W212/S212, GLK X204, CLS C218)"
+model_years: [2007, 2015]
+platform_notes: "Mercedes-Benz W204/W212 HS-CAN 500 kbps (Pins 6/14) bridged through CGW/EZS Central Gateway (no DoIP Ethernet). Covers ME9.7/MED17.7/CRD3 Engine, VGS3/4 7G-Tronic, ESP/ABS, SRS, EPS, HVAC, IC, EZS/CGW, SAM-F, SCRM AdBlue, and PTS."
+sample_vin: "WDDHF5KB4CA612480"
+sample_model: "2012 Mercedes-Benz E350 / C220 CDI (W212 / W204)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "StarCOM W212 ECU Coverage List", url: "http://www.obdtester.com/starcom-diagnostic-coverage/mercedes_benz/e/2013_s212_v212_w212", scope: "W212 modules: MED17.7, CRD3, VGS4-NAG2, IGW212, SCRM, FSCM, DSM", license: "CLEAN_ROOM"}
+  - {name: "CarCoding Mercedes-Benz ECU Map", url: "https://carcoding.app/en/ecu/brand/mercedes/", scope: "Verified 11-bit CAN request/response IDs", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "MED17"
+    module_number: "ME/CRD3"
+    name: "Engine Control Unit (Bosch MED17.7 / Delphi CRD3)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "A276 900 18 00"
+    sw_version: "MED177-W212-12"
+    cal_id: "MB-M276-MED177"
+    ping_ms: 3.4
+    default_coding_hex: "07E017700104"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mercedes/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 680.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+      - {pid: "0x015C", name: "Engine Oil Temp", value: 93.0, unit: "°C", formula: "A - 40", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "VGS_NAG2"
+    module_number: "ETC"
+    name: "7G-Tronic Plus Transmission Control (VGS4-NAG2)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "A003 446 03 10"
+    sw_version: "VGS4NAG2-011"
+    cal_id: "MB-7229-VGS4"
+    ping_ms: 3.6
+    default_coding_hex: "07E172290004"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mercedes/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E3"
+    response_address: "0x7EB"
+    short_code: "ESP"
+    module_number: "ESP"
+    name: "Electronic Stability Program (ABS / BAS / ESP)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "A212 901 24 01"
+    sw_version: "ESP212-08"
+    cal_id: "MB-ESP-W212"
+    ping_ms: 3.5
+    default_coding_hex: "07E321200010"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mercedes/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E2"
+    response_address: "0x7EA"
+    short_code: "SRS"
+    module_number: "SRS"
+    name: "Supplemental Restraint System (Airbag)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "A212 901 42 02"
+    sw_version: "ORC212-04"
+    cal_id: "MB-SRS-W212"
+    ping_ms: 3.7
+    default_coding_hex: "07E2009911"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mercedes/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E4"
+    response_address: "0x7EC"
+    short_code: "EPS"
+    module_number: "EPS"
+    name: "Electromechanical Power Steering"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "A212 901 08 04"
+    sw_version: "EPS212-02"
+    cal_id: "MB-EPS-W212"
+    ping_ms: 3.8
+    default_coding_hex: "07E4000102"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mercedes/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E5"
+    response_address: "0x7ED"
+    short_code: "HVAC"
+    module_number: "KLA"
+    name: "THERMATIC / THERMOTRONIC Climate Control"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "A212 900 55 09"
+    sw_version: "KLA212-05"
+    cal_id: "MB-KLA-W212"
+    ping_ms: 4.0
+    default_coding_hex: "07E5010204"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mercedes/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7E6"
+    response_address: "0x7EE"
+    short_code: "IC"
+    module_number: "KI"
+    name: "Instrument Cluster (IC204 / IC212)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "A212 900 84 12"
+    sw_version: "IC212-12"
+    cal_id: "MB-IC-W212"
+    ping_ms: 3.6
+    default_coding_hex: "07E600028400"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mercedes/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DA33F1"
+    response_address: "0x18DAF133"
+    short_code: "EZS_CGW"
+    module_number: "EZS"
+    name: "Electronic Ignition Switch & Central Gateway (SCN / FBS4)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "UDS_29BIT"
+    hw_part: "A212 905 56 00"
+    sw_version: "EZS212-FBS3"
+    cal_id: "MB-CGW-W212"
+    ping_ms: 3.2
+    default_coding_hex: "330100AA4000"
+    provenance: {source_url: "https://mbtools.com/guide/bench", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM", notes: "EZS/CGW gateway addressing varies by W204/W212 CGW revision; SCN/FBS operations strictly OEM pass-through."}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "mb_w212_7gtronic_adapt"
+    title: "VGS-NAG2 7G-Tronic Shift Adaptation Reset"
+    category: "Transmission & AWD"
+    ecu_address: "0x7E1"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E1"
+    new_coding_hex: "07E172290005"
+    summary: "Reset learned clutch fill pressures and engage-time adaptations after valve-body conductor plate or ATF overhaul."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify ATF level at 45 °C in PARK.", "Snapshot VGS4-NAG2 adaptation block to Vault and execute UDS 0x31 Reset."]
+    provenance: {source_url: "http://www.obdtester.com/starcom-diagnostic-coverage/mercedes_benz/e/2013_s212_v212_w212", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "mb_w212_dpf_ash_reset"
+    title: "CRD3 / EDC17 DPF Replacement Ash Reset & Pressure Sensor Learn"
+    category: "Emissions Service"
+    ecu_address: "0x7E0"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E0"
+    new_coding_hex: "07E017700105"
+    summary: "Reset learned ash content and B28/8 differential pressure sensor zero-point after installing a new DPF."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Confirm replacement DPF installed.", "Archive ECM adaptation block to Vault and execute ash counter reset."]
+    provenance: {source_url: "http://www.obdtester.com/starcom-diagnostic-coverage/mercedes_benz/e/2013_s212_v212_w212", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "mb_w212_scn_xentry"
+    title: "EZS / FBS4 Theft-Relevant Coding (XENTRY / SERMI Pass-Through)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x18DA33F1"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x3301"
+    new_coding_hex: "330100AA4001"
+    summary: "SCN online coding and FBS3/FBS4 immobilizer pairing require official Mercedes-Benz XENTRY PassThru / SERMI session."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Enable SafeBridge J2534 Pass-Through mode and authenticate via Mercedes-Benz XENTRY PassThru."]
+    provenance: {source_url: "https://b2bconnect.mercedes-benz.com/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

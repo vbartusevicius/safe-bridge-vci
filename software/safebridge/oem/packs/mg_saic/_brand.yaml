@@ -1,0 +1,13 @@
+brand_id: "mg_saic"
+brand_name: "MG Motor / SAIC Motor"
+region: "EU / UK / Asia"
+default_platform_id: "mg_saic_msp_ev"
+wmi_prefixes: ["LSJ", "LSG"]
+supported_makes: ["MG", "SAIC"]
+oem_portal_name: "SAIC / MG VDS Portal (EU SERMI)"
+oem_portal_url: "https://rmi.mgmotor.eu/"
+default_powertrains: ["EV", "PHEV", "ICE"]
+workflow_templates: ["ALL"]
+sources:
+  - {name: "CarCoding MG ECU Scan Map (27 modules)", url: "https://carcoding.app/en/ecu/brand/mg/", scope: "Verified MG 11-bit CAN IDs (710 GWM, 760 IPK, 750 ATC, 7E3 VCU, 7E5 BMS Mk2, 7E4 CCU/EVCC, 785 DCDC, 724 TPMS, 771 Shift)", license: "CLEAN_ROOM"}
+  - {name: "SAE J1979-3 ZEVonUDS Standard", url: "https://www.sae.org/standards/content/j1979-3_202205/", scope: "Statutory EV HV-BMS SOH & propulsion read", license: "PUBLIC_STANDARD"}

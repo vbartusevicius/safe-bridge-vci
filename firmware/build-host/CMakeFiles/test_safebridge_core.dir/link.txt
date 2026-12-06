@@ -1,0 +1,1 @@
+/usr/bin/c++ -fsanitize=address,undefined CMakeFiles/test_safebridge_core.dir/tests/test_safebridge_core.cpp.o -o test_safebridge_core  libsafebridge_core.a 

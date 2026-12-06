@@ -1,0 +1,12 @@
+brand_id: "volvo"
+brand_name: "Volvo Cars"
+region: "EU / Global"
+default_platform_id: "volvo_p3"
+wmi_prefixes: ["YV1", "YV4", "LVY", "7JR", "YSM", "LPS"]
+supported_makes: ["Volvo", "Polestar"]
+oem_portal_name: "Volvo VIDA / SERMI"
+oem_portal_url: "https://www.volvotechinfo.com/"
+sources:
+  - {name: "CarCoding Volvo ECU Scan Map (101 modules)", url: "https://carcoding.app/en/ecu/brand/volvo/", scope: "11-bit P3 & 29-bit SPA/CMA ECU request/response CAN IDs", license: "CLEAN_ROOM"}
+  - {name: "VolScan P1/P2/P3 & D2 Protocol Guides", url: "https://volscan.tech/blog/volvo-p1-p2-p3-platforms/", scope: "Volvo D2 shared 0x000FFFFE framing & P3 11-bit UDS addressing", license: "CLEAN_ROOM"}
+  - {name: "ISO 14229-1 (UDS) & SAE J1979", url: "https://www.iso.org/standard/72439.html", scope: "Standard diagnostic services and OBD-II powertrain telemetry", license: "PUBLIC_STANDARD"}

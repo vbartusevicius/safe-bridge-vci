@@ -1,0 +1,12 @@
+brand_id: "mercedes"
+brand_name: "Mercedes-Benz"
+region: "EU / Global"
+default_platform_id: "mercedes_w205_w213_doip"
+wmi_prefixes: ["WDD", "WDB", "WDC", "W1K", "W1N", "W1V", "4JG", "55S"]
+supported_makes: ["Mercedes-Benz", "Mercedes-AMG", "Smart"]
+oem_portal_name: "Mercedes-Benz XENTRY / ZenZefi / SERMI"
+oem_portal_url: "https://b2bconnect.mercedes-benz.com/"
+sources:
+  - {name: "CarCoding Mercedes-Benz ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/mercedes/", scope: "Verified 11-bit CAN IDs (0x7E0 ECM, 0x7E1 ETC, 0x7E2 SRS, 0x7E3 ESP, 0x7E4 EPS, 0x7E5 HVAC, 0x7E6 IC)", license: "CLEAN_ROOM"}
+  - {name: "MBTools OBD-II Pinout & DoIP Reference", url: "https://mbtools.com/guide/bench", scope: "W204/W212 HS-CAN vs W205/W213/W222/EQ DoIP Option 1 (Pins 3/11, 12/13, Pin 8 wake)", license: "CLEAN_ROOM"}
+  - {name: "StarCOM W212 / W205 / W213 ECU Coverage", url: "http://www.obdtester.com/starcom-diagnostic-coverage/mercedes_benz/c/2023_s205_w205", scope: "Mercedes ECU families: MED41, CRD3, VGSNAG3, ESP205/213, EPS205, PARK213, SCRM", license: "CLEAN_ROOM"}

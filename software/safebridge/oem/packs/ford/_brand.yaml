@@ -1,0 +1,12 @@
+brand_id: "ford"
+brand_name: "Ford Motor Company (Ford / Lincoln)"
+region: "US / EU"
+default_platform_id: "ford_fnv2_canfd"
+wmi_prefixes: ["1FA", "1FT", "1FM", "WF0", "3FA", "2FM", "5LM", "1LN"]
+supported_makes: ["Ford", "Lincoln"]
+oem_portal_name: "Ford FDRS / Motorcraft"
+oem_portal_url: "https://www.motorcraftservice.com/"
+sources:
+  - {name: "CarCoding Ford ECU Scan Map (58 modules)", url: "https://carcoding.app/en/ecu/brand/ford/", scope: "Verified Ford 11-bit HS-CAN & MS-CAN ECU request/response IDs", license: "CLEAN_ROOM"}
+  - {name: "FORScan Technical Documentation", url: "https://forscan.org/documentation.html", scope: "Ford HS-CAN (6/14), MS-CAN (3/11), BdyCM 0x726 As-Built & service routines", license: "CLEAN_ROOM"}
+  - {name: "OBDb Ford-F-150 Signalset (CC-BY-SA-4.0)", url: "https://github.com/OBDb/Ford-F-150", scope: "Driver-verified Ford UDS 0x22 DIDs & scaling formulas (0x720, 0x726, 0x760, 0x7E0)", license: "CC_BY_SA_4_0"}

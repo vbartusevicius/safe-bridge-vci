@@ -1,0 +1,262 @@
+id: "honda_can_uds"
+name: "Honda / Acura — 29-bit UDS & e:HEV Platform"
+platform_code: "HONDA_29BIT"
+generation: "2016–2027 (Civic 10th/11th, CR-V, Accord, HR-V, e:HEV Hybrid, Acura RDX/MDX)"
+model_years: [2016, 2027]
+is_brand_default: true
+powertrains: ["ICE", "HEV", "PHEV"]
+platform_notes: "Honda/Acura dual 11-bit OBD-II (0x7E0/0x7E1) + 29-bit ISO 15765 normal-fixed UDS (0x18DAxxF1 -> 0x18DAF1xx) over HS-CAN / CAN-FD. Full ECU tree covering PGM-FI ECM, CVT/DCT TCM, VSA/ABS, ESB Electric Servo Brake, EPS, SRS, Combination Meter, CAN Gateway, Forward Radar, Forward Camera, and HV Battery IPU."
+sample_vin: "2HGFE2F54RH512840"
+sample_model: "2024 Honda Civic / CR-V e:HEV / Accord (29-bit UDS)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "CarCoding Honda ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/honda/", scope: "Verified 29-bit IDs: 18DA28F1 VSA, 18DA53F1 SRS, 18DA60F1 Meter, 18DAEFF1 GW, 18DA30F1 EPS, 18DA2AF1 ESB, 18DAB0F1 ACC Radar, 18DAB5F1 Camera, 18DA01F1 HV IPU", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM"
+    module_number: "0x10"
+    name: "PGM-FI Engine Control Module (1.5T / 2.0 e:HEV)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "37820-64A-A52"
+    sw_version: "PGMFI-24"
+    cal_id: "HON-L15C-24"
+    ping_ms: 3.1
+    default_coding_hex: "07E0150001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/honda/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 720.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "TCM"
+    module_number: "0x1E"
+    name: "CVT / e-CVT Transmission Control Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "28100-64A-A12"
+    sw_version: "CVT-HON-24"
+    cal_id: "HON-CVT-FE"
+    ping_ms: 3.3
+    default_coding_hex: "07E1001E01"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/honda/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DA28F1"
+    response_address: "0x18DAF128"
+    short_code: "VSA_ABS"
+    module_number: "0x28"
+    name: "VSA / ABS / Agile Handling Assist Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "UDS_29BIT"
+    safety_critical: true
+    hw_part: "57110-T20-A22"
+    sw_version: "VSA-29B-24"
+    cal_id: "HON-VSA-FE"
+    ping_ms: 3.4
+    default_coding_hex: "2801000400"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/honda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DA2AF1"
+    response_address: "0x18DAF12A"
+    short_code: "ESB_EPB"
+    module_number: "0x2A"
+    name: "Electric Servo Brake & Electronic Parking Brake"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "UDS_29BIT"
+    safety_critical: true
+    hw_part: "46010-T20-A01"
+    sw_version: "ESB-HON-24"
+    cal_id: "HON-ESB-FE"
+    ping_ms: 3.5
+    default_coding_hex: "2A00010001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/honda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DA30F1"
+    response_address: "0x18DAF130"
+    short_code: "EPS"
+    module_number: "0x30"
+    name: "Electric Power Steering Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "UDS_29BIT"
+    hw_part: "39980-T20-A12"
+    sw_version: "EPS-HON-24"
+    cal_id: "HON-EPS-FE"
+    ping_ms: 3.4
+    default_coding_hex: "30000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/honda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DA60F1"
+    response_address: "0x18DAF160"
+    short_code: "METER"
+    module_number: "0x60"
+    name: "Combination Meter (Digital Gauge Cluster)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "UDS_29BIT"
+    hw_part: "78100-T20-A41"
+    sw_version: "METER-HON-24"
+    cal_id: "HON-METER-FE"
+    ping_ms: 3.6
+    default_coding_hex: "6000009000"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/honda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DAEFF1"
+    response_address: "0x18DAF1EF"
+    short_code: "CAN_GW"
+    module_number: "0xEF"
+    name: "Central CAN Gateway"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "SGW_SFD1"
+    protocol: "UDS_29BIT"
+    hw_part: "38890-T20-A11"
+    sw_version: "GW-HON-24"
+    cal_id: "HON-GW-FE"
+    ping_ms: 2.8
+    default_coding_hex: "EF010002"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/honda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DAB0F1"
+    response_address: "0x18DAF1B0"
+    short_code: "ACC_RADAR"
+    module_number: "0xB0"
+    name: "Honda Sensing Millimeter-Wave Forward Radar (CMBS/ACC)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "UDS_29BIT"
+    hw_part: "36801-T20-A14"
+    sw_version: "RADAR-HS3"
+    cal_id: "HON-ACC-FE"
+    ping_ms: 3.5
+    default_coding_hex: "B0000104"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/honda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DAB5F1"
+    response_address: "0x18DAF1B5"
+    short_code: "ADAS_CAM"
+    module_number: "0xB5"
+    name: "Honda Sensing Multipurpose Forward Camera"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "UDS_29BIT"
+    hw_part: "36160-T20-A24"
+    sw_version: "CAM-HS3"
+    cal_id: "HON-CAM-FE"
+    ping_ms: 3.6
+    default_coding_hex: "B5000201"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/honda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x18DA01F1"
+    response_address: "0x18DAF101"
+    short_code: "HV_IPU"
+    module_number: "0x01"
+    name: "Intelligent Power Unit (e:HEV High-Voltage Battery BMS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "UDS_29BIT"
+    safety_critical: true
+    hw_part: "1D070-66V-A01"
+    sw_version: "IPU-EHEV-24"
+    cal_id: "HON-IPU-EHEV"
+    ping_ms: 3.3
+    default_coding_hex: "01009700"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/honda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22F45B", name: "HV Battery SOH (J1979-3)", value: 97.4, unit: "%", formula: "SAE J1979-3 ZEVonUDS", provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x18DA53F1"
+    response_address: "0x18DAF153"
+    short_code: "SRS"
+    module_number: "0x53"
+    name: "SRS Airbag Control Unit"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "UDS_29BIT"
+    safety_critical: true
+    hw_part: "77960-T20-A24"
+    sw_version: "SRS-HON-24"
+    cal_id: "HON-SRS-FE"
+    ping_ms: 3.5
+    default_coding_hex: "53009901"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/honda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "honda_esb_epb_maintenance"
+    title: "ESB / EPB Rear Brake Pad Maintenance Mode"
+    category: "Brakes & Steering"
+    ecu_address: "0x18DA2AF1"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x002A"
+    new_coding_hex: "2A00010002"
+    summary: "Retract rear EPB actuators for pad replacement and re-clamp without damaging screw-drive caliper motors."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Chock wheels and archive ESB state to 32 MB Vault.", "Command UDS 0x31 Pad Maintenance Mode."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/honda/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "honda_vsa_sensor_neutral"
+    title: "VSA / ABS All-Sensor Neutral Position Memorization"
+    category: "Brakes & Steering"
+    ecu_address: "0x18DA28F1"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0028"
+    new_coding_hex: "2801000401"
+    summary: "Zero VSA pressure, yaw, lateral G, and steering angle sensors after alignment or VSA modulator swap."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Park on level surface with steering wheel centered.", "Snapshot VSA calibration to Vault and execute Neutral Learn."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/honda/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "honda_sensing_camera_aim"
+    title: "Honda Sensing Forward Camera Aiming Calibration"
+    category: "Lighting & ADAS"
+    ecu_address: "0x18DAB5F1"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x00B5"
+    new_coding_hex: "B5000202"
+    summary: "Run static target or dynamic road camera aiming after windshield or multipurpose camera replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify clean windshield and target alignment.", "Snapshot camera calibration to Vault and start aiming routine."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/honda/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}

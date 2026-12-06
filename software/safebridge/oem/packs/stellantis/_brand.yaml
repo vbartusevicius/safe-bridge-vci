@@ -1,0 +1,10 @@
+brand_id: "stellantis"
+brand_name: "Stellantis (Jeep / Fiat / Alfa Romeo / RAM / Peugeot / Citroën / DS / Opel)"
+region: "EU / US / Global"
+default_platform_id: "stellantis_fca_sgw"
+wmi_prefixes: ["1C4", "1C6", "2C3", "ZFA", "ZAR", "ZAC", "VF3", "VF7", "VR3", "VR7", "VXK", "W0V"]
+oem_portal_name: "Stellantis AutoAuth / Service Box / SERMI"
+oem_portal_url: "https://webapp.autoauth.com/"
+sources:
+  - {name: "CarCoding FCA / Fiat ECU Scan Maps (136+85 modules)", url: "https://carcoding.app/en/ecu/brand/fca/", scope: "Verified FCA 11-bit & 29-bit CAN IDs including 0x47E Security Gateway", license: "CLEAN_ROOM"}
+  - {name: "CarCoding PSA ECU Scan Map (129 modules)", url: "https://carcoding.app/en/ecu/brand/psa/", scope: "Verified PSA EMP2/CMP 11-bit CAN IDs (7E0 ECM, 6AD ABS, 6A1 SCR, 620 BSI, 6A0 Cluster, 720 Gateway)", license: "CLEAN_ROOM"}

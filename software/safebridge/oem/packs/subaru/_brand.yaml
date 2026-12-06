@@ -1,0 +1,11 @@
+brand_id: "subaru"
+brand_name: "Subaru Corporation"
+region: "Global"
+default_platform_id: "subaru_global_can"
+wmi_prefixes: ["JF1", "JF2", "4S3", "4S4"]
+supported_makes: ["Subaru"]
+oem_portal_name: "Subaru SSM4 / STIS"
+oem_portal_url: "https://techinfo.subaru.com/"
+sources:
+  - {name: "CarCoding Subaru ECU Scan Map (29 modules)", url: "https://carcoding.app/en/ecu/brand/subaru/", scope: "Verified Subaru 11-bit CAN IDs (7E0 ECM, 7E1 TCM, 7A2 EyeSight, 7B0 ABS, 780 SRS, 752 BCM, 783 Cluster, 7C4 HVAC, 746 EPS)", license: "CLEAN_ROOM"}
+  - {name: "SAE J1979 / ISO 14229-1 Standards", url: "https://obd2pid.com/pids", scope: "Standard Mode 01 powertrain PIDs and UDS diagnostic services", license: "PUBLIC_STANDARD"}

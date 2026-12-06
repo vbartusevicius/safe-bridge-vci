@@ -1,0 +1,332 @@
+id: "bmw_f_series_enet"
+name: "BMW Group — F-Series (ENET DoIP Option 1)"
+platform_code: "F_SERIES"
+generation: "2011–2019 (F30/F31 3-Series, F10/F11 5-Series, F15 X5, F20 1-Series, MINI F56)"
+model_years: [2012, 2019]
+platform_notes: "BMW F-series utilizing ENET DoIP Option 1 (100BASE-TX Pins 3/11 & 12/13 + Pin 8 activation) via FEM_GW/ZGW (0x10). Pre-Secure-Coding-2.0 architecture with full offline UDS access for DME/DDE, EGS ZF 8HP, FEM/BDC, DSC, EMF, VTG, EPS, KOMBI, IHKA3, KAFAS2, ACSM, FLM, and HU_NBT2."
+sample_vin: "WBA8E9G51GNT42819"
+sample_model: "2016 BMW F30 340i / F15 X5 (ENET DoIP)"
+default_mux_mode: "DOIP_OPTION_1"
+
+sources:
+  - {name: "packetpilot BMW F-Chassis ECU Map", url: "https://github.com/packetpilot/bmw-f", scope: "Verified F-series hex addresses (0x10 FEM_GW, 0x40 FEM_BODY, 0x12 DME, 0x29 DSC, 0x30 EPS, 0x5D KAFAS2, 0x60 KOMBI, 0x63 HU_NBT2, 0x78 IHKA3, 0x43/44 LHM)", license: "CLEAN_ROOM"}
+  - {name: "BimmerGuide Fxx Hardware Hex Addresses", url: "https://www.bimmerguide.de/hardware-hex-adressen-fxx-modelle/", scope: "Verified F-series hex addresses including 0x18 EGS, 0x01 ACSM", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x10"
+    response_address: "0xF1"
+    short_code: "FEM_GW"
+    module_number: "0x10"
+    name: "FEM Gateway / ZGW Central Ethernet Router"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OPEN"
+    protocol: "DOIP_ISO13400"
+    hw_part: "6135 9362 394"
+    sw_version: "F020-19-07-530"
+    cal_id: "FEM_GW_010"
+    ping_ms: 1.1
+    default_coding_hex: "100144002201"
+    provenance: {source_url: "https://github.com/packetpilot/bmw-f", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x40"
+    response_address: "0xF1"
+    short_code: "FEM_BODY"
+    module_number: "0x40"
+    name: "Front Electronics Module / Body Domain Controller"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "6135 9362 395"
+    sw_version: "FEM_01-24-03"
+    cal_id: "FEM_BODY_040"
+    ping_ms: 1.3
+    default_coding_hex: "400144229901"
+    provenance: {source_url: "https://github.com/packetpilot/bmw-f", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x12"
+    response_address: "0xF1"
+    short_code: "DME"
+    module_number: "0x12"
+    name: "Digital Motor Electronics (N20 / N55 / B58 / N47-B47 DDE)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "1214 8652 910"
+    sw_version: "MG1CS003-F30"
+    cal_id: "DME_B58B30M0"
+    ping_ms: 1.4
+    default_coding_hex: "D00811442001"
+    provenance: {source_url: "https://github.com/packetpilot/bmw-f", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x015C", name: "Engine Oil Temp", value: 98.0, unit: "°C", formula: "A - 40", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+      - {pid: "0x0123", name: "High-Pressure Fuel Rail", value: 18500.0, unit: "kPa", formula: "10*(256*A + B)", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x18"
+    response_address: "0xF1"
+    short_code: "EGS"
+    module_number: "0x18"
+    name: "Electronic Transmission Control (ZF 8HP45 / 8HP50)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "2410 8642 918"
+    sw_version: "EGS-8HP50-F30"
+    cal_id: "ZF_8HP50_F30"
+    ping_ms: 1.5
+    default_coding_hex: "180008500001"
+    provenance: {source_url: "https://www.bimmerguide.de/hardware-hex-adressen-fxx-modelle/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x29"
+    response_address: "0xF1"
+    short_code: "DSC"
+    module_number: "0x29"
+    name: "Dynamic Stability Control (ABS / DSC)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    safety_critical: true
+    hw_part: "3451 6872 110"
+    sw_version: "DSC_F30_MK100"
+    cal_id: "BMW_DSC_F30"
+    ping_ms: 1.6
+    default_coding_hex: "290100FF2002"
+    provenance: {source_url: "https://github.com/packetpilot/bmw-f", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x2A"
+    response_address: "0xF1"
+    short_code: "EMF"
+    module_number: "0x2A"
+    name: "Electromechanical Parking Brake (F10 / F15)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    safety_critical: true
+    hw_part: "3443 6874 220"
+    sw_version: "EMF-F15-01"
+    cal_id: "BMW_EMF_F15"
+    ping_ms: 1.7
+    default_coding_hex: "2A00010001"
+    provenance: {source_url: "https://cartechnology.co.uk/showthread.php?tid=102978", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x19"
+    response_address: "0xF1"
+    short_code: "VTG"
+    module_number: "0x19"
+    name: "Transfer Case Control Unit (xDrive ATC35L / ATC45L)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "2760 8643 153"
+    sw_version: "LMV-F30-02"
+    cal_id: "BMW_VTG_ATC35L"
+    ping_ms: 1.6
+    default_coding_hex: "190002010010"
+    provenance: {source_url: "https://fcaraustralia.com.au/wp-content/uploads/2021/04/BMW-V9.88.pdf", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x30"
+    response_address: "0xF1"
+    short_code: "EPS"
+    module_number: "0x30"
+    name: "Electronic Power Steering (ZF / ThyssenKrupp)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "3210 6883 264"
+    sw_version: "EPS_F30_04"
+    cal_id: "BMW_EPS_F30"
+    ping_ms: 1.5
+    default_coding_hex: "3000010400"
+    provenance: {source_url: "https://github.com/packetpilot/bmw-f", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x60"
+    response_address: "0xF1"
+    short_code: "KOMBI"
+    module_number: "0x60"
+    name: "Instrument Cluster (6WA / 6WB Digital)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "6210 9382 110"
+    sw_version: "KOMBI_6WB_F30"
+    cal_id: "BMW_KOMBI_F30"
+    ping_ms: 1.5
+    default_coding_hex: "600001920001"
+    provenance: {source_url: "https://github.com/packetpilot/bmw-f", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x78"
+    response_address: "0xF1"
+    short_code: "IHKA"
+    module_number: "0x78"
+    name: "Integrated Automatic Heating / A/C (IHKA3)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OPEN"
+    protocol: "DOIP_ISO13400"
+    hw_part: "6411 9363 544"
+    sw_version: "IHKA3_F30"
+    cal_id: "BMW_IHKA3"
+    ping_ms: 1.6
+    default_coding_hex: "7801020010"
+    provenance: {source_url: "https://github.com/packetpilot/bmw-f", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x5D"
+    response_address: "0xF1"
+    short_code: "KAFAS"
+    module_number: "0x5D"
+    name: "Camera-Based Driver Assist System (KAFAS2)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "6651 9363 114"
+    sw_version: "KAFAS2_F30"
+    cal_id: "BMW_KAFAS2"
+    ping_ms: 1.7
+    default_coding_hex: "5D00010200"
+    provenance: {source_url: "https://github.com/packetpilot/bmw-f", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x01"
+    response_address: "0xF1"
+    short_code: "ACSM"
+    module_number: "0x01"
+    name: "Advanced Crash & Safety Management (ACSM4)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    safety_critical: true
+    hw_part: "6577 9348 726"
+    sw_version: "ACSM4_F30"
+    cal_id: "BMW_ACSM4"
+    ping_ms: 1.5
+    default_coding_hex: "0100881200"
+    provenance: {source_url: "https://github.com/packetpilot/bmw-f", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x43"
+    response_address: "0xF1"
+    short_code: "LHM_L"
+    module_number: "0x43"
+    name: "Adaptive LED Headlight Driver Module (Left)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OPEN"
+    protocol: "DOIP_ISO13400"
+    hw_part: "6311 7440 877"
+    sw_version: "FLE_L_F30"
+    cal_id: "BMW_LHM_L"
+    ping_ms: 1.8
+    default_coding_hex: "43000101"
+    provenance: {source_url: "https://github.com/packetpilot/bmw-f", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x63"
+    response_address: "0xF1"
+    short_code: "HU_NBT2"
+    module_number: "0x63"
+    name: "Headunit NBT Evo (iDrive 5/6)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "DOIP_ISO13400"
+    hw_part: "6512 8794 210"
+    sw_version: "NBTevo_Y"
+    cal_id: "HU_NBT2_HIGH"
+    ping_ms: 1.8
+    default_coding_hex: "CAFD00001EF6"
+    provenance: {source_url: "https://github.com/packetpilot/bmw-f", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "bmw_f_battery_register"
+    title: "DME / FEM 12 V AGM Battery Registration (ENET DoIP)"
+    category: "Battery & Electrical"
+    ecu_address: "0x12"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0612"
+    new_coding_hex: "009041474D01"
+    summary: "Register new AGM battery in DME power-management counters over ENET DoIP."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "battery_ah", label: "Battery Capacity (Ah)", default_value: "90", input_type: "number"}
+    steps: ["Engage DoIP Option 1 mux and snapshot DME battery history to Vault.", "Execute UDS 0x31 Battery Registration."]
+    provenance: {source_url: "https://www.bimmergeeks.net/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+  - id: "bmw_f_zf8hp_adapt"
+    title: "EGS ZF 8HP Transmission Adaptation Reset (Post-Rebuild/Mechatronic)"
+    category: "Transmission & AWD"
+    ecu_address: "0x18"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0618"
+    new_coding_hex: "180008500002"
+    summary: "Reset ZF 8HP clutch fill-time and quick-charge pressure adaptations after mechatronic or transmission replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Only reset adaptations after mechanical/mechatronic repair (not routine ATF top-off).", "Snapshot EGS adaptation values to Vault and run UDS 0x31 Reset."]
+    provenance: {source_url: "https://www.bimmergeeks.net/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "bmw_f_emf_pad_service"
+    title: "EMF Rear Parking Brake Workshop Service Mode"
+    category: "Brakes & Steering"
+    ecu_address: "0x2A"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x062A"
+    new_coding_hex: "2A00010002"
+    summary: "Retract rear EMF brake actuators for pad replacement and re-initialize clamping stops."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Chock front wheels and release parking brake.", "Snapshot EMF state to Vault and command retract/re-clamp."]
+    provenance: {source_url: "https://fcaraustralia.com.au/wp-content/uploads/2021/04/BMW-V9.88.pdf", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "bmw_f_lhm_headlight_init"
+    title: "LHM / FLE Adaptive LED Headlight Teach-In & Leveling"
+    category: "Lighting & ADAS"
+    ecu_address: "0x43"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0643"
+    new_coding_hex: "43000102"
+    summary: "Initialize LED matrix driver stepper motors and level-sensor zero-point after headlamp replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Park on level floor.", "Snapshot LHM/FLE coding to Vault and run stepper initialization."]
+    provenance: {source_url: "https://github.com/packetpilot/bmw-f", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}

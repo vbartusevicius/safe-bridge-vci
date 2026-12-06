@@ -1,0 +1,251 @@
+id: "renault_nissan_cmf"
+name: "Renault / Dacia / Nissan / Infiniti — CMF & FM Platform (ICE / HEV / EV)"
+platform_code: "ALLIANCE_CMF"
+generation: "2015–2027 (Clio V, Megane E-Tech, Qashqai J12, X-Trail, Leaf, Infiniti Q50/Q60/QX50/QX60, Dacia Duster)"
+model_years: [2015, 2027]
+is_brand_default: true
+powertrains: ["ICE", "DIESEL", "HEV", "EV"]
+platform_notes: "Renault–Nissan–Infiniti Common Module Family (CMF / FM) using shared Alliance 11-bit CAN addressing (response = request + 0x20 for body/chassis: 0x740->0x760 ABS, 0x743->0x763 Cluster, 0x745->0x765 BCM/UCH, 0x752->0x772 SRS, 0x79B->0x7BB EV BMS). Covers Infiniti Q50/Q60/QX50/QX60/QX80, Nissan, Renault & Dacia; post-2020 SGW writes route via legal CLIP/CONSULT/SERMI."
+sample_vin: "VF1RJA008R1482910"
+sample_model: "2024 Renault Megane / Nissan Qashqai / Infiniti Q50-QX60 (CMF)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "CarCoding Renault & Nissan ECU Scan Maps", url: "https://carcoding.app/en/ecu/brand/nissan/", scope: "Verified CMF 11-bit CAN IDs (7E0, 740/760, 742/762, 743/763, 744/764, 745/765, 74D/76D, 752/772, 79B/7BB, 707/727, 723/735)", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM"
+    module_number: "0x7E0"
+    name: "Engine Control Module (TCe / dCi / E-Tech)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "23710-6RA0A"
+    sw_version: "EMS3160-24"
+    cal_id: "RNM-H5H-CMF"
+    ping_ms: 3.1
+    default_coding_hex: "07E0130001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/renault/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 750.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "TCM"
+    module_number: "0x7E1"
+    name: "Transmission Control (EDC7 DCT / Xtronic CVT)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "31032-6RA1A"
+    sw_version: "EDC7-CMF-24"
+    cal_id: "RNM-TCM-CMF"
+    ping_ms: 3.4
+    default_coding_hex: "07E1000701"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/nissan/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x740"
+    response_address: "0x760"
+    short_code: "ABS_VDC"
+    module_number: "0x740"
+    name: "ABS / ESC / VDC & Integrated EPB"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "47660-6RA2A"
+    sw_version: "ESC-CMF-24"
+    cal_id: "RNM-ABS-CMF"
+    ping_ms: 3.3
+    default_coding_hex: "0740010200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/renault/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x745"
+    response_address: "0x765"
+    short_code: "BCM_UCH"
+    module_number: "0x745"
+    name: "Body Control Module / UCH (SGW Protected on 2020+)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    hw_part: "284B1-6RA0A"
+    sw_version: "UCH-CMF-24"
+    cal_id: "RNM-BCM-CMF"
+    ping_ms: 3.4
+    default_coding_hex: "0745010800"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/renault/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x743"
+    response_address: "0x763"
+    short_code: "TDB_METER"
+    module_number: "0x743"
+    name: "Instrument Panel (TDB / Combination Meter)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "24810-6RA1A"
+    sw_version: "TDB-CMF-24"
+    cal_id: "RNM-TDB-CMF"
+    ping_ms: 3.5
+    default_coding_hex: "0743006820"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/renault/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x742"
+    response_address: "0x762"
+    short_code: "EPS"
+    module_number: "0x742"
+    name: "Electric Power Steering"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "48811-6RA0A"
+    sw_version: "EPS-CMF-24"
+    cal_id: "RNM-EPS-CMF"
+    ping_ms: 3.6
+    default_coding_hex: "0742000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/renault/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x744"
+    response_address: "0x764"
+    short_code: "HVAC"
+    module_number: "0x744"
+    name: "Automatic Climate Control (CLIM)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "27500-6RA0A"
+    sw_version: "CLIM-CMF-24"
+    cal_id: "RNM-HVAC-CMF"
+    ping_ms: 3.7
+    default_coding_hex: "0744000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/renault/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x74D"
+    response_address: "0x76D"
+    short_code: "IPDM_USM"
+    module_number: "0x74D"
+    name: "Engine Bay Fuse Box / Power Distribution (IPDM E/R / USM)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "284B7-6RA0A"
+    sw_version: "USM-CMF-24"
+    cal_id: "RNM-USM-CMF"
+    ping_ms: 3.8
+    default_coding_hex: "074D000201"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/renault/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x79B"
+    response_address: "0x7BB"
+    short_code: "LBC_BMS"
+    module_number: "0x79B"
+    name: "Lithium Battery Controller / HV-BMS (ZOE / LEAF / E-Tech)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    safety_critical: true
+    hw_part: "293A0-5SA0A"
+    sw_version: "LBC-CMF-24"
+    cal_id: "RNM-LBC-EV"
+    ping_ms: 3.4
+    default_coding_hex: "079B009600"
+    provenance: {source_url: "https://github.com/esmartcontrol/leaf_can_bus_messages", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22F45B", name: "HV Battery SOH (J1979-3)", value: 95.8, unit: "%", formula: "SAE J1979-3 ZEVonUDS", provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x707"
+    response_address: "0x727"
+    short_code: "ADAS_CAM"
+    module_number: "0x707"
+    name: "Front ADAS Camera (Lane / Traffic Sign)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "284G3-6RA0A"
+    sw_version: "CAM-CMF-24"
+    cal_id: "RNM-CAM-CMF"
+    ping_ms: 3.6
+    default_coding_hex: "0707000101"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/nissan/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x752"
+    response_address: "0x772"
+    short_code: "SRS"
+    module_number: "0x752"
+    name: "Airbag / SRS Restraint Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "98820-6RA0A"
+    sw_version: "SRS-CMF-24"
+    cal_id: "RNM-SRS-CMF"
+    ping_ms: 3.5
+    default_coding_hex: "0752009901"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/renault/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "rnm_epb_service"
+    title: "ABS/ESC Rear Electronic Parking Brake Pad Service Mode"
+    category: "Brakes & Steering"
+    ecu_address: "0x740"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0740"
+    new_coding_hex: "0740010201"
+    summary: "Retract rear EPB caliper motors for brake pad replacement and recalibrate clamping stops."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Chock front wheels.", "Snapshot ABS/EPB state to Vault and command retract/calibrate."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/renault/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "rnm_eps_sas_zero"
+    title: "EPS Steering Angle Sensor Zero-Point Calibration"
+    category: "Brakes & Steering"
+    ecu_address: "0x742"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0742"
+    new_coding_hex: "0742000101"
+    summary: "Zero steering angle offset after alignment, steering column, or clockspring replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Center wheels straight.", "Snapshot EPS state to Vault and run UDS 0x31 Zero Offset."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/renault/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "rnm_uch_sgw_passthrough"
+    title: "UCH / BCM Security Gateway & Key Coding (CLIP Token / CONSULT / SERMI)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x745"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x0745"
+    new_coding_hex: "0745010801"
+    summary: "2020+ Renault SGW / UCH configuration and immobilizer key programming require official Renault CLIP token / Nissan CONSULT / EU SERMI pass-through."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Enable SafeBridge J2534 Pass-Through and authenticate via Renault Token / Nissan CONSULT."]
+    provenance: {source_url: "https://as.renault.com/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

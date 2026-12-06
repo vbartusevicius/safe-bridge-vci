@@ -1,0 +1,299 @@
+id: "volvo_p2"
+name: "Volvo Cars — P2 Platform (D2 / CAN)"
+platform_code: "P2"
+generation: "1999–2009 (XC90 to 2014)"
+model_years: [1999, 2009]
+platform_notes: "Volvo P2 (S60 I, V70 II, XC70 II, S80 I, XC90 I). Uses Volvo D2 protocol over shared 29-bit CAN ID 0x000FFFFE (HS-CAN 500k + LS-CAN 125k) with per-module node IDs (0x7A ECM, 0x6E TCM, 0x01 BCM, 0x50 CEM, 0x1A DEM, 0x51 DIM, 0x29 CCM)."
+sample_vin: "YV1SZ592451198420"
+sample_model: "2005 Volvo XC70 2.5T / V70 D5 AWD (P2)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "VolScan Volvo D2 Protocol Reference", url: "https://volscan.tech/blog/volvo-d2-protocol/", scope: "D2 0x000FFFFE framing, byte-1 module IDs, B9/A6 read services", license: "CLEAN_ROOM"}
+  - {name: "volvo-ddd Open P2 Sensor Definitions", url: "https://github.com/vtl/volvo-ddd/blob/master/data/2005_xc70_b5254t2_aw55_us.h", scope: "P2 XC70/V70 module addresses 0x7A ECM, 0x6E TCM, 0x1A DEM, 0x29 CCM", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x000FFFFE:7A"
+    response_address: "0x01200021"
+    short_code: "ECM"
+    module_number: "0x7A"
+    name: "Engine Control Module (ME7 / EDC15 / EDC16)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN (D2)"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "VOLVO_D2"
+    hw_part: "30668478 A"
+    sw_version: "ME7-P2-5254T2"
+    cal_id: "VOL-P2-B5254T2"
+    ping_ms: 5.2
+    default_coding_hex: "7A0104008812"
+    provenance: {source_url: "https://github.com/vtl/volvo-ddd/blob/master/data/2005_xc70_b5254t2_aw55_us.h", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM", notes: "P2 gasoline ECM D2 node 0x7A; diesel EDC16 uses 0x11."}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 760.0, unit: "rpm", formula: "(256*A + B) / 4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+      - {pid: "0x0105", name: "Coolant Temp", value: 89.0, unit: "°C", formula: "A - 40", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+      - {pid: "0x010B", name: "Intake Manifold Pressure", value: 34.0, unit: "kPa", formula: "A", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs:
+      - code: "P0171"
+        failure_type: "00"
+        severity: "CONFIRMED"
+        mil_on: true
+        description: "System Too Lean (Bank 1) — Boost/Vacuum Intake Leak"
+        freeze_frame: {rpm: 2100, speed_kmh: 74, vbat_v: 13.9, coolant_c: 90, odometer_km: 248310, occurrences: 5}
+        possible_causes: ["Split PCV / intercooler charge hose", "Dirty Bosch MAF sensor", "Exhaust manifold gasket leak ahead of O2 sensor"]
+  - address: "0x000FFFFE:6E"
+    response_address: "0x01200005"
+    short_code: "TCM"
+    module_number: "0x6E"
+    name: "Transmission Control Module (Aisin AW55-50/51SN)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN (D2)"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    protocol: "VOLVO_D2"
+    hw_part: "30677024 A"
+    sw_version: "AW55-51SN-05"
+    cal_id: "AISIN-AW55-P2"
+    ping_ms: 5.5
+    default_coding_hex: "6E0010042201"
+    provenance: {source_url: "https://github.com/vtl/volvo-ddd/blob/master/data/2005_xc70_b5254t2_aw55_us.h", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0xD2A6:TCM_ATF", name: "ATF Oil Temp (D2 Read)", value: 78.0, unit: "°C", formula: "variant-specific D2 A6 block", provenance: {source_url: "https://volscan.tech/blog/volvo-d2-protocol/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}}
+    sample_dtcs: []
+  - address: "0x000FFFFE:01"
+    response_address: "0x00800003"
+    short_code: "BCM"
+    module_number: "0x01"
+    name: "Brake Control Module (ATE MK25 ABS / DSTC)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN (D2)"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "VOLVO_D2"
+    safety_critical: true
+    hw_part: "30681449 A"
+    sw_version: "ATE-MK25-P2"
+    cal_id: "VOL-BCM-P2"
+    ping_ms: 5.8
+    default_coding_hex: "01040200AA10"
+    provenance: {source_url: "https://volscan.tech/blog/volvo-d2-protocol/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x000FFFFE:50"
+    response_address: "0x00800009"
+    short_code: "CEM"
+    module_number: "0x50"
+    name: "Central Electronic Module (HS/LS Gateway & Immobilizer)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN (D2)"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "VOLVO_D2"
+    hw_part: "30728539 B"
+    sw_version: "CEM-L-2005"
+    cal_id: "VOL-CEM-P2L"
+    ping_ms: 4.8
+    default_coding_hex: "50C00110FF00"
+    provenance: {source_url: "https://volscan.tech/blog/volvo-d2-protocol/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM", notes: "CEM listens on 0x50 HS-CAN and 0x40 LS-CAN."}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x000FFFFE:1A"
+    response_address: "0x01204001"
+    short_code: "DEM"
+    module_number: "0x1A"
+    name: "Differential Electronic Module (Haldex Gen 2/3 AOC)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN (D2)"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "VOLVO_D2"
+    hw_part: "30783131 A"
+    sw_version: "HALDEX-G3-P2"
+    cal_id: "VOL-DEM-AOC3"
+    ping_ms: 6.1
+    default_coding_hex: "1A0024010080"
+    provenance: {source_url: "https://github.com/vtl/volvo-ddd/blob/master/data/2005_xc70_b5254t2_aw55_us.h", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0xD2A6:DEM_PRESS", name: "Haldex AOC Oil Pressure", value: 0.38, unit: "MPa", formula: "variant-specific D2 A6 block", provenance: {source_url: "https://github.com/vtl/volvo-ddd/blob/master/data/2005_xc70_b5254t2_aw55_us.h", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}}
+    sample_dtcs:
+      - code: "DEM-0006"
+        failure_type: "00"
+        severity: "CONFIRMED"
+        mil_on: false
+        description: "Haldex Feed Pump — Faulty Signal / Open Circuit"
+        freeze_frame: {rpm: 1620, speed_kmh: 32, vbat_v: 14.0, coolant_c: 86, odometer_km: 248290, occurrences: 6}
+        possible_causes: ["Worn Haldex Gen 3 feeder pump brushes", "Clogged AOC oil filter", "Blown 7.5A DEM fuse in REM"]
+  - address: "0x000FFFFE:51"
+    response_address: "0x00800011"
+    short_code: "DIM"
+    module_number: "0x51"
+    name: "Driver Information Module (Instrument Cluster)"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps LS-CAN (D2)"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "VOLVO_D2"
+    hw_part: "30682555 A"
+    sw_version: "DIM-P2-2005"
+    cal_id: "VOL-DIM-P2"
+    ping_ms: 7.4
+    default_coding_hex: "510003CA0E00"
+    provenance: {source_url: "https://jan-jansen.readthedocs.io/en/latest/canbus/modules.html", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x000FFFFE:29"
+    response_address: "0x00801001"
+    short_code: "CCM"
+    module_number: "0x29"
+    name: "Climate Control Module (Dual-Zone ECC)"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps LS-CAN (D2)"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "VOLVO_D2"
+    hw_part: "30680899 B"
+    sw_version: "CCM-P2-05"
+    cal_id: "VOL-CCM-P2"
+    ping_ms: 7.6
+    default_coding_hex: "2902040801"
+    provenance: {source_url: "https://github.com/vtl/volvo-ddd/blob/master/data/2005_xc70_b5254t2_aw55_us.h", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x000FFFFE:43"
+    response_address: "0x00801043"
+    short_code: "DDM"
+    module_number: "0x43"
+    name: "Driver Door Module"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps LS-CAN (D2)"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "VOLVO_D2"
+    hw_part: "30658115 A"
+    sw_version: "DDM-P2-05"
+    cal_id: "VOL-DDM-P2"
+    ping_ms: 8.1
+    default_coding_hex: "43010100"
+    provenance: {source_url: "https://jan-jansen.readthedocs.io/en/latest/canbus/modules.html", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x000FFFFE:45"
+    response_address: "0x00801045"
+    short_code: "PDM"
+    module_number: "0x45"
+    name: "Passenger Door Module"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps LS-CAN (D2)"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "VOLVO_D2"
+    hw_part: "30658116 A"
+    sw_version: "PDM-P2-05"
+    cal_id: "VOL-PDM-P2"
+    ping_ms: 8.2
+    default_coding_hex: "45010100"
+    provenance: {source_url: "https://jan-jansen.readthedocs.io/en/latest/canbus/modules.html", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x000FFFFE:46"
+    response_address: "0x00801046"
+    short_code: "REM"
+    module_number: "0x46"
+    name: "Rear Electronic Module"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps LS-CAN (D2)"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    protocol: "VOLVO_D2"
+    hw_part: "30657629 A"
+    sw_version: "REM-P2-05"
+    cal_id: "VOL-REM-P2"
+    ping_ms: 8.0
+    default_coding_hex: "46000412"
+    provenance: {source_url: "https://jan-jansen.readthedocs.io/en/latest/canbus/modules.html", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x000FFFFE:58"
+    response_address: "0x00801058"
+    short_code: "SRS"
+    module_number: "0x58"
+    name: "Supplemental Restraint System (Airbag)"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps LS-CAN (D2)"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "VOLVO_D2"
+    safety_critical: true
+    hw_part: "30658913 A"
+    sw_version: "SRS-P2-05"
+    cal_id: "BOSCH-SRS-P2"
+    ping_ms: 7.9
+    default_coding_hex: "58009911"
+    provenance: {source_url: "https://jan-jansen.readthedocs.io/en/latest/canbus/modules.html", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "volvo_p2_tcm_aw55_adapt"
+    title: "TCM Aisin AW55-50/51SN Fluid Counter & Shift Adaptation Reset"
+    category: "Transmission & AWD"
+    ecu_address: "0x000FFFFE:6E"
+    uds_service: 49
+    routine_id: "D2_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x006E"
+    new_coding_hex: "6E0010042202"
+    summary: "Reset AW55 ATF oxidation counter and enter adaptive shift-learning mode after fluid flush or valve-body replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps:
+      - "Verify ATF level and temp 50–60 °C in PARK."
+      - "Snapshot TCM adaptation block to 32 MB Vault."
+      - "Execute D2 fluid counter reset & shift-learn initialization."
+    provenance: {source_url: "https://volscan.tech/blog/volvo-d2-protocol/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM", notes: "D2 routine sub-function varies between AW55-50 and AW55-51SN."}
+  - id: "volvo_p2_ccm_damper_cal"
+    title: "CCM Climate Damper Motor Self-Calibration"
+    category: "HVAC & Comfort"
+    ecu_address: "0x000FFFFE:29"
+    uds_service: 49
+    routine_id: "D2_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0029"
+    new_coding_hex: "2902040802"
+    summary: "Re-index blend, floor, and defroster stepper-motor end stops after replacing a damper motor or CCM panel."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps:
+      - "Snapshot existing CCM damper calibration to Vault."
+      - "Run D2 damper end-stop sweep (~30 s) and verify zero position DTCs."
+    provenance: {source_url: "https://volscan.tech/blog/volvo-d2-protocol/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "volvo_p2_ddm_window_init"
+    title: "DDM / PDM Power Window Auto-Up Pinch Protection Initialization"
+    category: "Cluster & Body"
+    ecu_address: "0x000FFFFE:43"
+    uds_service: 49
+    routine_id: "D2_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0043"
+    new_coding_hex: "43010101"
+    summary: "Relearn front window regulator upper/lower Hall-sensor stops after regulator replacement or battery disconnect."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps:
+      - "Ensure window tracks are clear of obstructions."
+      - "Snapshot DDM state to Vault and trigger Hall-stop relearn."
+    provenance: {source_url: "https://jan-jansen.readthedocs.io/en/latest/canbus/modules.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "volvo_p2_cem_vida_passthrough"
+    title: "CEM Reload / Key & Module Pairing (VIDA / SERMI Pass-Through)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x000FFFFE:50"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x0050"
+    new_coding_hex: "50C00110FF01"
+    summary: "P2 CEM immobilizer / key pairing requires signed Volvo VIDA software reload via legal J2534 pass-through."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps:
+      - "Enable SafeBridge J2534 Pass-Through mode over USB-C and authenticate legally with Volvo VIDA."
+    provenance: {source_url: "https://www.volvotechinfo.com/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

@@ -1,0 +1,104 @@
+id: "generic_obd2"
+brand_id: "generic_obd2"
+brand_name: "Universal OBD-II / OBDonUDS / ZEVonUDS"
+platform_code: "SAE_J1979"
+generation: "1996–2030+ (All Makes Fallback)"
+model_years: [1996, 2030]
+name: "Universal OBD-II / OBDonUDS / ZEVonUDS"
+region: "Global (1996-2030+)"
+platform_notes: "Fallback universal L1 diagnostics per SAE J1979 (ISO 15031-5), J1979-2 (OBDonUDS), and J1979-3 (ZEVonUDS) over HS-CAN, CAN-FD, K-Line (ISO 9141-2/14230-4), J1850 PWM/VPW, and DoIP."
+sample_vin: "JT2BG22K8Y0123456"
+sample_model: "Universal 1996-2030+ OBD-II / ZEV Vehicle"
+wmi_prefixes: []
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+powertrains: ["ICE", "DIESEL", "HEV", "PHEV", "EV"]
+include_all_applicable_templates: true
+oem_portal_name: "Official OEM J2534 Portal"
+oem_portal_url: "https://www.sae.org/standards/content/j2534/"
+
+sources:
+  - {name: "SAE J1979 / ISO 15031-5 Standard Mode 01–0A PIDs", url: "https://obd2pid.com/pids", scope: "Universal 1996+ Mode 01 live sensors, Mode 02 freeze frames, Mode 03/04 DTCs", license: "PUBLIC_STANDARD"}
+  - {name: "Pelican SAE J1979 Reference", url: "https://pelican.clutch.engineering/cars/saej1979", scope: "Standardized PID scaling formulas", license: "PUBLIC_STANDARD"}
+  - {name: "SAE J1979-2 (OBDonUDS) & J1979-3 (ZEVonUDS)", url: "https://www.sae.org/standards/content/j1979-3_202205/", scope: "Statutory MY2026+ EV propulsion & HV-BMS readiness/SOH read", license: "PUBLIC_STANDARD"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM"
+    module_number: "0x7E0"
+    name: "Engine / Propulsion Control Module (ISO 15765-4)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps CAN / K-Line"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "J1979-STD-ECM"
+    sw_version: "OBD2-STD"
+    cal_id: "CVN-98A42C11"
+    ping_ms: 4.5
+    default_coding_hex: "00010203"
+    provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 780.0, unit: "rpm", formula: "(256*A + B) / 4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+      - {pid: "0x0105", name: "Coolant Temp", value: 84.0, unit: "°C", formula: "A - 40", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+      - {pid: "0x0142", name: "Control Module Voltage", value: 12.64, unit: "V", formula: "(256*A + B) / 1000", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs:
+      - code: "P0420"
+        failure_type: "00"
+        severity: "CONFIRMED"
+        mil_on: true
+        description: "Catalyst System Efficiency Below Threshold (Bank 1)"
+        freeze_frame: {rpm: 2350, speed_kmh: 88, vbat_v: 14.1, coolant_c: 89, odometer_km: 194120, occurrences: 4}
+        possible_causes: ["Degraded three-way catalytic converter", "Exhaust leak upstream of Bank 1 Sensor 2 O2", "Sluggish downstream O2 sensor"]
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "TCM"
+    module_number: "0x7E1"
+    name: "Transmission Control Module (ISO 15765-4)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "J1979-STD-TCM"
+    sw_version: "OBD2-STD"
+    cal_id: "CVN-11B02F90"
+    ping_ms: 4.9
+    default_coding_hex: "10000401"
+    provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010D", name: "Vehicle Speed", value: 0.0, unit: "km/h", formula: "A", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E4"
+    response_address: "0x7EC"
+    short_code: "ZEV_BMS"
+    module_number: "0x7E4"
+    name: "ZEVonUDS HV Battery Management System (SAE J1979-3)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    safety_critical: true
+    hw_part: "J1979-3-ZEV-BMS"
+    sw_version: "ZEVON-UDS"
+    cal_id: "CARB-1962-5"
+    ping_ms: 3.4
+    default_coding_hex: "07E4009800"
+    provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x22F45B", name: "HV Battery Pack SOH (J1979-3)", value: 97.5, unit: "%", formula: "SAE J1979-3 ZEVonUDS", provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+
+workflows:
+  - id: "generic_throttle_relearn"
+    title: "Electronic Throttle Body End-Stop Adaptation"
+    category: "Powertrain"
+    ecu_address: "0x7E0"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0401"
+    new_coding_hex: "010100FF"
+    summary: "Relearn throttle-plate idle stops after cleaning or replacing the electronic throttle body."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify ignition ON (engine OFF).", "Commit adaptation backup to 32 MB Vault.", "Execute UDS 0x31 Throttle End-Stop Learning."]
+    provenance: {source_url: "https://www.iso.org/standard/72439.html", confidence: "REQUIRES_BENCH_VERIFY", license: "PUBLIC_STANDARD"}

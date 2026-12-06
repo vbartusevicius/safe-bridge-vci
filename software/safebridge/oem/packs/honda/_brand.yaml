@@ -1,0 +1,11 @@
+brand_id: "honda"
+brand_name: "Honda Motor Co. (Honda / Acura)"
+region: "Global"
+default_platform_id: "honda_can_uds"
+wmi_prefixes: ["JHM", "1HG", "2HG", "5J6", "SHH", "19U", "5J8"]
+supported_makes: ["Honda", "Acura"]
+oem_portal_name: "Honda i-HDS (TechInfo)"
+oem_portal_url: "https://techinfo.honda.com/"
+sources:
+  - {name: "CarCoding Honda ECU Scan Map (33 modules)", url: "https://carcoding.app/en/ecu/brand/honda/", scope: "Verified Honda 11-bit OBD + 29-bit ISO 15765 normal-fixed (0x18DAxxF1) CAN IDs", license: "CLEAN_ROOM"}
+  - {name: "SAE J1979 / ISO 15765-4 Standards", url: "https://obd2pid.com/pids", scope: "29-bit normal-fixed UDS & Mode 01 powertrain PIDs", license: "PUBLIC_STANDARD"}

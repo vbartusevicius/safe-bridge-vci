@@ -1,0 +1,12 @@
+brand_id: "hyundai_kia"
+brand_name: "Hyundai Motor Group (Hyundai / Kia / Genesis)"
+region: "EU / US / Asia"
+default_platform_id: "hyundai_kia_egmp_800v_ev"
+wmi_prefixes: ["KNA", "KND", "KMH", "KM8", "KMT", "5XY", "5NM", "TMA", "U5Y"]
+supported_makes: ["Hyundai", "Kia", "Genesis"]
+oem_portal_name: "Hyundai / Kia TechInfo (GDS / KDS)"
+oem_portal_url: "https://www.kiatechinfo.com/"
+sources:
+  - {name: "CarCoding Hyundai ECU Scan Map (56 modules)", url: "https://carcoding.app/en/ecu/brand/hyundai/", scope: "Verified HMG 11-bit UDS IDs (0x7E0..7E6, 0x7D1 IEB/ESC, 0x7D2 SRS, 0x7D4 MDPS, 0x7C6 CLU, 0x7A0 BCM, 0x770 IGPM, 0x7B3 HVAC)", license: "CLEAN_ROOM"}
+  - {name: "OBDb Hyundai-IONIQ-5 Signalset (CC-BY-SA-4.0)", url: "https://github.com/OBDb/Hyundai-IONIQ-5", scope: "Driver-verified E-GMP UDS 0x22 DIDs & scaling formulas for 7E4 BMS, 7E5 ICCU, 744 VCMS, 7E2 VCU, 7E3 MCU, 7C6 CLU, 7D4 MDPS, 7D1 IEB", license: "CC_BY_SA_4_0"}
+  - {name: "SAE J1979-3 ZEVonUDS / CARB CCR §1962.5", url: "https://www.sae.org/standards/content/j1979-3_202205/", scope: "Standardized HV-BMS SOH, pack voltage, cell delta & propulsion DTCs", license: "PUBLIC_STANDARD"}

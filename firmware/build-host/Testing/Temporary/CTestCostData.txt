@@ -1,0 +1,2 @@
+safebridge_core_sanitized 1 0.00700825
+---

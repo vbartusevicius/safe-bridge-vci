@@ -1,0 +1,250 @@
+id: "mazda_skyactiv_can"
+name: "Mazda — Skyactiv-G / D / X Platform (HS-CAN + MS-CAN)"
+platform_code: "MAZDA_SKYACTIV"
+generation: "2014–2027 (Mazda3 BP/BM, CX-5 KF/KE, CX-30 DM, CX-60/CX-90)"
+model_years: [2014, 2027]
+is_brand_default: true
+platform_notes: "Mazda Skyactiv 11-bit HS-CAN (Pins 6/14) + MS-CAN (Pins 3/11). Full 11-ECU tree covering PCM, Skyactiv-Drive TCM, ABS/DSC, EPB, IPC, BCM, Gateway, PSCM/EPS, IPMA Camera, MRCC Radar, i-ACTIV AWD, Adaptive Headlights, and SRS."
+sample_vin: "JM3KFBCM8R0418920"
+sample_model: "2024 Mazda CX-5 / Mazda3 / CX-30 (Skyactiv)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "CarCoding Mazda ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/mazda/", scope: "Verified Mazda 11-bit CAN request/response IDs (+0x08)", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "PCM"
+    module_number: "0x7E0"
+    name: "Powertrain Control Module (Skyactiv-G / D / X)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "PYFA-18-881E"
+    sw_version: "SKY-G25-24"
+    cal_id: "MAZ-PY-25G"
+    ping_ms: 3.1
+    default_coding_hex: "07E0250001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mazda/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 690.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "TCM"
+    module_number: "0x7E1"
+    name: "Skyactiv-Drive 6-Speed / 8-Speed Transmission Control"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "FZ21-21-EM1"
+    sw_version: "FW6A-EL-24"
+    cal_id: "MAZ-FW6A-TCM"
+    ping_ms: 3.3
+    default_coding_hex: "07E1000601"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mazda/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x760"
+    response_address: "0x768"
+    short_code: "ABS_DSC"
+    module_number: "0x760"
+    name: "ABS / Dynamic Stability Control"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "K123-43-7A0D"
+    sw_version: "DSC-KF-24"
+    cal_id: "MAZ-DSC-KF"
+    ping_ms: 3.4
+    default_coding_hex: "0760010200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mazda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x756"
+    response_address: "0x75E"
+    short_code: "EPB"
+    module_number: "0x756"
+    name: "Electric Parking Brake Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    safety_critical: true
+    hw_part: "KB7W-67-8Y0C"
+    sw_version: "EPB-KF-24"
+    cal_id: "MAZ-EPB-KF"
+    ping_ms: 3.5
+    default_coding_hex: "0756000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mazda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x726"
+    response_address: "0x72E"
+    short_code: "BCM"
+    module_number: "0x726"
+    name: "Body Control Module (i-Stop Battery & TPMS)"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "KB7W-67-560F"
+    sw_version: "BCM-KF-24"
+    cal_id: "MAZ-BCM-KF"
+    ping_ms: 5.8
+    default_coding_hex: "0726010400"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mazda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x720"
+    response_address: "0x728"
+    short_code: "IPC"
+    module_number: "0x720"
+    name: "Instrument Cluster"
+    bus: "MS_CAN"
+    bus_speed: "125 kbps MS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "KB8A-55-430D"
+    sw_version: "IPC-KF-24"
+    cal_id: "MAZ-IPC-KF"
+    ping_ms: 6.0
+    default_coding_hex: "0720007200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mazda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x730"
+    response_address: "0x738"
+    short_code: "PSCM"
+    module_number: "0x730"
+    name: "Electric Power Steering (EPS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "KB7W-32-10Z"
+    sw_version: "EPS-KF-24"
+    cal_id: "MAZ-EPS-KF"
+    ping_ms: 3.6
+    default_coding_hex: "0730000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mazda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x761"
+    response_address: "0x769"
+    short_code: "AWD_4WD"
+    module_number: "0x761"
+    name: "i-ACTIV AWD Rear Coupling Controller"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "KA0G-27-970B"
+    sw_version: "AWD-KF-24"
+    cal_id: "MAZ-AWD-KF"
+    ping_ms: 3.7
+    default_coding_hex: "0761000200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mazda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x706"
+    response_address: "0x70E"
+    short_code: "IPMA"
+    module_number: "0x706"
+    name: "Forward Sensing Camera (i-Activsense)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "KB7W-67-XCX"
+    sw_version: "FSC-KF-24"
+    cal_id: "MAZ-FSC-KF"
+    ping_ms: 3.6
+    default_coding_hex: "0706000101"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mazda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x764"
+    response_address: "0x76C"
+    short_code: "MRCC"
+    module_number: "0x764"
+    name: "Mazda Radar Cruise Control Front Radar"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "KB7W-67-XA0"
+    sw_version: "MRCC-KF-24"
+    cal_id: "MAZ-MRCC-KF"
+    ping_ms: 3.7
+    default_coding_hex: "0764000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mazda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x737"
+    response_address: "0x73F"
+    short_code: "SRS"
+    module_number: "0x737"
+    name: "SAS / Airbag Restraint Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "KB7W-57-K30B"
+    sw_version: "SAS-KF-24"
+    cal_id: "MAZ-SRS-KF"
+    ping_ms: 3.5
+    default_coding_hex: "0737009901"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mazda/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "mazda_istop_bms_reset"
+    title: "PCM / BCM i-Stop 12 V Q-85 Battery Current Sensor Reset"
+    category: "Battery & Electrical"
+    ecu_address: "0x726"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0726"
+    new_coding_hex: "0726010401"
+    summary: "Reset learned i-Stop battery state-of-charge and internal resistance counter after installing a new EFB Q-85 battery."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Archive BCM battery counters to Vault.", "Execute UDS 0x31 i-Stop Battery Reset."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mazda/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "mazda_epb_service"
+    title: "EPB Rear Brake Pad Maintenance Mode"
+    category: "Brakes & Steering"
+    ecu_address: "0x756"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0756"
+    new_coding_hex: "0756000101"
+    summary: "Retract rear EPB actuators for brake pad service and re-clamp cleanly."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Chock front wheels.", "Snapshot EPB state to Vault and command pad maintenance mode."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mazda/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "mazda_skyactiv_d_injector_learn"
+    title: "PCM Skyactiv-D Injector Quantity Learning & DPF Replacement Reset"
+    category: "Injectors & Fuel"
+    ecu_address: "0x7E0"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E0"
+    new_coding_hex: "07E0250002"
+    summary: "Run injector pilot-quantity learning and oil/DPF ash counter reset after injector or physical DPF replacement."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Verify coolant temp > 75 °C and zero fuel-system DTCs.", "Snapshot PCM trims to Vault and run UDS 0x31 learning."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mazda/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}

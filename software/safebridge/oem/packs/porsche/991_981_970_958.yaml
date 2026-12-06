@@ -1,0 +1,277 @@
+id: "porsche_991_981_970_958"
+name: "Porsche — 991 / 981 / 718 / Panamera 970 / Cayenne 958 / Macan (CAN UDS)"
+platform_code: "PORSCHE_CAN"
+generation: "2010–2020 (911 991, Boxster/Cayman 981 & 718, Panamera 970, Cayenne 958/92A, Macan 95B)"
+model_years: [2010, 2020]
+is_brand_default: true
+powertrains: ["ICE", "DIESEL", "HEV", "PHEV"]
+platform_notes: "Pre-SFD Porsche CAN UDS/KWP architecture (500 kbps HS-CAN, Pins 6/14; VAG +0x6A response offset on body/chassis). Supports offline PDK 3-stage teach-in (shift rods -> hydraulics -> clutches), 4-stage drum-in-hat EPB service/air-gap/grinding/calibration, oil/inspection reset, PSM brake bleed, RDK TPMS, PASM/air-suspension height cal, and 12 V BMS."
+sample_vin: "WP0AB2A99HS124810"
+sample_model: "2017 Porsche 911 Carrera S (991.2) / 981 / Panamera 970 / Macan / Cayenne 958"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "pdk-3000-tool Open PDK Teach-In Reference", url: "https://github.com/brstic/pdk-3000-tool", scope: "Verified PDK shift-rod (0x20) -> hydraulic (0x22) -> clutch (0x21) calibration sequence", license: "CLEAN_ROOM"}
+  - {name: "DiagWiki Porsche EPB Maintenance", url: "https://www.diagwiki.com/porsche-electronic-parking-brake-maintenance", scope: "Service position, air-gap tolerances (1.6–2.5 mm), grinding-in & calibration", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "DME"
+    module_number: "01"
+    name: "Digital Motor Electronics (SDI 9/21 Flat-6 / V6 / V8)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "9A2 618 601 04"
+    sw_version: "SDI21-9912"
+    cal_id: "POR-9912-30TT"
+    ping_ms: 3.1
+    default_coding_hex: "07E099120001"
+    provenance: {source_url: "https://www.evmetrics.co.uk/obd/ecus.html", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 740.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+      - {pid: "0x015C", name: "Engine Oil Temp", value: 96.0, unit: "°C", formula: "A - 40", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "PDK_TCM"
+    module_number: "02"
+    name: "PDK Dual-Clutch / Tiptronic Transmission (ZF 7DT / DL501)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "991 618 270 12"
+    sw_version: "PDK-7DT45-G2"
+    cal_id: "POR-PDK-991"
+    ping_ms: 3.3
+    default_coding_hex: "07E170450001"
+    provenance: {source_url: "https://github.com/brstic/pdk-3000-tool", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs:
+      - code: "P1731"
+        failure_type: "00"
+        severity: "PENDING"
+        mil_on: false
+        description: "PDK Shift-Rod Distance Sensor Adaptation Required After Clutch/Mechatronic Service"
+        freeze_frame: {rpm: 780, speed_kmh: 0, vbat_v: 13.8, coolant_c: 86, odometer_km: 68400, occurrences: 1}
+        possible_causes: ["PDK clutch fluid & hydraulic overhaul completed without running 3-stage PDK teach-in", "Distance sensor bracket replaced"]
+  - address: "0x713"
+    response_address: "0x77D"
+    short_code: "PSM_ABS"
+    module_number: "03"
+    name: "Porsche Stability Management (PSM / ABS / Brake Bleed)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "991 355 955 08"
+    sw_version: "PSM9-991"
+    cal_id: "POR-PSM9-991"
+    ping_ms: 3.2
+    default_coding_hex: "071399100201"
+    provenance: {source_url: "https://www.evmetrics.co.uk/obd/ecus.html", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x752"
+    response_address: "0x7BC"
+    short_code: "EPB53"
+    module_number: "53"
+    name: "Electric Parking Brake (Drum-in-Hat / Caliper EPB)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "991 618 415 04"
+    sw_version: "EPB-991-H51"
+    cal_id: "POR-EPB-991"
+    ping_ms: 3.5
+    default_coding_hex: "0752010200"
+    provenance: {source_url: "https://diagnostics.vis4vag.com/en/porsche/cayenne-92/53-parking-brake-epb-h51-ev-parkba7-uds/replacement-of-brake-pads", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x710"
+    response_address: "0x77A"
+    short_code: "GW19"
+    module_number: "19"
+    name: "CAN Gateway & IBS 12 V Battery Sensor"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "991 618 281 05"
+    sw_version: "GW-991-IBS"
+    cal_id: "POR-GW-991"
+    ping_ms: 2.8
+    default_coding_hex: "0710010080"
+    provenance: {source_url: "https://www.evmetrics.co.uk/obd/ecus.html", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x222A07", name: "12 V Battery Voltage (IBS)", value: 12.76, unit: "V", formula: "(256*A + B)/1000 + 4", provenance: {source_url: "https://pelican.clutch.engineering/cars/porsche/taycan/parameters", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x70B"
+    response_address: "0x775"
+    short_code: "RDK_TPMS"
+    module_number: "65"
+    name: "RDK Tire Pressure Monitoring System"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "991 618 102 03"
+    sw_version: "RDK-991"
+    cal_id: "POR-RDK-433"
+    ping_ms: 3.6
+    default_coding_hex: "070B043301"
+    provenance: {source_url: "https://www.evmetrics.co.uk/obd/ecus.html", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x714"
+    response_address: "0x77E"
+    short_code: "CLUSTER"
+    module_number: "17"
+    name: "Instrument Cluster (5-Dial / Service Interval Master)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "991 641 215 06"
+    sw_version: "KOMBI-991"
+    cal_id: "POR-IC-991"
+    ping_ms: 3.2
+    default_coding_hex: "0714010B30"
+    provenance: {source_url: "https://wiki.mr-fix.info/index.php?title=CAN-BUS_sniffing", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x755"
+    response_address: "0x7BF"
+    short_code: "PASM_AIR"
+    module_number: "34"
+    name: "PASM Adaptive Dampers / Cayenne & Panamera Air Suspension"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "991 618 231 04"
+    sw_version: "PASM-991"
+    cal_id: "POR-PASM-991"
+    ping_ms: 3.4
+    default_coding_hex: "0755010400"
+    provenance: {source_url: "https://github.com/ConnorHowell/vag-uds-ids", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x712"
+    response_address: "0x77C"
+    short_code: "EPS"
+    module_number: "44"
+    name: "Electromechanical Power Steering"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "991 347 011 08"
+    sw_version: "EPS-991"
+    cal_id: "POR-EPS-991"
+    ping_ms: 3.3
+    default_coding_hex: "0712000101"
+    provenance: {source_url: "https://github.com/ConnorHowell/vag-uds-ids", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x746"
+    response_address: "0x7B0"
+    short_code: "HVAC"
+    module_number: "08"
+    name: "Automatic Climate Control"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "991 653 203 04"
+    sw_version: "KLA-991"
+    cal_id: "POR-HVAC-991"
+    ping_ms: 3.6
+    default_coding_hex: "0746000200"
+    provenance: {source_url: "https://wiki.mr-fix.info/index.php?title=CAN-BUS_sniffing", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x70E"
+    response_address: "0x778"
+    short_code: "BCM_FRONT"
+    module_number: "09"
+    name: "Front-End Electronics (BCM1 — Lighting, Wipers, Windows)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "991 618 260 06"
+    sw_version: "BCM1-991"
+    cal_id: "POR-BCM1-991"
+    ping_ms: 3.5
+    default_coding_hex: "070E010200"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x715"
+    response_address: "0x77F"
+    short_code: "POSIP_SRS"
+    module_number: "15"
+    name: "POSIP Porsche Side Impact Protection / Airbag (PIWIS Gated)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "991 618 201 05"
+    sw_version: "POSIP-991"
+    cal_id: "POR-SRS-991"
+    ping_ms: 3.4
+    default_coding_hex: "0715009901"
+    provenance: {source_url: "https://wiki.mr-fix.info/index.php?title=CAN-BUS_sniffing", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "porsche_pdk_3stage_teach_in"
+    template_id: "dsg_dct_clutch_kiss_adapt"
+    title: "PDK_TCM — Porsche PDK Guided 3-Stage Calibration (Shift Rods -> Hydraulics -> Clutches)"
+    category: "Transmission & AWD"
+    ecu_address: "0x7E1"
+    uds_service: 49
+    routine_id: "0x20_0x22_0x21"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E1"
+    new_coding_hex: "07E170450002"
+    summary: "Run Porsche PDK full guided calibration in strict firmware sequence: Shift-Rod distance sensors (0x20) -> Hydraulic pressure curves (0x22) -> Clutch K1/K2 kiss-points (0x21)."
+    preconditions: {min_vbat_mv: 12600, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps:
+      - "Complete DME Engine Torque-Loss Adaptation first (coolant >= 80 °C, 3 min A/C OFF + 3 min A/C ON)."
+      - "Verify PDK ATF temperature inside spec window, selector in P, charger >= 12.6 V."
+      - "Archive existing PDK EEPROM/adaptation table into 32 MB Snapshot Vault."
+      - "Execute Stage 1 Shift Rods (0x20) -> Stage 2 Hydraulics (0x22) -> Stage 3 Clutches (0x21) & clear P1731."
+    provenance: {source_url: "https://github.com/brstic/pdk-3000-tool", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+  - id: "porsche_epb_4stage_pad_service"
+    template_id: "epb_pad_service_mode"
+    title: "EPB53 — Porsche EPB 4-Stage Service Mode, Air-Gap Check, Grinding-In & Calibration"
+    category: "Brakes & Steering"
+    ecu_address: "0x752"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0752"
+    new_coding_hex: "0752010201"
+    summary: "Full Porsche EPB maintenance sequence: Move to Assembly Position -> Set L/R Air Gap within 0.2 mm (1.6–2.5 mm spec) -> Grinding-In (steel rotors only, skip PCCB) -> Final Calibration (< 50 °C)."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    params:
+      - {key: "rotor_type", label: "Brake System (STEEL / PCCB_CERAMIC)", default_value: "STEEL"}
+      - {key: "air_gap_mm", label: "Target Air Gap (1.6–2.5 mm)", default_value: "2.0"}
+    steps:
+      - "Chock front wheels, connect >= 12.5 V charger, and archive EPB53 coding to 32 MB Vault."
+      - "Step 1: Command Assembly/Service Position (wait 15 s after motors stop) -> replace pads/shoes."
+      - "Step 2: Measure & adjust L/R air gap within 0.2 mm (1 adjuster click = 0.15 mm)."
+      - "Step 3: Run Grinding-In (steel brakes only; skip on PCCB) -> Step 4: Final Calibration (< 50 °C)."
+    provenance: {source_url: "https://www.diagwiki.com/porsche-electronic-parking-brake-maintenance", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}

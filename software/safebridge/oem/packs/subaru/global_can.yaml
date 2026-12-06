@@ -1,0 +1,201 @@
+id: "subaru_global_can"
+name: "Subaru — Global Platform (SGP / Lineartronic / EyeSight)"
+platform_code: "SUBARU_SGP"
+generation: "2017–2027 (Outback BT, Forester SK, Crosstrek GU, Impreza, WRX VB)"
+model_years: [2017, 2027]
+is_brand_default: true
+platform_notes: "Subaru Global Platform (SGP) over 11-bit HS-CAN (500 kbps). Full ECU tree covering Boxer ECM, Lineartronic CVT TCM, EyeSight Stereo Camera, ABS/VDC/EPB, SRS, BCM, Dashboard, HVAC, EPS, TPMS, and Adaptive Headlights."
+sample_vin: "4S4BTANC5R3184210"
+sample_model: "2024 Subaru Outback / Forester / Crosstrek (SGP)"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "CarCoding Subaru ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/subaru/", scope: "Verified Subaru 11-bit CAN request/response IDs (+0x08)", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM"
+    module_number: "0x7E0"
+    name: "Boxer Engine Control Module (FB25 / FA24 DIT)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "22765-AN520"
+    sw_version: "DENSO-FB25-24"
+    cal_id: "SUB-FB25D-24"
+    ping_ms: 3.2
+    default_coding_hex: "07E0250001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/subaru/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 680.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "TCM_CVT"
+    module_number: "0x7E1"
+    name: "Lineartronic CVT & Active Torque Split AWD TCM"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "31036-AA640"
+    sw_version: "TR580-SGP-24"
+    cal_id: "SUB-CVT-TR580"
+    ping_ms: 3.4
+    default_coding_hex: "07E1058001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/subaru/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7A2"
+    response_address: "0x7AA"
+    short_code: "EYESIGHT"
+    module_number: "0x7A2"
+    name: "EyeSight Gen 4 Stereo Camera & Pre-Collision System"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "87501-AN120"
+    sw_version: "EYESIGHT4-24"
+    cal_id: "SUB-ES4-SGP"
+    ping_ms: 3.5
+    default_coding_hex: "07A2000401"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/subaru/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7B0"
+    response_address: "0x7B8"
+    short_code: "ABS_VDC"
+    module_number: "0x7B0"
+    name: "ABS / Vehicle Dynamics Control & Rear EPB"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "27596-AN080"
+    sw_version: "VDC-SGP-24"
+    cal_id: "SUB-VDC-BT"
+    ping_ms: 3.3
+    default_coding_hex: "07B0010100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/subaru/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x746"
+    response_address: "0x74E"
+    short_code: "EPS"
+    module_number: "0x746"
+    name: "Electric Power Steering"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "34710-AN040"
+    sw_version: "EPS-SGP-24"
+    cal_id: "SUB-EPS-BT"
+    ping_ms: 3.6
+    default_coding_hex: "0746000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/subaru/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x752"
+    response_address: "0x75A"
+    short_code: "BCM"
+    module_number: "0x752"
+    name: "Body Integrated Unit (BIU / BCM)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "88281-AN090"
+    sw_version: "BIU-SGP-24"
+    cal_id: "SUB-BIU-BT"
+    ping_ms: 3.7
+    default_coding_hex: "0752000201"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/subaru/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x783"
+    response_address: "0x78B"
+    short_code: "CLUSTER"
+    module_number: "0x783"
+    name: "Combination Meter Dashboard"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "85002-AN240"
+    sw_version: "METER-SGP-24"
+    cal_id: "SUB-METER-BT"
+    ping_ms: 3.6
+    default_coding_hex: "0783008010"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/subaru/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7C4"
+    response_address: "0x7CC"
+    short_code: "HVAC"
+    module_number: "0x7C4"
+    name: "Dual-Zone Climate Control"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "72311-AN050"
+    sw_version: "HVAC-SGP-24"
+    cal_id: "SUB-HVAC-BT"
+    ping_ms: 3.8
+    default_coding_hex: "07C4000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/subaru/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x780"
+    response_address: "0x788"
+    short_code: "SRS"
+    module_number: "0x780"
+    name: "SRS Airbag Control Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "98221-AN110"
+    sw_version: "SRS-SGP-24"
+    cal_id: "SUB-SRS-BT"
+    ping_ms: 3.5
+    default_coding_hex: "0780009901"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/subaru/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "subaru_cvt_relearn"
+    title: "TCM Lineartronic CVT AT Learning & Fluid Degradation Reset"
+    category: "Transmission & AWD"
+    ecu_address: "0x7E1"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E1"
+    new_coding_hex: "07E1058002"
+    summary: "Run Lineartronic CVT forward/reverse clutch and pulley pressure learning after valve-body or CVTF service."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Raise all 4 wheels safely or follow stationary neutral-learn procedure with CVTF 40–65 °C.", "Snapshot TCM block to Vault and execute AT Learning."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/subaru/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "subaru_vdc_epb_service"
+    title: "ABS/VDC Rear EPB Pad Maintenance Mode & Steering Zero"
+    category: "Brakes & Steering"
+    ecu_address: "0x7B0"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07B0"
+    new_coding_hex: "07B0010101"
+    summary: "Retract rear EPB actuators for pad replacement and re-zero steering/yaw sensors."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps: ["Chock wheels and snapshot VDC state to Vault.", "Execute UDS 0x31 EPB Maintenance Mode."]
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/subaru/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}

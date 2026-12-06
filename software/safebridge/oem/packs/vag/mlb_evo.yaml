@@ -1,0 +1,284 @@
+id: "vag_mlb_evo"
+name: "VAG Group — MLB Evo Platform (Audi A4/A5/A6/A7/A8/Q5/Q7/Q8)"
+platform_code: "MLB_EVO"
+generation: "2016–2027 (Audi A4 B9, A6 C8, Q5 FY, Q7 4M, Q8)"
+model_years: [2016, 2027]
+wmi_prefixes: ["WAU", "WA1"]
+vin_vds_patterns: ["ZZZF4", "ZZZF5", "ZZZFY", "ZZZ4K", "ZZZ4M", "ZZZ4N", "ZZZ8W"]
+vin_vds_required: true
+require_hood_open: true
+powertrains: ["ICE", "DIESEL", "HEV", "PHEV"]
+platform_notes: "Longitudinal MLB Evo architecture (FlexRay internal backbone bridged via 19-Gateway over HS-CAN-FD & DoIP Option 1). Includes 34 Air Suspension Level Control, 46 Central Convenience BCM2, 02 ZF 8HP / DL382 S-Tronic, and SFD2/Component Protection pass-through."
+sample_vin: "WAUZZZF42RA041822"
+sample_model: "2024 Audi A4 B9 / Q7 4M / Porsche Cayenne (MLB Evo)"
+default_mux_mode: "DOIP_OPTION_1"
+
+sources:
+  - {name: "CarCoding Volkswagen/Audi ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/volkswagen/", scope: "MLB Evo 11-bit (+0x6A) & DoIP addressing", license: "CLEAN_ROOM"}
+  - {name: "Ross-Tech VCDS Wiki (MLB Evo)", url: "https://wiki.ross-tech.com/", scope: "Audi B9/4M modules (01/02/03/08/09/17/19/34/44/46/5F/A5) & air suspension calibration", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x710"
+    response_address: "0x77A"
+    short_code: "GW19"
+    module_number: "19"
+    name: "19 — FlexRay / CAN-FD / DoIP Gateway (J533)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "SGW_SFD1"
+    protocol: "DOIP_ISO13400"
+    hw_part: "4M2 907 468 F"
+    sw_version: "0364"
+    cal_id: "EV_Gatew31xAU65x"
+    ping_ms: 1.3
+    default_coding_hex: "030100044F006410"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x222A07", name: "12 V Battery Voltage", value: 12.82, unit: "V", formula: "(256*A + B)/1000 + 4", provenance: {source_url: "https://raw.githubusercontent.com/OBDb/Volkswagen/main/signalsets/v3/default.json", confidence: "COMMUNITY_VERIFIED", license: "CC_BY_SA_4_0"}}
+    sample_dtcs: []
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM01"
+    module_number: "01"
+    name: "01 — Engine Control Module (EA839 V6 / EA888 / V6 TDI)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "4M0 907 559 E"
+    sw_version: "0006"
+    cal_id: "EV_ECM30TFS0114M0"
+    ping_ms: 3.0
+    default_coding_hex: "2A2A00322366010B"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x015C", name: "Engine Oil Temp", value: 96.0, unit: "°C", formula: "A - 40", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "TCM02"
+    module_number: "02"
+    name: "02 — Transmission Control (ZF 8HP AL552 / DL382 S-Tronic)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "4M0 927 158 N"
+    sw_version: "1004"
+    cal_id: "EV_TCMAL552011"
+    ping_ms: 3.1
+    default_coding_hex: "100000"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x713"
+    response_address: "0x77D"
+    short_code: "ABS03"
+    module_number: "03"
+    name: "03 — ABS / ESC / EPB (Bosch ESP9 Premium)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "8W0 907 379 L"
+    sw_version: "0782"
+    cal_id: "EV_ESP9BOSCHAU49X"
+    ping_ms: 2.8
+    default_coding_hex: "0CA4489930A00B9B91A1"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x755"
+    response_address: "0x7BF"
+    short_code: "AIR34"
+    module_number: "34"
+    name: "34 — Adaptive Air Suspension / Ride Level Control (J775)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "4M0 907 777 P"
+    sw_version: "0420"
+    cal_id: "EV_ECP2_AU736"
+    ping_ms: 3.4
+    default_coding_hex: "008003"
+    provenance: {source_url: "https://github.com/ConnorHowell/vag-uds-ids", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x70E"
+    response_address: "0x778"
+    short_code: "BCM09"
+    module_number: "09"
+    name: "09 — Central Electrics BCM1"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "SGW_SFD1"
+    protocol: "DOIP_ISO13400"
+    hw_part: "8W0 907 063 CG"
+    sw_version: "0312"
+    cal_id: "EV_BCM1BOSCHAU736"
+    ping_ms: 1.5
+    default_coding_hex: "07501143C11900CD"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x70D"
+    response_address: "0x777"
+    short_code: "BCM46"
+    module_number: "46"
+    name: "46 — Comfort System BCM2 / Immobilizer Master (SFD2 / SERMI)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "8W0 907 064 EC"
+    sw_version: "0482"
+    cal_id: "EV_BCM2HellaAU736"
+    ping_ms: 1.6
+    default_coding_hex: "013400004FB100C0"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x714"
+    response_address: "0x77E"
+    short_code: "IC17"
+    module_number: "17"
+    name: "17 — Audi Virtual Cockpit"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "SGW_SFD1"
+    protocol: "DOIP_ISO13400"
+    hw_part: "8W5 920 790 H"
+    sw_version: "0417"
+    cal_id: "EV_DashBoardAU736"
+    ping_ms: 1.6
+    default_coding_hex: "05A501C06D800008"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x712"
+    response_address: "0x77C"
+    short_code: "EPS44"
+    module_number: "44"
+    name: "44 — Electromechanical Power Steering"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "8W0 909 144 M"
+    sw_version: "0510"
+    cal_id: "EV_RCEPSAU49X"
+    ping_ms: 3.2
+    default_coding_hex: "90000101"
+    provenance: {source_url: "http://obd-amigos.linuxtech.net/files/amigos_PIDs.pm", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x746"
+    response_address: "0x7B0"
+    short_code: "HVAC08"
+    module_number: "08"
+    name: "08 — 4-Zone Deluxe Climate Control"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "8W0 820 043 R"
+    sw_version: "0204"
+    cal_id: "EV_AirCondiBHTCAU491"
+    ping_ms: 3.4
+    default_coding_hex: "340400092144400D"
+    provenance: {source_url: "https://wiki.mr-fix.info/index.php?title=CAN-BUS_sniffing", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x715"
+    response_address: "0x77F"
+    short_code: "SRS15"
+    module_number: "15"
+    name: "15 — Airbag Control Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500k / 2M CAN-FD"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OEM_SFD2_SERMI"
+    safety_critical: true
+    hw_part: "8W0 959 655 M"
+    sw_version: "0110"
+    cal_id: "EV_AirbaAU49X"
+    ping_ms: 3.2
+    default_coding_hex: "AA40C00000800000"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volkswagen/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x74F"
+    response_address: "0x7B9"
+    short_code: "ADAS_A5"
+    module_number: "A5"
+    name: "A5 — Front Driver Assist Camera (zFAS / MFK)"
+    bus: "DOIP_OPT1"
+    bus_speed: "100BASE-TX DoIP"
+    required_mux: "DOIP_OPTION_1"
+    security_gate: "OEM_SFD2_SERMI"
+    protocol: "DOIP_ISO13400"
+    hw_part: "8W0 907 217 C"
+    sw_version: "0052"
+    cal_id: "EV_BVS_AU491"
+    ping_ms: 1.8
+    default_coding_hex: "0404090600000401"
+    provenance: {source_url: "https://www.geier99.de/wiki/doku.php?id=obdii%3Adiagnoseids", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows:
+  - id: "vag_mlb_air_suspension_cal"
+    title: "34-Air Suspension Ride-Height Reference Calibration"
+    category: "Chassis & Suspension"
+    ecu_address: "0x755"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0755"
+    new_coding_hex: "008004"
+    summary: "Learn four-corner wheel-center-to-fender heights after air spring, compressor, or level sensor replacement."
+    preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: true}
+    params:
+      - {key: "fl_mm", label: "Front-Left Height (mm)", default_value: "416", input_type: "number"}
+      - {key: "fr_mm", label: "Front-Right Height (mm)", default_value: "416", input_type: "number"}
+      - {key: "rl_mm", label: "Rear-Left Height (mm)", default_value: "422", input_type: "number"}
+      - {key: "rr_mm", label: "Rear-Right Height (mm)", default_value: "422", input_type: "number"}
+    steps: ["Park on level alignment rack with doors closed and hood open.", "Archive 34-Level Control block to Vault and run Basic Setting."]
+    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "vag_mlb_bms_coding"
+    title: "19-Gateway 12 V AGM / Lithium Battery Registration"
+    category: "Battery & Electrical"
+    ecu_address: "0x710"
+    uds_service: 46
+    routine_id: "0x2E_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "SGW_SFD1"
+    coding_block_id: "0x0600"
+    new_coding_hex: "009256414F313234"
+    summary: "Register replacement 12 V AGM or LiFePO4 battery capacity, BEM vendor, and serial in Gateway 19."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: true}
+    params:
+      - {key: "battery_ah", label: "Battery Capacity (Ah)", default_value: "92", input_type: "number"}
+      - {key: "vendor", label: "Vendor Code (VAO/JCB/TU3)", default_value: "VAO"}
+    steps: ["Open hood to unlock MLB Evo gateway.", "Snapshot 19-Gateway to Vault and commit new BEM code."]
+    provenance: {source_url: "https://wiki.ross-tech.com/wiki/index.php/Battery_Replacement", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+  - id: "vag_mlb_bcm2_sermi"
+    title: "46-BCM2 Immobilizer & Component Protection (ODIS / SERMI)"
+    category: "Security / OEM Pass-Through"
+    ecu_address: "0x70D"
+    uds_service: 46
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OEM_SFD2_SERMI"
+    coding_block_id: "0x070D"
+    new_coding_hex: "013400004FB100C1"
+    summary: "MLB Evo BCM2 key learning and Component Protection require legal VAG ODIS / EU SERMI pass-through."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: true}
+    steps: ["Enable SafeBridge DoIP Option 1 Pass-Through and launch VAG ODIS / SERMI."]
+    provenance: {source_url: "https://erwin.volkswagen.de/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}

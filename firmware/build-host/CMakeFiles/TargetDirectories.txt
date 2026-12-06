@@ -1,0 +1,5 @@
+/work/firmware/build-host/CMakeFiles/safebridge_core.dir
+/work/firmware/build-host/CMakeFiles/test_safebridge_core.dir
+/work/firmware/build-host/CMakeFiles/test.dir
+/work/firmware/build-host/CMakeFiles/edit_cache.dir
+/work/firmware/build-host/CMakeFiles/rebuild_cache.dir

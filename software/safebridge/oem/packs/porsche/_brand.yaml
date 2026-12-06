@@ -1,0 +1,15 @@
+brand_id: "porsche"
+brand_name: "Porsche AG"
+region: "EU / Global"
+default_platform_id: "porsche_991_981_970_958"
+wmi_prefixes: ["WP0", "WP1"]
+supported_makes: ["Porsche"]
+oem_portal_name: "Porsche PIWIS / PPN / EU SERMI"
+oem_portal_url: "https://pcss-ts.porsche.com/"
+default_powertrains: ["ICE", "DIESEL", "HEV", "PHEV"]
+workflow_templates: ["ALL"]
+sources:
+  - {name: "Porsche TSB 43/10 PDK Calibration & Torque-Loss Adaptation", url: "https://static.nhtsa.gov/odi/tsbs/2020/MC-10177958-0001.pdf", scope: "Official Porsche PDK engine torque-loss precondition & teach-in sequence", license: "CLEAN_ROOM"}
+  - {name: "DiagWiki Porsche EPB Maintenance & Air-Gap Spec", url: "https://www.diagwiki.com/porsche-electronic-parking-brake-maintenance", scope: "4-stage Porsche EPB service position, air-gap adjust, grinding-in & calibration", license: "CLEAN_ROOM"}
+  - {name: "EvmetricsOBD & Pelican Porsche Parameter Reference", url: "https://www.evmetrics.co.uk/obd/ecus.html", scope: "Porsche 0x7E0 DME, 0x7E1 PDK/TCM, 0x710/77A Gateway IBS (22 2A 07), 0x713/77D PSM, 0x70B/775 RDK TPMS", license: "CLEAN_ROOM"}
+  - {name: "pdk-3000-tool Open PDK Teach-In Reference", url: "https://github.com/brstic/pdk-3000-tool", scope: "Panamera 970 / 991 / 981 / 718 PDK guided teach-in order: shift rods (0x20) -> hydraulics (0x22) -> clutches (0x21)", license: "CLEAN_ROOM"}

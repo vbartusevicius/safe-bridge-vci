@@ -1,0 +1,176 @@
+id: "mitsubishi_can_uds"
+name: "Mitsubishi — Outlander PHEV / Eclipse Cross / L200 / ASX (CAN UDS)"
+platform_code: "MITSUBISHI_CAN"
+generation: "2014–2027 (Outlander PHEV, Eclipse Cross PHEV, ASX, L200/Triton)"
+model_years: [2014, 2027]
+is_brand_default: true
+powertrains: ["ICE", "DIESEL", "PHEV"]
+platform_notes: "Mitsubishi HS-CAN (500 kbps) covering ECM (0x7E0), TCM/CVT (0x7E1), PHEV BMU Battery Management (0x761/0x762), OBC On-Board Charger (0x765/0x766), S-AWC All-Wheel Control (0x7B6/0x7B7), ETACS Body Control (0x620/0x504), Instrument Cluster (0x782/0x783), HVAC (0x771/0x772), and Park Sensors (0x763/0x764)."
+sample_vin: "JMBXDGG3WRZ014820"
+sample_model: "2024 Mitsubishi Outlander PHEV / Eclipse Cross / L200"
+default_mux_mode: "DEFAULT_TRIPLE_CAN_FD"
+
+sources:
+  - {name: "CarCoding Mitsubishi ECU Scan Map", url: "https://carcoding.app/en/ecu/brand/mitsubishi/", scope: "Verified Mitsubishi 11-bit CAN request/response IDs", license: "CLEAN_ROOM"}
+
+ecus:
+  - address: "0x7E0"
+    response_address: "0x7E8"
+    short_code: "ECM"
+    module_number: "0x7E0"
+    name: "Engine Control Module (MIVEC / DI-D / PHEV Generator)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "1860D420"
+    sw_version: "MELCO-24"
+    cal_id: "MIT-4B12-PHEV"
+    ping_ms: 3.1
+    default_coding_hex: "07E0240001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mitsubishi/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids:
+      - {pid: "0x010C", name: "Engine RPM", value: 760.0, unit: "rpm", formula: "(256*A + B)/4", provenance: {source_url: "https://obd2pid.com/pids", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x7E1"
+    response_address: "0x7E9"
+    short_code: "TCM"
+    module_number: "0x7E1"
+    name: "Transmission Control Module (INVECS-III CVT / 6AT)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "8631B410"
+    sw_version: "CVT-MIT-24"
+    cal_id: "MIT-TCM-CVT"
+    ping_ms: 3.3
+    default_coding_hex: "07E1000801"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mitsubishi/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x761"
+    response_address: "0x762"
+    short_code: "BMU_HV"
+    module_number: "0x761"
+    name: "PHEV Drive Battery Management Unit (BMU)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    safety_critical: true
+    hw_part: "9499B810"
+    sw_version: "BMU-PHEV-24"
+    cal_id: "MIT-BMU-20KWH"
+    ping_ms: 3.2
+    default_coding_hex: "0761009600"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mitsubishi/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22F45B", name: "PHEV HV Battery SOH (J1979-3)", value: 94.8, unit: "%", formula: "SAE J1979-3 ZEVonUDS", provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+  - address: "0x765"
+    response_address: "0x766"
+    short_code: "OBC"
+    module_number: "0x765"
+    name: "PHEV On-Board Charger & DC-DC Converter"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    hw_part: "9499C120"
+    sw_version: "OBC-PHEV-24"
+    cal_id: "MIT-OBC-GG3"
+    ping_ms: 3.4
+    default_coding_hex: "0765003600"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mitsubishi/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x7B6"
+    response_address: "0x7B7"
+    short_code: "AWC_AWD"
+    module_number: "0x7B6"
+    name: "S-AWC Super All-Wheel Control & ABS/ASC Integration"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    roles: ["AWD", "ABS"]
+    safety_critical: true
+    hw_part: "8631C210"
+    sw_version: "SAWC-MIT-24"
+    cal_id: "MIT-SAWC-GG3"
+    ping_ms: 3.3
+    default_coding_hex: "07B6000400"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mitsubishi/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x620"
+    response_address: "0x504"
+    short_code: "ETACS_BCM"
+    module_number: "0x620"
+    name: "ETACS-ECU Body, Lighting & Comfort Controller"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "8637B610"
+    sw_version: "ETACS-MIT-24"
+    cal_id: "MIT-ETACS-GG3"
+    ping_ms: 3.5
+    default_coding_hex: "0620010400"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mitsubishi/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x782"
+    response_address: "0x783"
+    short_code: "CLUSTER"
+    module_number: "0x782"
+    name: "Combination Meter Instrument Cluster"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "8100C810"
+    sw_version: "METER-MIT-24"
+    cal_id: "MIT-METER-GG3"
+    ping_ms: 3.5
+    default_coding_hex: "0782006000"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mitsubishi/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x771"
+    response_address: "0x772"
+    short_code: "HVAC"
+    module_number: "0x771"
+    name: "Dual-Zone Electric Heat-Pump A/C"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "7820A940"
+    sw_version: "HVAC-MIT-24"
+    cal_id: "MIT-HVAC-GG3"
+    ping_ms: 3.6
+    default_coding_hex: "0771000100"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mitsubishi/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+  - address: "0x763"
+    response_address: "0x764"
+    short_code: "PARK"
+    module_number: "0x763"
+    name: "Ultrasonic Parking Sonar Module"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "OPEN"
+    hw_part: "8638A210"
+    sw_version: "SONAR-MIT-24"
+    cal_id: "MIT-SONAR-GG3"
+    ping_ms: 3.7
+    default_coding_hex: "0763000800"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mitsubishi/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids: []
+    sample_dtcs: []
+
+workflows: []
