@@ -1,0 +1,12 @@
+.git
+.DS_Store
+__pycache__
+*.pyc
+.pytest_cache
+.venv
+build/
+dist/
+*-backups/
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*.lck

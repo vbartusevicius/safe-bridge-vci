@@ -1,0 +1,75 @@
+currency: "EUR"
+last_updated: "2026-12-06"
+pricing_status: "TBD_PROVISIONAL_ESTIMATE"
+retail_price_note: "Retail pricing deferred by founder. Audited provisional 199.00 EUR ex-VAT base SKU (249 EUR pro bundle) modeled after Dec 2026 gate-review COGS reconciliation (relay drivers, OBD/USB ESD, bulk caps, realistic hand-fit/test labor)."
+target_retail_ex_vat_eur: 199.00
+
+margin_guardrails:
+  dtc_min_gross_margin_pct: 55.0
+  distributor_min_gross_margin_pct: 65.0
+  commercial_fail_below_pct: 45.0
+
+nre_estimates_eur:
+  evt_proto_tooling_and_test_harness_est: 1200.0
+  injection_mold_soft_tooling_pc_abs_est: 4500.0
+  eu_ce_red_emc_cra_precompliance_and_lab_est: 11500.0
+  usb_vid_pid_and_driver_ev_code_signing_est: 800.0
+
+bom_highlights_verified_eur_500u_est:
+  stm32h735vgt6_or_h723vgt6_dropin_est: 10.57
+  esp32_c6_mini_1_n8_8mb_est: 3.13
+  tja1462at_canfd_sic_x3_mouser_digikey: 1.98
+  lan8742ai_doip_phy_lcsc_c621425: 0.76
+  g6k_2f_y_dc5_pinmux_relays_x3_lcsc_c2982926: 1.99
+  tja1027t_kline_lline_x2_lcsc_c194371: 0.61
+  ncv7356_swcan_lcsc_c235992: 1.14
+  w25q256jveiq_32mb_snapshot_flash_lcsc_c97522: 2.85
+  tps54360b_buck_lcsc_c524806: 0.40
+  sm8s24ca_load_dump_tvs_lcsc_c151946: 1.10
+  doip_magnetics_j1850_ldo_passives_usbc_rgb_buzzer_est: 3.17
+
+tiers:
+  qty_5:
+    label: "EVT Prototype (5 units, audited Dec 2026 COGS incl. external STM32H735 + ESP32-C6-MINI-1-N8/H8 + J1)"
+    bare_pcb_eur: 12.00
+    smt_parts_eur: 41.50
+    jlc_setup_and_extended_eur: 44.00
+    hand_fit_parts_eur: 20.50
+    enclosure_eur: 18.00
+    fasteners_packaging_eur: 4.50
+    assembly_test_labor_eur: 20.00
+    yield_scrap_eur: 14.50
+    inbound_freight_duties_eur: 14.00
+    landed_cogs_eur: 189.00
+    gross_margin_pct: 5.0
+    notes: "4-layer Standard PCBA (52 unique LCSC lines) + externally sourced U1 STM32H735VGT6 + U2 ESP32-C6-MINI-1-N8/H8 + J1 OBD-M-PCB-16P + PA12-FR shell (~950-1,100 EUR total EVT-5 spend, est.)"
+
+  qty_50:
+    label: "DVT Pilot Batch (50 units, audited Dec 2026 COGS)"
+    bare_pcb_eur: 3.80
+    smt_parts_eur: 33.80
+    jlc_setup_and_extended_eur: 4.60
+    hand_fit_parts_eur: 4.80
+    enclosure_eur: 7.50
+    fasteners_packaging_eur: 3.50
+    assembly_test_labor_eur: 12.50
+    yield_scrap_eur: 5.20
+    inbound_freight_duties_eur: 4.80
+    landed_cogs_eur: 80.50
+    gross_margin_pct: 59.5
+    notes: "Meets >=55% DTC guardrail cleanly at provisional 199 EUR ex-VAT (est.)"
+
+  qty_500:
+    label: "PVT Initial Production (500 units, audited Dec 2026 COGS)"
+    bare_pcb_eur: 1.65
+    smt_parts_eur: 30.20
+    jlc_setup_and_extended_eur: 0.75
+    hand_fit_parts_eur: 2.80
+    enclosure_eur: 2.40
+    fasteners_packaging_eur: 3.00
+    assembly_test_labor_eur: 4.50
+    yield_scrap_eur: 2.50
+    inbound_freight_duties_eur: 2.70
+    landed_cogs_eur: 50.50
+    gross_margin_pct: 74.6
+    notes: "Injection-molded PC/ABS UL94-V0 housing; meets >=55% DTC & >=65% distributor guardrails at 199 EUR ex-VAT (est.)"

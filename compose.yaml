@@ -1,0 +1,53 @@
+services:
+  eda:
+    build:
+      context: .
+      dockerfile: docker/eda/Dockerfile
+    image: safebridge/eda:kicad10.0.8
+    profiles: ["hardware"]
+    working_dir: /work
+    volumes:
+      - .:/work
+      - pip-cache:/root/.cache/pip
+    entrypoint: ["/bin/bash", "-c"]
+
+  cad:
+    build:
+      context: ./docker/cad
+      dockerfile: Dockerfile
+    image: safebridge/cad:1.0
+    profiles: ["hardware"]
+    working_dir: /work
+    volumes:
+      - .:/work
+      - pip-cache:/root/.cache/pip
+    entrypoint: ["/bin/bash", "-c"]
+
+  fw:
+    build:
+      context: ./docker/fw
+      dockerfile: Dockerfile
+    image: safebridge/fw:1.0
+    profiles: ["firmware"]
+    working_dir: /work
+    environment:
+      - BUILD_DIR=/tmp/fw-build
+    volumes:
+      - .:/work
+      - fw-build-cache:/tmp/fw-build
+    entrypoint: ["/bin/bash", "-c"]
+
+  lint:
+    build:
+      context: ./docker/lint
+      dockerfile: Dockerfile
+    image: safebridge/lint:1.0
+    profiles: ["lint"]
+    working_dir: /work
+    volumes:
+      - .:/work
+    entrypoint: ["/bin/bash", "-c"]
+
+volumes:
+  pip-cache:
+  fw-build-cache:

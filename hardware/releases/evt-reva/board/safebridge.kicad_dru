@@ -1,0 +1,26 @@
+(version 1)
+
+# JLCPCB 4-Layer Standard PCBA + Automotive 60 V Clearance Design Rules
+# Do NOT relax these constraints without datasheet/fab evidence (Core Law #3).
+
+(rule "jlcpcb_4layer_min_clearance"
+  (constraint clearance (min 0.127mm)))
+
+(rule "jlcpcb_4layer_min_track"
+  (constraint track_width (min 0.127mm)))
+
+(rule "jlcpcb_standard_via"
+  # JLCPCB 4-layer standard $0-surcharge via capability is 0.40mm/0.20mm min; 0.45mm/0.25mm provides comfortable fab margin for 0.5mm LQFP/QFN/USB-C fanout
+  (constraint via_diameter (min 0.45mm))
+  (constraint hole_size (min 0.25mm)))
+
+(rule "jlcpcb_4layer_hole_clearance"
+  # JLCPCB 4-layer hole-to-copper capability is 0.20mm; 0.22mm matches 0.45/0.25mm via annular ring + 0.127mm clearance
+  (constraint hole_clearance (min 0.22mm)))
+
+(rule "board_edge_clearance"
+  (constraint edge_clearance (min 0.30mm)))
+
+(rule "automotive_vbat_60v_clearance"
+  (condition "A.NetName == 'VBAT_RAW' || A.NetName == 'VBAT_FUSED' || A.NetName == 'VBAT_PROT'")
+  (constraint clearance (min 0.30mm)))

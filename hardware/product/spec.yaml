@@ -1,0 +1,380 @@
+schema_version: "1.0"
+product:
+  name: "SafeBridge VCI"
+  revision: "RevA"
+  date: "2026-12-05"
+  form_factor: "direct_plug_j1962_usbc"
+
+mechanical:
+  enclosure_mm:
+    length_incl_shroud: 76.4
+    body_length: 60.4
+    j1962_shroud_protrusion: 16.0
+    width: 46.0
+    height: 26.0
+    wall_thickness: 2.0
+    pcb_x_clearance_per_side: 0.2
+    material: "PA12-FR (MJF EVT, UL94-V0) / PC-ABS UL94-V0 (PVT)"
+    pcb_mounting_hole_dia: 2.7
+    pcb_mounting_pitch_x: 49.0
+    pcb_mounting_pitch_y: 34.0
+  pcb_mm:
+    width: 56.0
+    height: 41.0
+    thickness: 1.6
+    layers: 4
+    copper_outer_oz: 1.0
+    copper_inner_oz: 1.0
+    max_component_height_top_mm: 8.5
+    max_component_height_bot_mm: 3.0
+
+safety_contracts:
+  vbat_operating_min_v: 6.0
+  vbat_operating_max_v: 32.0
+  vbat_write_interlock_min_v: 12.4
+  vbat_sag_interlock_v_per_100ms: 0.3
+  stationary_write_max_speed_kmh: 0.0
+  ev_sleep_max_ma: 0.50
+  ev_sleep_design_target_ma: 0.20
+  iso7637_2_pulse5b_clamp_max_v: 45.0
+  reverse_polarity_min_v: -24.0
+  usb_backfeed_to_vbat_max_v: 0.1
+
+power_rails:
+  VBAT_RAW: "J1962 Pin 16 raw vehicle battery (6-32 V nom, +/- transients)"
+  VBAT_PROT: "Post reverse-polarity P-MOSFET + SM8S24A ISO 7637-2 TVS + polyfuse"
+  P5V_MAIN: "TPS54360BDDAR 5.0 V 3.5 A buck (shutdown by MAIN_5V_BUCK_EN in EV sleep)"
+  P3V3_AON: "Always-on 60 V ultra-low-Iq LDO (TPS7A1633, <5 uA Iq) feeding P3V3_MCU in sleep"
+  P3V3_MCU: "Always-coherent MCU domain (ideal-diode OR of P3V3_AON in sleep & P3V3_MAIN when active; guarantees |VDD-VDDA|<0.05V)"
+  P3V3_MAIN: "Switched 3.3 V high-current digital rail from P5V_MAIN for active peripherals (Flash, CAN VIO, PHY, MUX)"
+  P3V3_ETH_A: "Ferrite-filtered 3.3 V analog rail from P3V3_MAIN for LAN8742AI VDD1A/VDD2A & 49.9R terminations"
+  P3V3_ESP: "High-side load-switched 3.3 V rail for ESP32-C6-MINI-1 (0 uA in wired flash / sleep)"
+  VBUS_5V: "USB-C 5 V host sense & isolated OR-ing rail (never back-feeds VBAT_PROT)"
+  P8V_J1850: "Switched 8.0 V LDO rail for SAE J1850 VPW TX driver"
+
+critical_bom:
+  U1:
+    role: "Real-Time Automotive Protocol MCU (550MHz Cortex-M7 + HW CRYP AES-GCM / HASH / PKA for DoIP TLS 1.3 & EU CRA)"
+    mpn: "STM32H735VGT6"
+    manufacturer: "STMicroelectronics"
+    lcsc: "HAND_FIT"
+    jlc_class: "ConsignOrHandFit"
+    dual_source: "DigiKey 497-STM32H735VGT6-ND | Mouser 511-STM32H735VGT6"
+    package: "LQFP-100_14x14mm_P0.5mm"
+    height_mm: 1.60
+    datasheet_ref: "ST DS13312 Rev 4 (ordered externally via DigiKey/Mouser; consign to JLCPCB or hot-air reflow)"
+  U2:
+    role: "Wi-Fi 6 + BLE 5.3 Sophisticated Web-UI & OTA Host Module (8 MB Flash, CE RED SN23C0148 / FCC 2AC7Z-ESPC6MINI1)"
+    mpn: "ESP32-C6-MINI-1-N8"
+    manufacturer: "Espressif Systems"
+    lcsc: "HAND_FIT"
+    jlc_class: "ConsignOrHandFit"
+    dual_source: "Mouser 492-ESP32-C6-MINI-1-N8 | DigiKey 1965-ESP32-C6-MINI-1-N8-ND"
+    package: "ESP32-C6-MINI-1_13.2x16.6mm"
+    height_mm: 2.40
+    datasheet_ref: "Espressif ESP32-C6-MINI-1 Datasheet v1.5 (8 MB Flash mandatory; ordered via Mouser/DigiKey)"
+  U3:
+    role: "CAN-FD SIC Transceiver Ch1 (Primary HS-CAN Pins 6/14, 8 Mbps; pin-for-pin ready for NXP TJA1482 20Mbps CAN SIC XL)"
+    mpn: "TJA1462AT/0Z"
+    manufacturer: "NXP Semiconductors"
+    lcsc: "C3234095"
+    jlc_class: "Extended"
+    dual_source: "TI TCAN1462VDRQ1 | NXP TJA1482 (CAN SIC XL 20Mbps pin-for-pin future drop-in, preproduction Dec 2026)"
+    package: "SOIC-8_3.9x4.9mm_P1.27mm"
+    height_mm: 1.75
+    datasheet_ref: "NXP TJA1462 Rev 3.0 (Feb 2025)"
+  U4:
+    role: "CAN-FD SIC Transceiver Ch2 (MS-CAN / K1 NC Pins 3/11, 8 Mbps)"
+    mpn: "TJA1462AT/0Z"
+    manufacturer: "NXP Semiconductors"
+    lcsc: "C3234095"
+    jlc_class: "Extended"
+    dual_source: "TI TCAN1462VDRQ1 | Mouser 771-TJA1462AT/0Z"
+    package: "SOIC-8_3.9x4.9mm_P1.27mm"
+    height_mm: 1.75
+    datasheet_ref: "NXP TJA1462 Rev 3.0 (Feb 2025)"
+  U5:
+    role: "CAN-FD SIC Transceiver Ch3 (Vendor CAN / K3 NC Pins 12/13, 8 Mbps)"
+    mpn: "TJA1462AT/0Z"
+    manufacturer: "NXP Semiconductors"
+    lcsc: "C3234095"
+    jlc_class: "Extended"
+    dual_source: "TI TCAN1462VDRQ1 | Mouser 771-TJA1462AT/0Z"
+    package: "SOIC-8_3.9x4.9mm_P1.27mm"
+    height_mm: 1.75
+    datasheet_ref: "NXP TJA1462 Rev 3.0 (Feb 2025)"
+  U6:
+    role: "DoIP 100BASE-TX Industrial Ethernet RMII PHY (-40 to +85 C)"
+    mpn: "LAN8742AI-CZ-TR"
+    manufacturer: "Microchip Technology"
+    lcsc: "C621425"
+    jlc_class: "Extended"
+    dual_source: "Microchip KSZ8081RNAIA-TR (C145623) | DigiKey LAN8742AI-CZ-CT-ND"
+    package: "VQFN-24-1EP_4x4mm_P0.5mm"
+    height_mm: 0.90
+    datasheet_ref: "Microchip DS00001989A"
+  T1:
+    role: "DoIP 100BASE-TX 1:1 Isolation Magnetics (1650 Vrms, -40..+85C)"
+    mpn: "HX1188NLT"
+    manufacturer: "Pulse Electronics"
+    lcsc: "C9363"
+    jlc_class: "Extended"
+    dual_source: "Pulse HX1188NL (C6176011) | HanRun H1102NLT (C18584, 72k in stock)"
+    package: "SOIC-16W_12.7x9.4mm_P1.27mm"
+    height_mm: 5.97
+    datasheet_ref: "Pulse HX1188NLT (56,120 in stock @ LCSC)"
+  K1:
+    role: "OBD Pin-Mux Relay (Pins 3/11: NC=CAN2 MS-CAN, NO=DoIP Opt1 RX)"
+    mpn: "G6K-2F-Y DC5"
+    manufacturer: "Omron Electronics"
+    lcsc: "C2982926"
+    jlc_class: "Extended"
+    dual_source: "Mouser 653-G6K-2F-Y-DC5 | DigiKey Z2673CT-ND"
+    package: "Omron_G6K-2F-Y_10.0x6.5mm"
+    height_mm: 5.20
+    datasheet_ref: "Omron G6K (-Y Telcordia 2500V, 3.2mm coil-contact / 2.2mm contact pitch)"
+  K2:
+    role: "OBD Pin-Mux Relay (Pins 1/9: NC=SW-CAN/Vendor, NO=DoIP Opt2 RX)"
+    mpn: "G6K-2F-Y DC5"
+    manufacturer: "Omron Electronics"
+    lcsc: "C2982926"
+    jlc_class: "Extended"
+    dual_source: "Mouser 653-G6K-2F-Y-DC5 | DigiKey Z2673CT-ND"
+    package: "Omron_G6K-2F-Y_10.0x6.5mm"
+    height_mm: 5.20
+    datasheet_ref: "Omron G6K (-Y)"
+  K3:
+    role: "OBD Pin-Mux Relay (Pins 12/13: NC=CAN3/FEPS, NO=DoIP TX Opt1&2)"
+    mpn: "G6K-2F-Y DC5"
+    manufacturer: "Omron Electronics"
+    lcsc: "C2982926"
+    jlc_class: "Extended"
+    dual_source: "Mouser 653-G6K-2F-Y-DC5 | DigiKey Z2673CT-ND"
+    package: "Omron_G6K-2F-Y_10.0x6.5mm"
+    height_mm: 5.20
+    datasheet_ref: "Omron G6K (-Y)"
+  U7:
+    role: "ISO 9141-2 / KWP2000 K-Line Transceiver (Pin 7, NO Dominant Timeout)"
+    mpn: "TJA1027T/20/1J"
+    manufacturer: "NXP Semiconductors"
+    lcsc: "C194371"
+    jlc_class: "Extended"
+    dual_source: "TI TLIN1027DRQ1 (C2870086) | Mouser 771-TJA1027T/20/1J"
+    package: "SOIC-8_3.9x4.9mm_P1.27mm"
+    height_mm: 1.75
+    datasheet_ref: "NXP TJA1027 Rev 3 (Dec 2018)"
+  U8:
+    role: "ISO 9141-2 / KWP2000 L-Line Transceiver (Pin 15, NO Dominant Timeout)"
+    mpn: "TJA1027T/20/1J"
+    manufacturer: "NXP Semiconductors"
+    lcsc: "C194371"
+    jlc_class: "Extended"
+    dual_source: "TI TLIN1027DRQ1 (C2870086)"
+    package: "SOIC-8_3.9x4.9mm_P1.27mm"
+    height_mm: 1.75
+    datasheet_ref: "NXP TJA1027 Rev 3 (Dec 2018)"
+  U9:
+    role: "GM Single-Wire CAN (GMLAN) Transceiver (Pin 1, 33.3/83.3 kbps + HV Wake)"
+    mpn: "NCV7356D1R2G"
+    manufacturer: "onsemi"
+    lcsc: "C235992"
+    jlc_class: "Extended"
+    dual_source: "Newark 79Y9437 | onsemi NCV7356D2R2G"
+    package: "SOIC-8_3.9x4.9mm_P1.27mm"
+    height_mm: 1.75
+    datasheet_ref: "onsemi NCV7356/D"
+  U10:
+    role: "Onboard Anti-Brick Snapshot Vault (32 MB / 256 Mbit SPI NOR Flash, SPI4)"
+    mpn: "W25Q256JVEIQ"
+    manufacturer: "Winbond Electronics"
+    lcsc: "C97522"
+    jlc_class: "Extended"
+    dual_source: "DigiKey 256-W25Q256JVEIQ-TUBE-ND (41,202 in stock) | Infineon S25FL256LAGNFI010"
+    package: "WSON-8-1EP_8x6mm_P1.27mm"
+    height_mm: 0.80
+    datasheet_ref: "Winbond W25Q256JV Rev G (2.7-3.6V, 133MHz, 6,813 in stock @ LCSC C97522)"
+  U11:
+    role: "Primary 60 V Automotive Buck Converter (VBAT_PROT -> P5V_MAIN, 3.5 A)"
+    mpn: "TPS54360BDDAR"
+    manufacturer: "Texas Instruments"
+    lcsc: "C524806"
+    jlc_class: "Extended"
+    dual_source: "TI TPS54260DGQR (C51800) | DigiKey 296-TPS54360BDDARCT-ND"
+    package: "HSOIC-8-1EP_3.9x4.9mm_P1.27mm"
+    height_mm: 1.70
+    datasheet_ref: "TI SNVSB93 (Dec 2018)"
+  U12:
+    role: "Always-On 60 V Ultra-Low-Iq LDO (VBAT_PROT -> P3V3_AON, 5 uA Iq)"
+    mpn: "TPS7A1633DGNR"
+    manufacturer: "Texas Instruments"
+    lcsc: "C181239"
+    jlc_class: "Extended"
+    dual_source: "Mouser 595-TPS7A1633DGNR | DigiKey 296-37846-1-ND"
+    package: "MSOP-8-1EP_3x3mm_P0.65mm"
+    height_mm: 1.10
+    datasheet_ref: "TI SBVS171 (C181239 live in stock)"
+  U13:
+    role: "FDCAN3 Dual SPDT 2:1 Bus Switch (TX & RX between CAN-FD Ch3 and GM SW-CAN)"
+    mpn: "TS3A24157DRCR"
+    manufacturer: "Texas Instruments"
+    lcsc: "C130680"
+    jlc_class: "Extended"
+    dual_source: "TI TS3A24159DGSR | DigiKey 296-24372-1-ND"
+    package: "VSON-10_3x3mm_P0.5mm"
+    height_mm: 1.00
+    datasheet_ref: "TI SCDS221"
+  D1:
+    role: "ISO 7637-2 Pulse 1 & 5a/5b Bidirectional Load-Dump TVS (6.6 kW, +/-24 Vrwm, 38.9 Vcl)"
+    mpn: "SM8S24CA"
+    manufacturer: "Vishay / Littelfuse / BORN"
+    lcsc: "C151946"
+    jlc_class: "Extended"
+    dual_source: "Vishay SM8S24CAHE3_A/I (AEC-Q101, Mouser/DigiKey)"
+    package: "DO-218AB"
+    height_mm: 4.80
+    datasheet_ref: "Vishay SM8S Bidirectional Series (survives -24V reverse battery without tripping F1)"
+  Q1:
+    role: "Reverse-Polarity Protection P-MOSFET (-60 V, -12 A, 11.5 mOhm, SOP-8L)"
+    mpn: "SP60P11P8"
+    manufacturer: "Siliup"
+    lcsc: "C41355205"
+    jlc_class: "Extended"
+    dual_source: "Vishay SQJ461EP-T1_GE3 (-60V) | TECH PUBLIC TPM6060PD56 (C7472879, -60V)"
+    package: "SOIC-8_3.9x4.9mm_P1.27mm"
+    height_mm: 1.75
+    datasheet_ref: "Siliup SP60P11P8 (-60V Vds, 11.5mOhm @10V, 904 in stock @ LCSC)"
+  J1:
+    role: "SAE J1962 16-Pin Male Direct-Plug OBD-II Connector (Type A, 12V/24V)"
+    mpn: "OBD-M-PCB-16P"
+    manufacturer: "Cactus Electronics / OBD2-Shop"
+    lcsc: "HAND_FIT"
+    jlc_class: "HandFit"
+    dual_source: "OBD2-Shop 110169 | M4KEY J1962-M-90"
+    package: "J1962_Male_16P_PCB"
+    height_mm: 17.50
+    datasheet_ref: "SAE J1962 / ISO 15031-3"
+  J2:
+    role: "Recessed USB-C 16-Pin Receptacle (Wired J2534/D-PDU + Debug)"
+    mpn: "TYPE-C-31-M-12"
+    manufacturer: "Korean Hroparts Elec"
+    lcsc: "C165948"
+    jlc_class: "Basic"
+    dual_source: "GCT USB4105-GF-A | Molex 2169900001"
+    package: "USB_C_Receptacle_HRO_TYPE-C-31-M-12"
+    height_mm: 3.26
+    datasheet_ref: "HRO TYPE-C-31-M-12"
+
+derived:
+  mcu_part: "STM32H735VGT6"
+  mcu_package: "LQFP-100"
+  # Authoritative zero-conflict pinout verified against ST DS13313 Rev 5
+  mcu_pins:
+    # SPI4 — Onboard Snapshot Vault (W25Q128JVSIQ, zero conflict with FDCAN3)
+    1:  {port: "PE2",  net: "FLASH_SCK",        af: "AF5_SPI4_SCK",     dir: "OUT"}
+    2:  {port: "PE3",  net: "ESP_SPI_NSS",      af: "GPIO_OUT",         dir: "OUT"}
+    3:  {port: "PE4",  net: "FLASH_NCS",        af: "GPIO_OUT",         dir: "OUT"}
+    4:  {port: "PE5",  net: "FLASH_MISO",       af: "AF5_SPI4_MISO",    dir: "IN"}
+    5:  {port: "PE6",  net: "FLASH_MOSI",       af: "AF5_SPI4_MOSI",    dir: "OUT"}
+    6:  {port: "VBAT", net: "P3V3_MCU",         af: "PWR",              dir: "PWR"}
+    7:  {port: "PC13", net: "BTN_WAKE_N",       af: "GPIO_WKUP",        dir: "IN"}
+    8:  {port: "PC14", net: "OSC32_IN",         af: "LSE",              dir: "IN"}
+    9:  {port: "PC15", net: "OSC32_OUT",        af: "LSE",              dir: "OUT"}
+    10: {port: "VSS",  net: "GND",              af: "GND",              dir: "PWR"}
+    11: {port: "VDD",  net: "P3V3_MCU",         af: "PWR",              dir: "PWR"}
+    12: {port: "PH0",  net: "HSE_25M_IN",       af: "HSE",              dir: "IN"}
+    13: {port: "PH1",  net: "HSE_25M_OUT",      af: "HSE",              dir: "OUT"}
+    14: {port: "NRST", net: "MCU_NRST",         af: "RESET",            dir: "IN"}
+    15: {port: "PC0",  net: "ESP_PWR_EN",       af: "GPIO_OUT",         dir: "OUT"}
+    # Ethernet RMII MDC
+    16: {port: "PC1",  net: "ETH_MDC",          af: "AF11_ETH_MDC",     dir: "OUT"}
+    17: {port: "PC2_C",net: "VBAT_DIV_EN",      af: "GPIO_OUT",         dir: "OUT"}
+    18: {port: "PC3_C",net: "ETH_PHY_RST_N",    af: "GPIO_OUT",         dir: "OUT"}
+    19: {port: "VSSA", net: "GND",              af: "GND",              dir: "PWR"}
+    20: {port: "VREF+",net: "P3V3_MCU_A",       af: "PWR_ANA",          dir: "PWR"}
+    21: {port: "VDDA", net: "P3V3_MCU_A",       af: "PWR_ANA",          dir: "PWR"}
+    # Analog Guard + RMII Ethernet
+    22: {port: "PA0",  net: "ADC_VBAT_SENSE",   af: "ADC1_INP16_WKUP1", dir: "ANA"}
+    23: {port: "PA1",  net: "ETH_REF_CLK",      af: "AF11_ETH_REF_CLK", dir: "IN"}
+    24: {port: "PA2",  net: "ETH_MDIO",         af: "AF11_ETH_MDIO",    dir: "BI"}
+    25: {port: "PA3",  net: "ADC_VBAT_RIPPLE",  af: "ADC1_INP15",       dir: "ANA"}
+    26: {port: "VSS",  net: "GND",              af: "GND",              dir: "PWR"}
+    27: {port: "VDD",  net: "P3V3_MCU",         af: "PWR",              dir: "PWR"}
+    28: {port: "PA4",  net: "ADC_DOIP_PIN8",    af: "ADC1_INP18",       dir: "ANA"}
+    29: {port: "PA5",  net: "ADC_PIN1_IGN",     af: "ADC1_INP19",       dir: "ANA"}
+    30: {port: "PA6",  net: "ADC_BOARD_TEMP",   af: "ADC1_INP3",        dir: "ANA"}
+    31: {port: "PA7",  net: "ETH_CRS_DV",       af: "AF11_ETH_CRS_DV",  dir: "IN"}
+    32: {port: "PC4",  net: "ETH_RXD0",         af: "AF11_ETH_RXD0",    dir: "IN"}
+    33: {port: "PC5",  net: "ETH_RXD1",         af: "AF11_ETH_RXD1",    dir: "IN"}
+    # CAN Standby + ESP32 control + J1850 + LEDs
+    34: {port: "PB0",  net: "CAN1_STB",         af: "GPIO_OUT",         dir: "OUT"}
+    35: {port: "PB1",  net: "CAN2_STB",         af: "GPIO_OUT",         dir: "OUT"}
+    36: {port: "PB2",  net: "BOOT1_GND",        af: "GPIO_IN",          dir: "IN"}
+    37: {port: "PE7",  net: "ESP_EN",           af: "GPIO_OUT",         dir: "OUT"}
+    38: {port: "PE8",  net: "ESP_IRQ",          af: "GPIO_IN",          dir: "IN"}
+    39: {port: "PE9",  net: "J1850_RX_CAP",     af: "AF1_TIM1_CH1",     dir: "IN"}
+    40: {port: "PE10", net: "ESP_BOOT_N",       af: "GPIO_OUT",         dir: "OUT"}
+    41: {port: "PE11", net: "J1850_TX_DRV",     af: "AF1_TIM1_CH2",     dir: "OUT"}
+    42: {port: "PE12", net: "J1850_MODE_PWM",   af: "GPIO_OUT",         dir: "OUT"}
+    43: {port: "PE13", net: "LED_RGB_DIN",      af: "TIM1_CH3",         dir: "OUT"}
+    44: {port: "PE14", net: "USB_VBUS_SENSE",   af: "GPIO_IN",          dir: "IN"}
+    45: {port: "PE15", net: "J1850_PWR_EN",     af: "GPIO_OUT",         dir: "OUT"}
+    # Buzzer + RMII TX + SPI2 to ESP32-C6
+    46: {port: "PB10", net: "BUZZER_PWM",       af: "AF1_TIM2_CH3",     dir: "OUT"}
+    47: {port: "PB11", net: "ETH_TX_EN",        af: "AF11_ETH_TX_EN",   dir: "OUT"}
+    48: {port: "VCAP", net: "MCU_VCAP1",        af: "PWR_CAP",          dir: "PWR"}
+    49: {port: "VSS",  net: "GND",              af: "GND",              dir: "PWR"}
+    50: {port: "VDD",  net: "P3V3_MCU",         af: "PWR",              dir: "PWR"}
+    51: {port: "PB12", net: "ETH_TXD0",         af: "AF11_ETH_TXD0",    dir: "OUT"}
+    52: {port: "PB13", net: "ETH_TXD1",         af: "AF11_ETH_TXD1",    dir: "OUT"}
+    53: {port: "PB14", net: "ESP_SPI_MISO",     af: "AF5_SPI2_MISO",    dir: "IN"}
+    54: {port: "PB15", net: "ESP_SPI_MOSI",     af: "AF5_SPI2_MOSI",    dir: "OUT"}
+    # Relay Mux + FDCAN3 + DoIP Activation + SWCAN Mux
+    55: {port: "PD8",  net: "RLY_K1_DOIP_OPT1", af: "GPIO_OUT",         dir: "OUT"}
+    56: {port: "PD9",  net: "RLY_K2_DOIP_OPT2", af: "GPIO_OUT",         dir: "OUT"}
+    57: {port: "PD10", net: "RLY_K3_DOIP_TX",   af: "GPIO_OUT",         dir: "OUT"}
+    58: {port: "PD11", net: "FEPS_18V_EN",      af: "GPIO_OUT",         dir: "OUT"}
+    59: {port: "PD12", net: "FDCAN3_RX",        af: "AF5_FDCAN3_RX",    dir: "IN"}
+    60: {port: "PD13", net: "FDCAN3_TX",        af: "AF5_FDCAN3_TX",    dir: "OUT"}
+    61: {port: "PD14", net: "DOIP_ACT_5V_EN",   af: "GPIO_OUT",         dir: "OUT"}
+    62: {port: "PD15", net: "CAN3_SWCAN_SEL",   af: "GPIO_OUT",         dir: "OUT"}
+    # L-Line USART6 + MCO1 + USB-C Full-Speed (Embedded PHY) + SWD
+    63: {port: "PC6",  net: "LLINE_TX",         af: "AF7_USART6_TX",    dir: "OUT"}
+    64: {port: "PC7",  net: "LLINE_RX",         af: "AF7_USART6_RX",    dir: "IN"}
+    65: {port: "PC8",  net: "LLINE_SLP_N",      af: "GPIO_OUT",         dir: "OUT"}
+    66: {port: "PC9",  net: "KLINE_PULLUP_EN",  af: "GPIO_OUT",         dir: "OUT"}
+    67: {port: "PA8",  net: "ETH_MCO_25M",      af: "AF0_MCO1",         dir: "OUT"}
+    68: {port: "PA9",  net: "ESP_UART_TX",      af: "AF7_USART1_TX",    dir: "OUT"}
+    69: {port: "PA10", net: "ESP_UART_RX",      af: "AF7_USART1_RX",    dir: "IN"}
+    70: {port: "PA11", net: "USB_FS_DM",        af: "AF10_OTG_HS_DM",   dir: "BI"}
+    71: {port: "PA12", net: "USB_FS_DP",        af: "AF10_OTG_HS_DP",   dir: "BI"}
+    72: {port: "PA13", net: "SWDIO",            af: "AF0_SWDIO",        dir: "BI"}
+    73: {port: "VCAP", net: "MCU_VCAP2",        af: "PWR_CAP",          dir: "PWR"}
+    74: {port: "VSS",  net: "GND",              af: "GND",              dir: "PWR"}
+    75: {port: "VDD",  net: "P3V3_MCU",         af: "PWR",              dir: "PWR"}
+    76: {port: "PA14", net: "SWCLK",            af: "AF0_SWCLK",        dir: "IN"}
+    77: {port: "PA15", net: "DOIP_SENSE_EN",    af: "GPIO_OUT",         dir: "OUT"}
+    # SW-CAN Modes + Main Buck EN + FDCAN1 + SPI2 SCK + K-Line USART2
+    78: {port: "PC10", net: "SWCAN_MODE0",      af: "GPIO_OUT",         dir: "OUT"}
+    79: {port: "PC11", net: "SWCAN_MODE1",      af: "GPIO_OUT",         dir: "OUT"}
+    80: {port: "PC12", net: "MAIN_5V_BUCK_EN",  af: "GPIO_OUT",         dir: "OUT"}
+    81: {port: "PD0",  net: "FDCAN1_RX",        af: "AF9_FDCAN1_RX",    dir: "IN"}
+    82: {port: "PD1",  net: "FDCAN1_TX",        af: "AF9_FDCAN1_TX",    dir: "OUT"}
+    83: {port: "PD2",  net: "CAN3_TERM_120_EN", af: "GPIO_OUT",         dir: "OUT"}
+    84: {port: "PD3",  net: "ESP_SPI_SCK",      af: "AF5_SPI2_SCK",     dir: "OUT"}
+    85: {port: "PD4",  net: "KLINE_SLP_N",      af: "GPIO_OUT",         dir: "OUT"}
+    86: {port: "PD5",  net: "KLINE_TX",         af: "AF7_USART2_TX",    dir: "OUT"}
+    87: {port: "PD6",  net: "KLINE_RX",         af: "AF7_USART2_RX",    dir: "IN"}
+    88: {port: "PD7",  net: "P3V3_MAIN_EN",     af: "GPIO_OUT",         dir: "OUT"}
+    # SWO + FDCAN2 + CAN3 STB + Termination Enables
+    89: {port: "PB3",  net: "SWO",              af: "AF0_SWO",          dir: "OUT"}
+    90: {port: "PB4",  net: "FLASH_WP_N",       af: "GPIO_OUT",         dir: "OUT"}
+    91: {port: "PB5",  net: "FDCAN2_RX",        af: "AF9_FDCAN2_RX",    dir: "IN"}
+    92: {port: "PB6",  net: "FDCAN2_TX",        af: "AF9_FDCAN2_TX",    dir: "OUT"}
+    93: {port: "PB7",  net: "CAN3_STB",         af: "GPIO_OUT",         dir: "OUT"}
+    94: {port: "BOOT0",net: "MCU_BOOT0",        af: "BOOT",             dir: "IN"}
+    95: {port: "PB8",  net: "CAN1_TERM_120_EN", af: "GPIO_OUT",         dir: "OUT"}
+    96: {port: "PB9",  net: "CAN2_TERM_120_EN", af: "GPIO_OUT",         dir: "OUT"}
+    97: {port: "PE0",  net: "FLASH_HOLD_N",     af: "GPIO_OUT",         dir: "OUT"}
+    98: {port: "PE1",  net: "TEST_LOOPBACK_EN", af: "GPIO_OUT",         dir: "OUT"}
+    99: {port: "VSS",  net: "GND",              af: "GND",              dir: "PWR"}
+    100: {port: "VDD",  net: "P3V3_MCU",         af: "PWR",              dir: "PWR"}

@@ -1,0 +1,29 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Build & Generated Artifacts
+build/
+hardware/build/
+mechanical/build/
+dist/
+*.log
+*.tmp
+*.erc
+*_sklib.py
+
+# KiCad backups & caches
+*-backups/
+fp-info-cache
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*.lck

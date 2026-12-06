@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SafeBridge VCI — Offline Diagnostic &amp; Anti-Brick Console</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <strong>SafeBridge VCI</strong>
+      <span class="badge">OFFLINE CORE</span>
+      <span id="connState" class="badge warn">CONNECTING</span>
+    </div>
+    <div class="guardian" id="guardianBar">
+      <span class="metric">VBAT: <strong id="vbatVal">--.- V</strong></span>
+      <span class="metric">Ripple: <strong id="rippleVal">--- mV</strong></span>
+      <span class="metric">Speed: <strong id="speedVal">-- km/h</strong></span>
+      <span class="metric">Temp: <strong id="tempVal">-- &deg;C</strong></span>
+      <span id="guardBadge" class="badge warn">WRITE GUARD</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="scan">1. Scan &amp; DTCs</button>
+    <button class="tab" data-tab="replace">2. Part Replacement</button>
+    <button class="tab" data-tab="vault">3. Snapshot Vault (32 MB)</button>
+    <button class="tab" data-tab="system">4. Bus Mux &amp; Dual-MCU OTA</button>
+  </nav>
+
+  <main>
+    <section id="tab-scan" class="panel active">
+      <div class="row">
+        <h2>Classic OBD-II / UDS / OBDonUDS / ZEVonUDS</h2>
+        <div class="actions">
+          <button id="btnScan" class="primary">Full System Scan</button>
+          <button id="btnClearDtc" class="danger">Clear DTCs (0x14)</button>
+        </div>
+      </div>
+      <table class="data-table">
+        <thead><tr><th>ECU</th><th>Code</th><th>FTB</th><th>Status</th><th>Description</th></tr></thead>
+        <tbody id="dtcBody"><tr><td colspan="5" class="muted">No scan run yet. Plug into J1962 DLC and press Full System Scan.</td></tr></tbody>
+      </table>
+    </section>
+
+    <section id="tab-replace" class="panel">
+      <h2>Precondition-Aware Guided Part Replacement</h2>
+      <p class="muted">Every mutating routine enforces VBAT &ge; 12.4 V, 0 km/h stationary lock, and mandatory 32 MB Snapshot Vault backup first.</p>
+      <div class="grid" id="workflowGrid"></div>
+      <div class="precond-box" id="precondBox">Select a guided workflow to verify live vehicle preconditions.</div>
+    </section>
+
+    <section id="tab-vault" class="panel">
+      <div class="row">
+        <h2>32 MB Onboard Snapshot Vault (W25Q256)</h2>
+        <button id="btnRefreshVault">Refresh Vault</button>
+      </div>
+      <table class="data-table">
+        <thead><tr><th>Slot</th><th>VIN</th><th>ECU</th><th>Block</th><th>Bytes</th><th>CRC-32</th><th>Actions</th></tr></thead>
+        <tbody id="vaultBody"><tr><td colspan="7" class="muted">Loading vault index over SPI2...</td></tr></tbody>
+      </table>
+    </section>
+
+    <section id="tab-system" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h3>OBD-II Relay Pin-Mux (K1–K3 Mutual-Exclusion Safe)</h3>
+          <div class="mux-buttons">
+            <button data-mux="0">Default 3&times; CAN-FD (0 mA)</button>
+            <button data-mux="1">GM SW-CAN (U13 Mux)</button>
+            <button data-mux="2">DoIP Option 1 (Pins 3/11 + 12/13)</button>
+            <button data-mux="3">DoIP Option 2 (Pins 1/9 + 12/13)</button>
+          </div>
+          <p id="muxStatus" class="muted">Active mode: Default 3&times; CAN-FD</p>
+        </div>
+        <div class="card">
+          <h3>Unbrickable STM32H735 Wireless OTA (ST AN2606)</h3>
+          <p class="muted">ESP32-C6 asserts BOOT0=1, pulses NRST, flashes STM32H735 over USART1 (PA9/PA10), and verifies readback.</p>
+          <input type="file" id="stm32Bin" accept=".bin" />
+          <button id="btnFlashStm32" class="primary">Flash STM32H735 Firmware</button>
+          <pre id="otaLog" class="log">Ready.</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

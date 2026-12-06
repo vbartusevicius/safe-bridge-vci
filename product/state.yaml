@@ -1,0 +1,76 @@
+product_name: "SafeBridge VCI — Universal Anti-Brick OBD-II VCI & Guided Part-Replacer"
+product_codename: "safebridge-vci"
+portfolio_priority: 1
+stage: "STAGE_2_EVT_PROCUREMENT_AND_BRINGUP"
+last_pulse_date: "2026-12-06"
+physical_units_built: 0
+units_sold: 0
+
+positioning:
+  archetype: "Option A — Universal Open VCI + Safe Guided Part-Replacer"
+  form_factor: "Direct-plug J1962 OBD-II dongle with recessed USB-C + Wi-Fi/BLE"
+  target_customers:
+    - "DIY automotive enthusiasts"
+    - "Independent automotive repair garages"
+  target_oems_advanced:
+    - "VAG (VW, Audi, Skoda, SEAT, Porsche)"
+    - "BMW & Mercedes-Benz"
+    - "Ford & GM"
+    - "Kia & Hyundai"
+  classic_obd2_read_scope: "Maximum 1996-2030+ vehicle coverage (CAN, CAN-FD SIC 8Mbps, DoIP v2/v3/v4 ISO 13400-2:2025 Option 1 & 2 + TLS 1.3, SAE J1979-2 OBDonUDS & J1979-3 ZEVonUDS over CAN & DoIP, K/L-Line ISO 9141-2/14230-4, SAE J1850 PWM/VPW, GM SW-CAN)"
+  phasing:
+    hardware_rev_a: "All 4 OEM groups + full 1996-2030+ physical layers (CAN-FD SIC, DoIP Opt 1+2, K/L-Line, J1850, SW-CAN) + hardware crypto for DoIP TLS 1.3 & CRA secure boot + Anti-Brick VBAT/0-kmh guard + Onboard Snapshot Vault + <0.5 mA EV sleep"
+    firmware_v1: "Classic OBD-II + OBDonUDS (J1979-2) + ZEVonUDS (J1979-3) over CAN & DoIP + DoIP v4/TLS 1.3 + UDS 0x29 PKI + J2534-1/-2 & ISO 22900-2 D-PDU + ELM327/STN + SocketCAN + Hardware VBAT/Speed Interlock + Local Backup Vault"
+    app_wave_1: "Universal L1 OBD-II/OBDonUDS/ZEVonUDS + top 8 precondition-checked part-replacement workflows for VAG + Kia/Hyundai"
+    app_wave_2: "Native guided part-replacement workflows for BMW/MB and Ford/GM"
+
+binding_pain_pillars:
+  - "ANTI_BRICK_VBAT_GUARD: Hardware mV VBAT & ripple monitor + physical LED/buzzer + write-interlock (<12.4V) before flash/coding"
+  - "TRANSACTIONAL_SNAPSHOT_VAULT: Mandatory onboard SPI-flash/microSD backup & checksum of original coding/As-Built/adaptations before any write"
+  - "ZERO_SUBSCRIPTION_BRICK: 100% offline-first core, no cloud serial activation, open protocols (J2534/D-PDU/ELM327-STN/SocketCAN) work forever"
+  - "KILL_DONGLE_SPRAWL: Multi-ch CAN-FD + programmable OBD pin-mux + DoIP 100BASE-TX + K/L-Line + J1850 + SW-CAN + USB-C/Wi-Fi/BLE in one direct-plug body"
+  - "PRECONDITION_GUIDED_UX: Live automatic check of hood switch, ignition state, VBAT, coolant temp, and blocking DTCs before running resets/calibrations"
+  - "EV_SAFE_SLEEP: <0.5 mA ignition-off deep sleep to never drain EV 12V auxiliary batteries (e.g. E-GMP ICCU / Kia EV6)"
+  - "UNIFIED_FLASH_AND_CALIBRATE: Eliminate two-tool handoff between J2534 OEM flashing and post-flash relearns/resets"
+
+stage_exit_criteria:
+  - id: "S0-1"
+    description: "Evidence-backed competitive, regulatory (EU 2026/699, SFD/SFD2, SERMI, AutoAuth, PLD 2024/2853), and user-pain dossier committed"
+    status: "PASS"
+    evidence: "docs/market/competitive-and-pain-analysis.md, docs/compliance/legal-risk-register.md"
+  - id: "S0-2"
+    description: "System architecture & Stage-1 live-vetted silicon BOM locked (STM32H723VGT6 + ESP32-C6-MINI-1 + 3x TJA1462AT + LAN8742AI + 3x G6K-2F-Y + TJA1027T + NCV7356 + W25Q128 Basic + TPS54360B + SM8S24A)"
+    status: "PASS"
+    evidence: "docs/architecture/system-architecture.md, docs/architecture/stage1-silicon-and-bom-spec.md"
+  - id: "S0-3"
+    description: "Docker-first engineering environment (compose.yaml + docker/* + scripts/drun.py for EDA/CAD/FW/Lint) established and verified"
+    status: "PASS"
+    evidence: "compose.yaml, scripts/drun.py"
+  - id: "S1-1"
+    description: "Single-source-of-truth hardware/product/spec.yaml, SKiDL schematics, ISO 7637-2 + copper-extracted ngspice verification, and 4-layer direct-plug PCB layout with DRC=0 & 0 unrouted"
+    status: "PASS"
+    evidence: "137 parts, 159 nets (STM32H735VGT6 + ESP32-C6-MINI-1-N8 + W25Q256JVEIQ + real KiCad 10 USB-C/G6K/ESP32 footprints + relay FETs/flybacks + -60V Q1 + LAN8742 nINTSEL=0 + Q11/Q7 DoIP switch + ESD + ADC clamps); 27/27 hardware tests PASS (DRC=0, unrouted=0, 0 planar/silk violations, 10/10 ngspice incl. 5 routed-copper-extracted)"
+  - id: "S1-2"
+    description: "Parametric CadQuery direct-plug enclosure (76.4x46x26 mm, 6-DOF PCB retention, J1962 capture, flush rounded pill USB-C, C-spring SW1, LED baffles, sealed BZ1 diaphragm) passing scripts/cad_audit.py"
+    status: "PASS"
+    evidence: "5/5 mechanical tests PASS + cad_audit.py PASS (Solids=1, 0.0 mm3 overlap incl. J1 rear header model, real Z=15.0 blind-bore probe, flush rounded pill USB-C, X cavity clearance >=0.4mm)"
+  - id: "S1-3"
+    description: "Adversarial pre-EVT gate review (/hardware-product-os:gate-review) returns GO before ordering EVT hardware"
+    status: "PASS"
+    evidence: "product/reviews/gate-stage1-2026-12-06-final.md (GO for 5x unbranded EVT prototypes: 0 blocking FAILs across all 4 independent lenses; 27/27 HW, 5/5 CAD, 9/9 FW, cad_audit PASS)"
+  - id: "S1-4"
+    description: "Stage-1 STM32H735 C++17 Firmware Core + ESP32-C6 Offline Web-UI + SPI2 Bridge + AN2606 OTA Flasher + ASan/UBSan & Cortex-M7 builds (docker fw)"
+    status: "PASS"
+    evidence: "firmware/ + webui/ (9/9 ASan+UBSan suites PASS, Cortex-M7 arm-none-eabi-g++ -Werror clean: 2,793B .text / 0B .bss across 8 modules, 4,810B gzipped offline Web-UI)"
+  - id: "S1-5"
+    description: "EVT Manufacturing Release Pack (hardware/releases/evt-reva/: 4-layer Gerbers ZIP, JLCPCB BOM/CPL, order_lcsc.csv, order_elsewhere.csv, hand_fit.csv, STEP-only enclosure + exploded_view.step)"
+    status: "PASS"
+    evidence: "hardware/eda/release.py -> hardware/releases/evt-reva/ (132 JLCPCB SMT parts / 52 unique LCSC + mandatory U1 STM32H735VGT6, U2 ESP32-C6-MINI-1-N8, J1 OBD-II in order_elsewhere.csv; STEP-only enclosure + exploded_view.step; DRC=0, 0 unrouted)"
+
+open_blockers:
+  - "BUY SCARCE EVT SILICON NOW: Secure 10x STM32H735VGT6 (RS Components 2102687, 166 in stock @ GBP 8.26; DigiKey OOS) & 10x ESP32-C6-MINI-1-N8 (or pin-identical -H8 @ Mouser $5.46) + 10x OBD-M-PCB-16P"
+  - "PRE-UPLOAD HOUSEKEEPING: Commit & tag evt-reva in git, add LICENSE.md, fix hand_fit.csv SMD wording, depopulate R8/R9 on 2 of 5 EVT boards, and verify Pin-1/centroids in JLCPCB 3D viewer"
+  - "STAGE-2 BENCH BRING-UP: Execute EVT power-on & log measured EV sleep (<0.5 mA), 50 MHz REFCLKO, DoIP eye, AN2606 OTA, and PA12-FR fit into bench/results/"
+  - "PRE-LAUNCH BRANDING (CONDITIONAL-FIX): Bufferzone Security owns live USPTO Class 9 SAFEBRIDGE (Reg. 6234822) — keep EVT shells unbranded and run EUIPO clearance / pick clean house mark before DVT packaging"
+
+next_action: "Commit & tag evt-reva, order scarce STM32H735VGT6 (RS) + ESP32-C6-MINI-1-N8/-H8 (Mouser) + OBD-M-PCB-16P + 5x JLCPCB PCBA & JLC3DP PA12-FR shells (~950-1,100 EUR total), then begin Stage-2 bench bring-up"
