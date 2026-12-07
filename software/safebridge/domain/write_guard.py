@@ -35,6 +35,15 @@ class WriteGuard:
     def __init__(self, policy: WriteGuardPolicy | None = None) -> None:
         self._policy = policy or WriteGuardPolicy()
 
+    @staticmethod
+    def is_mutating_uds_service(sid: int, subfunction: int = 0x01) -> bool:
+        """Mirror firmware/src/WriteGuard.cpp: 0x31 0x02 (stop) and 0x31 0x03 (poll) are safe while moving."""
+        if sid in (0x2E, 0x34, 0x36, 0x3D):
+            return True
+        if sid == 0x31:
+            return subfunction not in (0x02, 0x03)
+        return False
+
     def evaluate_workflow(
         self,
         workflow: WorkflowDefinition,
@@ -42,7 +51,10 @@ class WriteGuard:
         *,
         previous_odometer_km: int = 0,
         target_odometer_km: int = 0,
+        uds_subfunction: int = 0x01,
     ) -> WriteEvaluation:
+        if not self.is_mutating_uds_service(workflow.uds_service, uds_subfunction):
+            return WriteEvaluation(allowed=True, deny_code="ALLOWED", checks=())
         checks: list[PreconditionCheckResult] = []
         deny = "ALLOWED"
 

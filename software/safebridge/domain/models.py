@@ -35,6 +35,27 @@ class WriteOperationClass(str, Enum):
     EMISSIONS_DISABLE = "EMISSIONS_DISABLE"
 
 
+class ProcedureStepKind(str, Enum):
+    PRECONDITION_CHECK = "PRECONDITION_CHECK"
+    SNAPSHOT_BACKUP = "SNAPSHOT_BACKUP"
+    UDS_ROUTINE_START = "UDS_ROUTINE_START"
+    USER_ACTION = "USER_ACTION"
+    LIVE_POLL = "LIVE_POLL"
+    UDS_ROUTINE_STOP = "UDS_ROUTINE_STOP"
+    VERIFY_DTCS = "VERIFY_DTCS"
+
+
+class ProcedurePhase(str, Enum):
+    IDLE = "IDLE"
+    RUNNING = "RUNNING"
+    WAITING_USER = "WAITING_USER"
+    POLLING_ECU = "POLLING_ECU"
+    PAUSED_CRITERIA = "PAUSED_CRITERIA"
+    COMPLETED = "COMPLETED"
+    ABORTED = "ABORTED"
+    FAILED = "FAILED"
+
+
 class DtcSeverity(str, Enum):
     CONFIRMED = "CONFIRMED"
     PENDING = "PENDING"
@@ -136,6 +157,35 @@ class WorkflowParamSpec:
 
 
 @dataclass(frozen=True)
+class LiveCriterion:
+    channel: str
+    label: str
+    unit: str
+    min_val: float | None = None
+    max_val: float | None = None
+    guidance_low: str = ""
+    guidance_high: str = ""
+    abort_on_violation: bool = False
+
+
+@dataclass(frozen=True)
+class ProcedureStepSpec:
+    id: str
+    kind: ProcedureStepKind
+    title: str
+    instruction: str
+    action_label: str = "Continue"
+    safety_warning: str = ""
+    routine_sub_id: str = ""
+    duration_s: float = 0.0
+    real_world_duration: str = ""
+    allow_while_moving: bool = False
+    require_tester_present: bool = False
+    criteria: tuple[LiveCriterion, ...] = ()
+    trigger_mode: str = "HOLD"
+
+
+@dataclass(frozen=True)
 class WorkflowDefinition:
     id: str
     title: str
@@ -153,6 +203,7 @@ class WorkflowDefinition:
     routine_id: str = ""
     template_id: str = ""
     provenance: Provenance | None = None
+    procedure_steps: tuple[ProcedureStepSpec, ...] = ()
 
 
 @dataclass(frozen=True)

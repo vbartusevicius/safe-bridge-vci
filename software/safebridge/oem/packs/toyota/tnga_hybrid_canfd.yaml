@@ -234,8 +234,15 @@ workflows:
     new_coding_hex: "07B001020401"
     summary: "Run Toyota ECB/VSC Linear Solenoid Offset Learning after brake actuator replacement or hydraulic bleed to clear C1345."
     preconditions: {min_vbat_mv: 12500, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
-    steps: ["Set shift lever to P, release brake pedal, ensure level floor & >= 12.5 V.", "Archive Skid Control ECU state to Vault.", "Execute Linear Solenoid Offset Learning (~90 s) and clear C1345."]
-    provenance: {source_url: "https://carcoding.app/en/ecu/brand/toyota/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    steps: ["Set shift lever to P, release parking brake & brake pedal, ensure level floor & >= 12.5 V.", "Archive Skid Control ECU state to Vault.", "Execute Linear Solenoid Offset Learning (~90 s undisturbed) and clear C1345."]
+    provenance: {source_url: "https://attachments.priuschat.com/attachment-files/2025/03/264952_Gen3_Brake_Linear_Solenoid_Offset_2016_.pdf", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM", notes: "Toyota ECB Service Manual DTC C1345-00: shift P, parking brake RELEASED, brake pedal untouched, ~90 s undisturbed; motion or brake press cancels."}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "Verify Electrical & Stationary Guard", instruction: "Confirm 12 V aux >= 12.5 V, READY/IG ON, and vehicle stationary (0 km/h)."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup Skid Control ECU State", instruction: "Archive ECB/VSC (0x7B0) valve offset data to onboard flash."}
+      - {id: "toyota_prep", kind: "USER_ACTION", title: "PARK, Parking Brake RELEASED & Foot Off Pedal", instruction: "Park on level ground with shift lever in P, RELEASE the parking brake completely, keep foot OFF the brake pedal, and ensure brake actuator is not hot and DTC C1451 is absent.", action_label: "Parking Brake Released & Hands Off — Start", safety_warning: "Toyota ECB cancels learning and resets C1345 immediately if parking brake is applied, brake pedal is touched, or vehicle moves."}
+      - {id: "start_solenoid", kind: "UDS_ROUTINE_START", title: "Start Linear Solenoid Offset Learn (0x31 0x01)", instruction: "Command UDS 0x31 0x01 ECB Linear Solenoid Valve Offset Learning.", routine_sub_id: "0x31_TOYOTA_ECB_LEARN"}
+      - {id: "poll_solenoid", kind: "LIVE_POLL", title: "Learning Linear Solenoid Offsets (~90 s)", instruction: "Do NOT touch brake pedal, parking brake, shift lever, or rock the vehicle while Skid Control ECU cycles valves.", routine_sub_id: "0x31_TOYOTA_ECB_LEARN", duration_s: 5.0, real_world_duration: "~60–120 s undisturbed", require_tester_present: true, criteria: [{channel: "speed_kmh", label: "Vehicle Undisturbed (0 km/h)", unit: "km/h", max_val: 0, guidance_high: "Vehicle movement detected — Toyota Linear Solenoid Learn cancelled (C1345 remains)!", abort_on_violation: true}]}
+      - {id: "verify", kind: "VERIFY_DTCS", title: "Clear C1345-00 & Verify ECB Ready", instruction: "Clear C1345-00 and confirm ABS/VSC/ECB warning lights extinguish."}
   - id: "toyota_epb_service_mode"
     title: "ABS/VSC Rear Electronic Parking Brake Pad Service Mode"
     category: "Brakes & Steering"

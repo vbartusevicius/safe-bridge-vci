@@ -472,10 +472,20 @@ workflows:
     security_gate: "UDS_SEED_KEY"
     coding_block_id: "0x0764"
     new_coding_hex: "7640040101"
-    summary: "Initiate FSM windshield camera dynamic calibration after windshield replacement or FSM swap."
+    summary: "Initiate Volvo FSM windshield camera & radar dynamic calibration after windshield replacement or FSM swap."
     preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
-    steps: ["Verify windshield clean and camera bracket seated.", "Snapshot FSM calibration block to Vault.", "Start UDS 0x31 calibration mode, then complete road calibration drive."]
-    provenance: {source_url: "https://carcoding.app/en/ecu/brand/volvo/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    steps:
+      - "Cycle ignition OFF 10 s -> ON (engine OFF), check windshield clean & bracket seated, confirm FSM-U030055 not active."
+      - "Snapshot FSM calibration block to Vault and activate UDS 0x31 calibration mode with engine OFF."
+      - "Drive straight >= 60 km/h (preferably >= 80 km/h) with clear dual lane lines, roadside guardrails/signs, and >= 10 car lengths gap (5–15 min; 30 min auto-timeout)."
+    provenance: {source_url: "https://workshop-manuals.com/volvo/v60_2011_factory/3_electrical_system/36_other_electrical_equipment/diagnostic_trouble_codes_and_associated/fsm_c100152_vision_system_camera_system_programming_failures/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM", notes: "Volvo V60/S80 P3 FSM Factory Service Manual dynamic calibration driver sequence (raw 0x31 RID still REQUIRES_BENCH_VERIFY)."}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "Verify KOEO Stationary Guard", instruction: "Confirm VBAT >= 12.4 V, ignition ON (engine OFF / KOEO per Volvo manual), and vehicle stationary (0 km/h)."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup FSM Calibration Block", instruction: "Archive existing FSM camera/radar alignment data before starting calibration."}
+      - {id: "volvo_ign_prep", kind: "USER_ACTION", title: "Verify Glass, Bracket & Ignition Cycle", instruction: "Ensure ignition was cycled OFF for 10 seconds then ON (engine OFF), windshield over camera is clean, bracket is fully seated, and no hardware fault FSM-U030055 is present.", action_label: "Engine OFF & Ready — Arm FSM Calibration"}
+      - {id: "start_fsm", kind: "UDS_ROUTINE_START", title: "Activate FSM Dynamic Calibration (0x31 0x01)", instruction: "Send UDS 0x31 0x01 to place FSM (0x764) into dynamic camera & radar calibration mode while engine is OFF.", routine_sub_id: "0x31_VOLVO_FSM_CAL"}
+      - {id: "road_poll", kind: "LIVE_POLL", title: "Volvo FSM Dynamic Road Calibration", instruction: "FSM calibration is ARMED. Start engine and merge onto a flat, straight road with visible dual lane markings, fixed roadside objects (guardrails/signs), and >= 10 car-lengths gap. Hold steady >= 60 km/h (preferably >= 80 km/h) — progress advances automatically while in speed band.", routine_sub_id: "0x31_VOLVO_FSM_CAL", duration_s: 6.0, real_world_duration: "~5–15 min road drive (30 min ECU limit)", allow_while_moving: true, require_tester_present: true, safety_warning: "Keep eyes on the road — progress advances automatically with zero button presses while driving. Camera auto-cancels after 30 min (FSM-C100154) if insufficient targets are seen.", criteria: [{channel: "speed_kmh", label: "Volvo FSM Speed Band", unit: "km/h", min_val: 60, max_val: 130, guidance_low: "Start engine and accelerate above 60 km/h (preferably >= 80 km/h) on a flat straight road — monitoring advances automatically.", guidance_high: "Slow below 130 km/h and keep steady straight-line speed."}]}
+      - {id: "verify", kind: "VERIFY_DTCS", title: "Confirm FSM-C100154 / DIM Message Cleared", instruction: "Clear calibration-incomplete DTCs and verify DIM warning message is extinguished."}
   - id: "volvo_dim_cluster_sync"
     title: "DIM Replacement Cluster Upward Mileage Match"
     category: "Cluster & Body"

@@ -52,6 +52,9 @@ class SafeBridgeAppState:
         self._stop_evt = threading.Event()
         self._manual_vbat_override: int | None = None
         self._manual_speed_override: int | None = None
+        self._manual_rpm_override: float | None = None
+        self._manual_coolant_override: float | None = None
+        self._last_live_values: dict[str, float] = {}
         # Pure User UI starts with 0 recorded drives (no fake "Sample Road Spin"!).
         # Seed 3 seconds of live stream buffer so live waveforms draw cleanly immediately.
         for _ in range(30):
@@ -74,6 +77,8 @@ class SafeBridgeAppState:
             self.emulator.active_plugin(),
             manual_vbat_mv=self._manual_vbat_override,
             manual_speed_kmh=self._manual_speed_override,
+            manual_rpm=self._manual_rpm_override,
+            manual_coolant_c=self._manual_coolant_override,
             ignition_on=tel.ignition_on,
         )
         # Sync simulated VBAT/Ripple/Speed into emulator silently (avoid flooding bus trace at 10 Hz)
@@ -83,22 +88,27 @@ class SafeBridgeAppState:
             speed_kmh=int(round(sample.values["speed_kmh"])),
             silent=True,
         )
+        self._last_live_values = dict(sample.values)
+        self.emulator.tick_procedure(dt_s, self._last_live_values)
         self.recorder.push_sample(sample)
 
     def live_payload(self, since_seq: int = 0) -> dict[str, Any]:
         plugin = self.emulator.active_plugin()
+        proc = self.emulator.active_procedure()
         return {
             "scenario": self.drive_sim.scenario.value,
             "channels": [asdict(c) for c in self.drive_sim.channels_for_plugin(plugin)],
             "samples": self.recorder.live_samples(since_seq=since_seq),
             "recording": self.recorder.active_recording_summary(),
             "telemetry": asdict(self.emulator.read_telemetry()),
+            "procedure": asdict(proc) if proc is not None else None,
         }
 
     def state_payload(self) -> dict[str, Any]:
         scan = self.emulator.scan_vehicle()
         tel = self.emulator.read_telemetry()
         plugin = self.emulator.active_plugin()
+        proc = self.emulator.active_procedure()
         wfs = []
         for wf in plugin.workflows():
             ev = self.emulator.evaluate_workflow(wf.id, previous_odometer_km=142500, target_odometer_km=142500)
@@ -115,6 +125,7 @@ class SafeBridgeAppState:
             "recording": self.recorder.active_recording_summary(),
             "recordings": self.recorder.list_recordings(),
             "workflows": wfs,
+            "procedure": asdict(proc) if proc is not None else None,
             "snapshots": [asdict(s) for s in self.emulator.list_snapshots()],
             "bus_log": list(self.emulator.bus_log()),
             "manufacturers": [
@@ -162,6 +173,10 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
             if path == "/api/v1/telemetry/live":
                 since = int(qs.get("since", ["0"])[0])
                 self._send_json(app_state.live_payload(since_seq=since))
+                return
+            if path == "/api/v1/procedure/status":
+                proc = app_state.emulator.active_procedure()
+                self._send_json({"procedure": asdict(proc) if proc is not None else None})
                 return
             if path == "/api/v1/recordings":
                 self._send_json({"recordings": app_state.recorder.list_recordings()})
@@ -225,6 +240,7 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
             data = target.read_bytes()
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", CONTENT_TYPES.get(target.suffix, "application/octet-stream"))
+            self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
@@ -242,9 +258,10 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
                 elif self.path == "/api/v1/drive/scenario":
                     sc = DriveScenario(str(body["scenario"]))
                     app_state.drive_sim.set_scenario(sc)
-                    if sc != DriveScenario.IDLE_BAY:
-                        app_state._manual_vbat_override = None
-                        app_state._manual_speed_override = None
+                    app_state._manual_vbat_override = None
+                    app_state._manual_speed_override = None
+                    app_state._manual_rpm_override = None
+                    app_state._manual_coolant_override = None
                 elif self.path == "/api/v1/recorder/start":
                     plugin = emu.active_plugin()
                     ch = app_state.drive_sim.channels_for_plugin(plugin)
@@ -274,6 +291,18 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
                     if "speed_kmh" in body and body["speed_kmh"] is not None:
                         app_state.drive_sim.set_scenario(DriveScenario.IDLE_BAY)
                         app_state._manual_speed_override = int(body["speed_kmh"])
+                    if "rpm" in body:
+                        app_state.drive_sim.set_scenario(DriveScenario.IDLE_BAY)
+                        app_state._manual_rpm_override = None if body["rpm"] is None else float(body["rpm"])
+                    if "coolant_c" in body:
+                        app_state.drive_sim.set_scenario(DriveScenario.IDLE_BAY)
+                        app_state._manual_coolant_override = None if body["coolant_c"] is None else float(body["coolant_c"])
+                    if body.get("reset_overrides"):
+                        app_state.drive_sim.set_scenario(DriveScenario.IDLE_BAY)
+                        app_state._manual_vbat_override = None
+                        app_state._manual_speed_override = None
+                        app_state._manual_rpm_override = None
+                        app_state._manual_coolant_override = None
                     emu.update_fault_controls(
                         vbat_mv=body.get("vbat_mv"),
                         vbat_sag_mv_per_100ms=body.get("vbat_sag_mv_per_100ms"),
@@ -308,6 +337,30 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
                         params=body.get("params") or None,
                     )
                     self._send_json({"result": asdict(res), "state": app_state.state_payload()})
+                    return
+                elif self.path == "/api/v1/procedure/start":
+                    snap = emu.start_procedure(
+                        str(body["workflow_id"]),
+                        previous_odometer_km=int(body.get("previous_odometer_km", 168450)),
+                        target_odometer_km=int(body.get("target_odometer_km", 168450)),
+                        params=body.get("params") or None,
+                        live_values=app_state._last_live_values,
+                    )
+                    self._send_json({"procedure": asdict(snap), "state": app_state.state_payload()})
+                    return
+                elif self.path == "/api/v1/procedure/confirm":
+                    snap = emu.confirm_procedure(app_state._last_live_values)
+                    self._send_json({"procedure": asdict(snap), "state": app_state.state_payload()})
+                    return
+                elif self.path == "/api/v1/procedure/abort":
+                    snap = emu.abort_procedure(str(body.get("reason", "Aborted by technician")))
+                    self._send_json(
+                        {"procedure": asdict(snap) if snap is not None else None, "state": app_state.state_payload()}
+                    )
+                    return
+                elif self.path == "/api/v1/procedure/clear":
+                    emu.clear_procedure()
+                    self._send_json({"ok": True, "state": app_state.state_payload()})
                     return
                 elif self.path == "/api/v1/vault/rollback":
                     res = emu.rollback_snapshot(int(body["slot"]))

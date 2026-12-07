@@ -116,7 +116,12 @@ def test_netlist_polarity_chirality_and_protocol_wiring() -> None:
     assert "U13.5" in nets["CAN3_MUX_RX"] and "U13.7" in nets["CAN3_MUX_TX"]
     assert "U13.2" in nets["SWCAN_RX"] and "U13.10" in nets["SWCAN_TX"]
 
-    # Real 16-pad USB-C (TYPE-C-31-M-12) 5.1k CC pull-downs + A6/B6 DP + A7/B7 DM
+    # Real 16-pad USB-C (TYPE-C-31-M-12) 5.1k CC pull-downs + U15 FSUSB42MUX 2:1 USB switch (SEL=0 -> U2 ESP32, SEL=1 -> U1 STM32)
     assert "R20.2" in nets["GND"] and "R21.2" in nets["GND"]
-    assert "J2.A6" in nets["USB_FS_DP"] and "J2.B6" in nets["USB_FS_DP"]
-    assert "J2.A7" in nets["USB_FS_DM"] and "J2.B7" in nets["USB_FS_DM"]
+    assert "J2.A6" in nets["USB_CONN_DP"] and "J2.B6" in nets["USB_CONN_DP"]
+    assert "J2.A7" in nets["USB_CONN_DM"] and "J2.B7" in nets["USB_CONN_DM"]
+    assert "U15.3" in nets["USB_CONN_DP"] and "U15.4" in nets["USB_CONN_DM"]
+    assert "U15.7" in nets["ESP_USB_DP"] and "U15.6" in nets["ESP_USB_DM"]
+    assert "U2.18" in nets["ESP_USB_DP"] and "U2.17" in nets["ESP_USB_DM"]
+    assert "U15.9" in nets["USB_FS_DP"] and "U15.8" in nets["USB_FS_DM"]
+    assert "U15.2" in nets["USB_MUX_SEL"] and "R47.1" in nets["USB_MUX_SEL"] and "R47.2" in nets["GND"]

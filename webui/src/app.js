@@ -32,14 +32,14 @@
     sEl.textContent = telemetry.speed_kmh === null ? "-- km/h" : telemetry.speed_kmh + " km/h";
     tEl.textContent = telemetry.temp_c === null ? "-- °C" : telemetry.temp_c + " °C";
     if (telemetry.vbat_mv === null) {
-      gEl.className = "badge warn";
-      gEl.textContent = "NO TELEMETRY";
+      gEl.className = "badge warn mono";
+      gEl.innerHTML = '<span class="led warn"></span>NO TELEMETRY';
     } else if (telemetry.write_allowed) {
-      gEl.className = "badge ok";
-      gEl.textContent = "WRITE GUARD READY";
+      gEl.className = "badge ok mono";
+      gEl.innerHTML = '<span class="led ok"></span>WRITE ARMED';
     } else {
-      gEl.className = "badge bad";
-      gEl.textContent = "WRITE LOCKED (<12.4V / MOVING)";
+      gEl.className = "badge bad mono";
+      gEl.innerHTML = '<span class="led bad"></span>WRITE LOCKED';
     }
   }
 
@@ -53,12 +53,12 @@
     const cs = document.getElementById("connState");
     try {
       telemetry = await apiJson("/api/v1/telemetry");
-      cs.className = "badge ok";
-      cs.textContent = "SPI2 LIVE";
+      cs.className = "badge ok mono";
+      cs.innerHTML = '<span class="led ok"></span>SPI2 LIVE';
     } catch (err) {
       telemetry = { vbat_mv: null, ripple_mv: null, speed_kmh: null, temp_c: null, write_allowed: false };
-      cs.className = "badge warn";
-      cs.textContent = "OFFLINE / DEMO";
+      cs.className = "badge warn mono";
+      cs.innerHTML = '<span class="led warn"></span>OFFLINE / DEMO';
     }
     renderGuardian();
   }
@@ -80,27 +80,39 @@
     WORKFLOWS.forEach(function (wf) {
       const c = document.createElement("div");
       c.className = "card";
-      c.innerHTML = "<h3>" + wf.title + "</h3><p class='muted'>" + wf.desc + "</p><button class='primary'>Check Preconditions</button>";
+      c.innerHTML = "<h4>" + wf.title + "</h4><p class='muted'>" + wf.desc + "</p><button class='primary'>Check Preconditions</button>";
       c.querySelector("button").addEventListener("click", function () {
+        grid.querySelectorAll(".card").forEach(function (x) { x.classList.remove("selected"); });
+        c.classList.add("selected");
         const vOk = telemetry.vbat_mv !== null && telemetry.vbat_mv >= 12400;
         const sOk = telemetry.speed_kmh === 0;
         box.innerHTML =
-          "<strong>" + wf.title + "</strong><br/>" +
-          "- Battery &ge; 12.4 V: " + (vOk ? "<span class='badge ok'>PASS</span>" : "<span class='badge bad'>BLOCKED</span>") + "<br/>" +
-          "- Stationary 0 km/h: " + (sOk ? "<span class='badge ok'>PASS</span>" : "<span class='badge bad'>BLOCKED</span>") + "<br/>" +
-          "- Pre-write 32 MB Snapshot Vault: <span class='badge ok'>AUTO-ARMED</span>";
+          "<strong>" + wf.title + "</strong>" +
+          "<div class='chk-row" + (vOk ? "" : " fail") + "'><span>Battery Voltage &ge; 12.4 V</span><span class='badge mono " + (vOk ? "ok'>PASS" : "bad'>BLOCKED") + "</span></div>" +
+          "<div class='chk-row" + (sOk ? "" : " fail") + "'><span>Vehicle Stationary (0 km/h)</span><span class='badge mono " + (sOk ? "ok'>PASS" : "bad'>BLOCKED") + "</span></div>" +
+          "<div class='chk-row'><span>Automatic Pre-Write ECU Backup (CRC-32)</span><span class='badge mono ok'>ARMED</span></div>";
       });
       grid.appendChild(c);
     });
   }
 
   function initControls() {
+    const tBtn = document.getElementById("btnTheme");
+    if (tBtn) {
+      tBtn.addEventListener("click", function () {
+        const root = document.documentElement;
+        const next = root.getAttribute("data-theme") === "night" ? "daylight" : "night";
+        root.setAttribute("data-theme", next);
+        tBtn.textContent = next === "night" ? "Daylight" : "Night Bay";
+      });
+    }
+
     document.getElementById("btnScan").addEventListener("click", async function () {
       try {
         const data = await apiJson("/api/v1/scan", { method: "POST" });
         const tbody = document.getElementById("dtcBody");
         tbody.innerHTML = (data.dtcs || []).map(function (d) {
-          return "<tr><td>" + d.ecu + "</td><td><strong>" + d.code + "</strong></td><td>" + d.ftb + "</td><td>" + d.status + "</td><td>" + d.desc + "</td></tr>";
+          return "<tr><td class='mono'>" + d.ecu + "</td><td class='mono'><strong>" + d.code + "</strong></td><td class='mono'>" + d.ftb + "</td><td>" + d.status + "</td><td>" + d.desc + "</td></tr>";
         }).join("") || "<tr><td colspan='5' class='muted'>0 DTCs stored across scanned ECUs.</td></tr>";
       } catch (err) {
         logErr("scan", err);
@@ -110,6 +122,8 @@
     document.querySelectorAll("[data-mux]").forEach(function (btn) {
       btn.addEventListener("click", async function () {
         const mode = Number(btn.dataset.mux);
+        document.querySelectorAll("[data-mux]").forEach(function (x) { x.classList.remove("active"); });
+        btn.classList.add("active");
         try {
           await apiJson("/api/v1/mux", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: mode }) });
           document.getElementById("muxStatus").textContent = "Active mode: " + btn.textContent;
@@ -119,11 +133,19 @@
       });
     });
 
+    const binIn = document.getElementById("stm32Bin");
+    if (binIn) {
+      binIn.addEventListener("change", function () {
+        const f = binIn.files[0];
+        document.getElementById("binName").textContent = f ? (f.name + " (" + (f.size / 1024).toFixed(1) + " KB)") : "Choose firmware image (.bin)...";
+      });
+    }
+
     document.getElementById("btnFlashStm32").addEventListener("click", async function () {
       const f = document.getElementById("stm32Bin").files[0];
       const log = document.getElementById("otaLog");
-      if (!f) { log.textContent = "Select a signed STM32H735 .bin image first."; return; }
-      log.textContent = "Uploading " + f.name + " (" + f.size + " bytes) -> ESP32-C6 AN2606 flasher...";
+      if (!f) { log.textContent = "Select a signed firmware .bin image first."; return; }
+      log.textContent = "Uploading " + f.name + " (" + f.size + " bytes) -> internal recovery flasher...";
       try {
         const resp = await apiJson("/api/v1/ota/stm32", { method: "POST", body: await f.arrayBuffer() });
         log.textContent += "\nResult: " + JSON.stringify(resp);

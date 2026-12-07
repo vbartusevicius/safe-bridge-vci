@@ -14,6 +14,7 @@ from safebridge.domain.models import (
     SnapshotRecord,
     VehicleTelemetry,
 )
+from safebridge.domain.procedure import ProcedureHooks, ProcedureRunner, ProcedureSnapshot
 from safebridge.domain.write_guard import WriteEvaluation, WriteGuard
 from safebridge.oem.plugin import ManufacturerPlugin, ManufacturerRegistry
 from safebridge.transport.interface import (
@@ -48,6 +49,8 @@ class Obd2VehicleEmulator(VciTransport):
         self._passthrough_protocol: str = "J2534_DOIP"
         self._ecu_challenges: dict[str, str] = {}
         self._unlocked_ecus: dict[str, str] = {}
+        self._procedure: ProcedureRunner | None = None
+        self._proc_seq: int = 0
         self._settings: dict[str, object] = {
             "wifi_enabled": True,
             "wifi_mode": "AP",
@@ -126,6 +129,7 @@ class Obd2VehicleEmulator(VciTransport):
         }
         self._ecu_challenges.clear()
         self._unlocked_ecus.clear()
+        self._procedure = None
         self._log(
             f"VIN {self._vin} -> plugin '{plugin.metadata.id}' ({plugin.metadata.sample_model}); "
             f"mux={self._telemetry.relay_mux.value}"
@@ -330,6 +334,7 @@ class Obd2VehicleEmulator(VciTransport):
         *,
         previous_odometer_km: int = 0,
         target_odometer_km: int = 0,
+        uds_subfunction: int = 0x01,
     ) -> WriteEvaluation:
         wf = self._find_workflow(workflow_id)
         effective_wf = (
@@ -342,7 +347,111 @@ class Obd2VehicleEmulator(VciTransport):
             self._telemetry,
             previous_odometer_km=previous_odometer_km,
             target_odometer_km=target_odometer_km,
+            uds_subfunction=uds_subfunction,
         )
+
+    def _merged_live_values(self, live_values: dict[str, float] | None = None) -> dict[str, float]:
+        merged: dict[str, float] = {
+            "vbat_v": self._telemetry.vbat_mv / 1000.0,
+            "vbat_ripple_mv": float(self._telemetry.ripple_mv_pp),
+            "speed_kmh": float(self._telemetry.speed_kmh),
+            "board_temp_c": float(self._telemetry.board_temp_c),
+            "rpm": 780.0 if self._telemetry.ignition_on else 0.0,
+            "coolant_c": 88.0 if self._telemetry.ignition_on else 25.0,
+            "throttle_pct": 4.0 if self._telemetry.ignition_on else 0.0,
+            "egt_c": 240.0 if self._telemetry.ignition_on else 35.0,
+        }
+        if live_values:
+            merged.update(live_values)
+            # Keep emulator speed/vbat authoritative when manually overridden via fault controls
+            merged["speed_kmh"] = float(self._telemetry.speed_kmh)
+            merged["vbat_v"] = self._telemetry.vbat_mv / 1000.0
+        return merged
+
+    def active_procedure(self) -> ProcedureSnapshot | None:
+        return self._procedure.snapshot() if self._procedure is not None else None
+
+    def start_procedure(
+        self,
+        workflow_id: str,
+        *,
+        previous_odometer_km: int = 0,
+        target_odometer_km: int = 0,
+        params: dict[str, str] | None = None,
+        live_values: dict[str, float] | None = None,
+    ) -> ProcedureSnapshot:
+        wf = self._find_workflow(workflow_id)
+        if params and "target_odometer_km" in params:
+            try:
+                target_odometer_km = int(params["target_odometer_km"])
+            except ValueError:
+                pass
+        rt = self._ecu_state.get(wf.ecu_address)
+        if rt is None or not rt.responsive:
+            raise ValueError(f"ECU {wf.ecu_address} is offline or unresponsive.")
+
+        if self._procedure is not None and self._procedure.is_active:
+            self._procedure.abort("Superseded by new procedure")
+
+        self._proc_seq += 1
+        session_id = f"proc-{self._proc_seq:03d}"
+
+        def _eval_guard(subfn: int) -> WriteEvaluation:
+            return self.evaluate_workflow(
+                workflow_id,
+                previous_odometer_km=previous_odometer_km,
+                target_odometer_km=target_odometer_km,
+                uds_subfunction=subfn,
+            )
+
+        def _save_backup() -> tuple[int, str]:
+            prev_hex = rt.coding_hex
+            slot = self._save_snapshot(wf.ecu_address, wf.coding_block_id, prev_hex, f"Pre-{wf.id}")
+            return slot, prev_hex
+
+        def _commit_write(sub_tag: str) -> str:
+            written_hex = wf.new_coding_hex
+            if params:
+                encoded = "".join(
+                    f"{ord(c):02X}" for c in "|".join(f"{k}={v}" for k, v in sorted(params.items()))[:8]
+                )
+                if encoded:
+                    written_hex = encoded[:16]
+            rt.coding_hex = written_hex
+            self._log(
+                f"PROCEDURE WRITE '{wf.id}' on {wf.ecu_address} ({sub_tag}) -> {written_hex}"
+            )
+            return written_hex
+
+        hooks = ProcedureHooks(
+            evaluate_guard=_eval_guard,
+            save_backup=_save_backup,
+            commit_write=_commit_write,
+            clear_ecu_dtcs=lambda: self.clear_dtcs(wf.ecu_address),
+            log_bus=self._log,
+        )
+        self._procedure = ProcedureRunner(session_id, wf, hooks, params=params)
+        return self._procedure.start(self._telemetry, self._merged_live_values(live_values))
+
+    def confirm_procedure(self, live_values: dict[str, float] | None = None) -> ProcedureSnapshot:
+        if self._procedure is None:
+            raise ValueError("No active guided procedure session.")
+        return self._procedure.confirm_user_step(self._telemetry, self._merged_live_values(live_values))
+
+    def tick_procedure(self, dt_s: float, live_values: dict[str, float] | None = None) -> ProcedureSnapshot | None:
+        if self._procedure is None or not self._procedure.is_active:
+            return self.active_procedure()
+        return self._procedure.tick(dt_s, self._telemetry, self._merged_live_values(live_values))
+
+    def abort_procedure(self, reason: str = "Aborted by technician") -> ProcedureSnapshot | None:
+        if self._procedure is None:
+            return None
+        return self._procedure.abort(reason)
+
+    def clear_procedure(self) -> None:
+        if self._procedure is not None and self._procedure.is_active:
+            self._procedure.abort("Cleared by technician")
+        self._procedure = None
 
     def execute_workflow(
         self,

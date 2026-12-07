@@ -38,20 +38,20 @@
       return "M " + p0[0].toFixed(1) + " " + p0[1].toFixed(1) + " A " + r + " " + r + " 0 " + large + " 1 " + p1[0].toFixed(1) + " " + p1[1].toFixed(1);
     }
     const isAlarm = warnLow !== null && value < warnLow;
-    const activeCol = isAlarm ? "#EF4444" : color;
+    const activeCol = isAlarm ? "#F43F5E" : color;
     const valStr = Math.abs(value) >= 100 ? value.toFixed(0) : (Math.abs(value) >= 10 ? value.toFixed(1) : value.toFixed(2));
     let svg = '<div class="gauge-card"><svg viewBox="0 0 120 98" xmlns="http://www.w3.org/2000/svg">';
-    svg += '<path d="' + arcPath(startDeg, startDeg + sweepDeg, 44) + '" fill="none" stroke="#252E3C" stroke-width="8" stroke-linecap="round" />';
+    svg += '<path d="' + arcPath(startDeg, startDeg + sweepDeg, 44) + '" fill="none" stroke="#1E242E" stroke-width="7.5" stroke-linecap="round" />';
     if (warnLow !== null) {
       const wFrac = Math.max(0, Math.min(1, (warnLow - minV) / (maxV - minV)));
-      svg += '<path d="' + arcPath(startDeg, startDeg + sweepDeg * wFrac, 44) + '" fill="none" stroke="rgba(239,68,68,0.35)" stroke-width="8" stroke-linecap="round" />';
+      svg += '<path d="' + arcPath(startDeg, startDeg + sweepDeg * wFrac, 44) + '" fill="none" stroke="rgba(244,63,94,0.34)" stroke-width="7.5" stroke-linecap="round" />';
     }
     if (frac > 0.005) {
-      svg += '<path d="' + arcPath(startDeg, endDeg, 44) + '" fill="none" stroke="' + activeCol + '" stroke-width="8" stroke-linecap="round" />';
+      svg += '<path d="' + arcPath(startDeg, endDeg, 44) + '" fill="none" stroke="' + activeCol + '" stroke-width="7.5" stroke-linecap="round" />';
     }
-    svg += '<text x="60" y="57" text-anchor="middle" fill="#E8EEF5" font-size="16" font-weight="800" font-family="monospace">' + valStr + "</text>";
-    svg += '<text x="60" y="72" text-anchor="middle" fill="#8E9CB0" font-size="9" font-family="monospace">' + esc(unit) + "</text>";
-    svg += '<text x="60" y="92" text-anchor="middle" fill="#C5D1DF" font-size="9" font-weight="700">' + esc(label) + "</text></svg></div>";
+    svg += '<text x="60" y="57" text-anchor="middle" fill="#F2F4F7" font-size="15.5" font-weight="600" font-family="JetBrains Mono, ui-monospace, monospace">' + valStr + "</text>";
+    svg += '<text x="60" y="72" text-anchor="middle" fill="#687385" font-size="9" font-family="JetBrains Mono, ui-monospace, monospace">' + esc(unit) + "</text>";
+    svg += '<text x="60" y="92" text-anchor="middle" fill="#9AA4B2" font-size="8.5" font-weight="600" font-family="JetBrains Mono, ui-monospace, monospace">' + esc(label) + "</text></svg></div>";
     return svg;
   }
 
@@ -68,10 +68,10 @@
     const gear = spd < 2 ? "P" : (spd < 30 ? "1" : (spd < 60 ? "2" : (spd < 95 ? "3" : (spd < 130 ? "4" : "5"))));
 
     document.getElementById("gaugeHost").innerHTML =
-      arcGaugeSvg("ENGINE RPM", rpm, "rpm", 0, 7000, "#3B82F6", null) +
-      arcGaugeSvg("SPEED", spd, "km/h", 0, 180, "#22C55E", null) +
-      arcGaugeSvg("BATTERY VBAT", vbat, "V", 10.0, 15.5, "#22C55E", 12.4) +
-      arcGaugeSvg("BOOST / MAP", boost, "bar", 0.2, 2.5, "#06B6D4", null);
+      arcGaugeSvg("ENGINE RPM", rpm, "rpm", 0, 7000, "#4F8BFF", null) +
+      arcGaugeSvg("SPEED", spd, "km/h", 0, 180, "#2DD4A0", null) +
+      arcGaugeSvg("BATTERY VBAT", vbat, "V", 10.0, 15.5, "#2DD4A0", 12.4) +
+      arcGaugeSvg("BOOST / MAP", boost, "bar", 0.2, 2.5, "#F05A1A", null);
 
     document.getElementById("clusterMeta").innerHTML =
       '<div class="cm-cell"><label>Gear</label><strong>' + gear + "</strong></div>" +
@@ -219,7 +219,7 @@
   ["sVbat", "sSpeed", "sRip", "sTemp"].forEach(function (id) { document.getElementById(id).addEventListener("change", pushSliders); });
 
   document.getElementById("btnPresetHealthy").addEventListener("click", async function () {
-    const r = await api("/api/v1/emulator/faults", { vbat_mv: 12780, speed_kmh: 0, ripple_mv_pp: 45, board_temp_c: 34, ignition_on: true, hood_open: true });
+    const r = await api("/api/v1/emulator/faults", { reset_overrides: true, vbat_mv: 12780, speed_kmh: 0, ripple_mv_pp: 45, board_temp_c: 34, ignition_on: true, hood_open: true });
     st = r.state; renderFull();
   });
   document.getElementById("btnPresetLowV").addEventListener("click", async function () {
@@ -237,6 +237,16 @@
   });
   document.getElementById("btnPresetMoving").addEventListener("click", async function () {
     const r = await api("/api/v1/emulator/faults", { vbat_mv: 14150, speed_kmh: 65 }); st = r.state; renderFull();
+  });
+  document.getElementById("btnPresetThrottleSnap").addEventListener("click", async function () {
+    await api("/api/v1/emulator/faults", { speed_kmh: 0, rpm: 4000, vbat_mv: 14100 });
+    setTimeout(async function () {
+      const r = await api("/api/v1/emulator/faults", { speed_kmh: 0, rpm: null });
+      st = r.state; renderFull();
+    }, 1800);
+  });
+  document.getElementById("btnPresetCold").addEventListener("click", async function () {
+    const r = await api("/api/v1/emulator/faults", { speed_kmh: 0, coolant_c: 45 }); st = r.state; renderFull();
   });
   document.getElementById("btnSeedSpin").addEventListener("click", async function () {
     const r = await api("/api/v1/simulator/seed_spin", {}); st = r.state; renderFull();

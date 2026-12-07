@@ -1,437 +1,496 @@
 <!doctype html>
-<html lang="en" data-theme="daylight">
+<html lang="en" data-theme="night">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>SafeBridge VCI — Diagnostic &amp; Telemetry Instrument</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2311161C'/><text x='16' y='21' text-anchor='middle' fill='%23fff' font-family='sans-serif' font-size='14' font-weight='800'>SB</text></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23F05A1A'/><text x='16' y='21' text-anchor='middle' fill='%23fff' font-family='monospace' font-size='14' font-weight='800'>SB</text></svg>" />
   <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
-  <!-- ROW 1: CLEAN PRIMARY NAVIGATION -->
-  <header class="topbar">
-    <div class="tb-left">
-      <div class="brand-chip">
-        <span class="brand-mark">SB</span>
-        <span class="brand-name">SafeBridge VCI</span>
-      </div>
-      <nav class="nav-tabs" role="tablist">
-        <button class="nav-tab active" data-view="topology">Vehicle &amp; Topology <span class="badge-cnt mono" id="dtcPill">0</span></button>
-        <button class="nav-tab" data-view="telemetry">Live Telemetry</button>
-        <button class="nav-tab" data-view="replace">Part Replacement <span class="badge-cnt mono" id="wfPill">0</span></button>
-        <button class="nav-tab" data-view="vault">Backups <span class="badge-cnt mono" id="vaultPill">0</span></button>
-        <button class="nav-tab" data-view="settings">Settings</button>
-      </nav>
-    </div>
-
-    <div class="tb-right">
-      <div class="veh-pill">
-        <span class="mono veh-vin" id="hdrVin">-----------------</span>
-        <span class="veh-model" id="hdrModel">Connecting...</span>
-      </div>
-      <div class="vbat-pill" id="hdrVbatChip">
-        <span class="status-dot"></span>
-        <strong class="mono" id="hdrVbat">12.76 V</strong>
-        <span class="mono vbat-sep" id="hdrSpeed">0 km/h</span>
-      </div>
-      <span class="guard-badge ok" id="hdrGuard">WRITE ARMED</span>
-      <button class="guard-badge warn hidden" id="hdrPassthrough" title="Click to exit Pass-Through Mode" style="cursor:pointer;">PASS-THROUGH ON</button>
-      <button id="btnTheme" class="btn-outline" title="Switch Daylight / Night Bench Theme">Night Bay</button>
-    </div>
-  </header>
-
-  <!-- GLOBAL NOTIFICATION BANNER -->
-  <div id="globalToast" class="global-toast hidden"></div>
-
-  <!-- VIEW 1 (DEFAULT START PAGE): COMPACT OBJECT HEADER + ECU TOPOLOGY -->
-  <section id="view-topology" class="view active scroll-view">
-    <div class="obj-header" id="vehicleHeroCard">
-      <div class="obj-top">
-        <div class="obj-title-col">
-          <div class="obj-crumb">
-            <span id="vhMake">CONNECTED VEHICLE</span>
-            <span class="crumb-sep">/</span>
-            <span class="mono" id="vhVin">-----------------</span>
-          </div>
-          <h1 id="vhModel">Loading vehicle...</h1>
-        </div>
-        <div class="btn-row">
-          <button id="btnRescan" class="btn btn-primary">Rescan Vehicle</button>
-          <button id="btnClearAll" class="btn btn-danger">Clear All DTCs</button>
-        </div>
-      </div>
-      <div class="obj-meta-strip">
-        <span class="meta-chip mono" id="vhBus">CAN-FD (Standard)</span>
-        <span class="meta-chip mono" id="vhCounts">0 ECUs · 0 Faults</span>
-        <span class="meta-chip mono" id="vhState">12.76 V · KL15 ON · 0 km/h</span>
-      </div>
-    </div>
-
-    <div class="topo-split">
-      <div class="card">
-        <div class="legend-strip">
-          <span><i class="lg-dot ok"></i>Healthy (0 DTC)</span>
-          <span><i class="lg-dot bad"></i>Faults Stored</span>
-          <span><i class="lg-dot warn"></i>OEM Pass-Through</span>
-          <span><i class="lg-dot off"></i>Unresponsive</span>
-        </div>
-        <div id="topologyHost" class="topo-svg-host"></div>
-      </div>
-      <div class="card" id="inspectorHost"></div>
-    </div>
-  </section>
-
-  <!-- VIEW 2: LIVE MULTI-CHANNEL TELEMETRY, UNIFIED SENSOR PICKER, DRAG-TO-ZOOM & OVERVIEW TIMELINE -->
-  <section id="view-telemetry" class="view telemetry-shell">
-    <div class="action-toolbar">
-      <div class="at-group">
-        <button id="btnLiveToggle" class="btn btn-live running" title="Pause or Play (Space)">&#9208; Pause</button>
-        <button id="btnRecToggle" class="btn btn-rec" title="Start or Stop Drive Recording">&#9679; Record</button>
-        <div class="flag-input-group">
-          <input id="flagLabelInput" class="flag-input" placeholder="Flag note" disabled />
-          <button id="btnBookmark" class="flag-add-btn" disabled title="Add timestamped flag">+</button>
-        </div>
-        <span id="recStatusText" class="mono status-chip live">LIVE · 10 Hz</span>
-      </div>
-
-      <div class="at-group">
-        <label class="tb-lbl">Source
-          <select id="sessionSelect" class="ctrl-select"></select>
-        </label>
-        <button id="btnClearLive" class="btn" title="Clear live rolling buffer">Clear</button>
-        <a id="btnExportCsv" class="btn hidden" download>CSV</a>
-        <button id="btnDeleteRec" class="btn btn-danger hidden" title="Delete selected recording">Delete</button>
-      </div>
-
-      <div class="at-group">
-        <div class="seg-group" role="group" aria-label="Chart layout">
-          <button class="seg-btn active" data-layout="stacked">Stacked</button>
-          <button class="seg-btn" data-layout="overlaid">Overlaid</button>
-        </div>
-        <div class="zoom-group">
-          <button id="btnZoomOut" class="btn-icon" title="Zoom Out (wider time span)">&minus;</button>
-          <select id="zoomSelect" class="ctrl-select mono" title="Visible time window">
-            <option value="10">Window: 10 s</option>
-            <option value="30" selected>Window: 30 s</option>
-            <option value="60">Window: 60 s</option>
-            <option value="0">Fit All</option>
-          </select>
-          <button id="btnZoomIn" class="btn-icon" title="Zoom In (narrower time span)">+</button>
-          <button id="btnResetZoom" class="btn hidden" title="Reset custom drag zoom">Reset Zoom</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="telemetry-body">
-      <!-- UNIFIED SENSOR SIDEBAR (SAME FILTER PATTERN AS PART REPLACEMENT: SEARCH + DROPDOWN + CHECKBOX + COLOR PICKER) -->
-      <aside class="channel-sidebar">
-        <div class="sb-controls">
-          <input id="sensorFilter" class="ctrl-input" type="search" placeholder="Search sensors or SAE PID (RPM, Boost, 01 0C...)" />
-          <div class="wf-filter-row">
-            <select id="sensorGroupSelect" class="ctrl-select" style="flex:1;"></select>
-            <span id="sensorMatchCount" class="mono muted" style="font-size:11px;white-space:nowrap;">0 / 0</span>
-            <button id="btnSensorReset" class="btn hidden" style="height:30px;padding:0 9px;font-size:11px;">Reset</button>
+  <div class="app-shell">
+    <!-- INVERTED-L LEFT NAVIGATION RAIL -->
+    <aside class="nav-rail" aria-label="Primary navigation">
+      <div class="rail-top">
+        <div class="brand-chip">
+          <span class="brand-mark mono">SB</span>
+          <div class="brand-meta">
+            <span class="brand-name">SafeBridge VCI</span>
+            <span class="brand-sub mono">OFFLINE INSTRUMENT</span>
           </div>
         </div>
-        <div class="ch-table-hdr mono">
-          <span>SENSOR</span>
-          <span>VALUE</span>
-          <span>COLOR</span>
+
+        <nav class="nav-tabs" role="tablist">
+          <button class="nav-tab active" data-view="topology" title="Vehicle &amp; Topology">
+            <span class="nav-tab-inner">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></svg>
+              <span class="nav-lbl">Vehicle &amp; Topology</span>
+            </span>
+            <span class="badge-cnt mono" id="dtcPill">0</span>
+          </button>
+
+          <button class="nav-tab" data-view="telemetry" title="Live Telemetry">
+            <span class="nav-tab-inner">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+              <span class="nav-lbl">Live Telemetry</span>
+            </span>
+          </button>
+
+          <button class="nav-tab" data-view="replace" title="Part Replacement">
+            <span class="nav-tab-inner">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+              <span class="nav-lbl">Part Replacement</span>
+            </span>
+            <span class="badge-cnt mono" id="wfPill">0</span>
+          </button>
+
+          <button class="nav-tab" data-view="vault" title="Backups">
+            <span class="nav-tab-inner">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span class="nav-lbl">Backups</span>
+            </span>
+            <span class="badge-cnt mono" id="vaultPill">0</span>
+          </button>
+
+          <button class="nav-tab" data-view="settings" title="Settings">
+            <span class="nav-tab-inner">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
+              <span class="nav-lbl">Settings</span>
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="rail-footer">
+        <div class="hw-status-well mono" title="Hardware link status">
+          <span class="hw-status-left"><span class="led ok"></span><span class="nav-lbl">USB-C · Local</span></span>
+          <span class="nav-lbl muted-xs">REV A</span>
         </div>
-        <div id="channelList" class="channel-list"></div>
-      </aside>
-
-      <!-- CENTER 60FPS HIGH-DPI OSCILLOSCOPE / MULTI-CHANNEL CHART -->
-      <div class="scope-area">
-        <div id="overlaidLegend" class="overlaid-legend hidden"></div>
-        <div class="canvas-wrap" id="canvasWrap" title="Drag across chart to zoom into time range · Double-click to reset zoom">
-          <canvas id="telemetryCanvas"></canvas>
-          <div id="cursorTooltip" class="cursor-tip mono hidden"></div>
-        </div>
+        <button id="btnTheme" class="btn theme-btn" title="Switch Night Bay / Daylight Bench Theme">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span class="nav-lbl" id="btnThemeLbl">Daylight Bench</span>
+        </button>
       </div>
-    </div>
+    </aside>
 
-    <!-- INTERACTIVE OVERVIEW TIMELINE BAR (SHOWS FULL SPAN + DRAGGABLE ZOOM VIEWPORT BRACKET) -->
-    <footer class="replay-bar" id="replayBar">
-      <div class="rp-label mono" id="rpModeLbl">OVERVIEW</div>
-      <div class="rp-controls">
-        <button id="btnStepBack" class="btn-icon" title="Step Back 0.5s (Left Arrow)">|&lsaquo;</button>
-        <button id="btnTransportPlay" class="btn btn-primary" title="Pause / Play (Space)">&#9208; Pause</button>
-        <button id="btnStepFwd" class="btn-icon" title="Step Forward 0.5s (Right Arrow)">&rsaquo;|</button>
-        <select id="playSpeed" class="ctrl-select mono" style="width:76px;">
-          <option value="0.25">0.25&times;</option>
-          <option value="0.5">0.5&times;</option>
-          <option value="1" selected>1.0&times;</option>
-          <option value="2">2.0&times;</option>
-          <option value="4">4.0&times;</option>
-        </select>
-        <button id="btnLoop" class="btn active">Loop</button>
-      </div>
-      <div class="scrubber-wrap" id="scrubberWrap" title="Click or drag to pan viewport / seek playback">
-        <canvas id="scrubberCanvas"></canvas>
-      </div>
-      <div class="rp-time mono" id="pbTime">00:00.0 / 00:00.0</div>
-    </footer>
-  </section>
-
-  <!-- VIEW 3: PART REPLACEMENT & CALIBRATION -->
-  <section id="view-replace" class="view scroll-view">
-    <div class="page-head">
-      <div>
-        <h1>Part Replacement &amp; Calibration</h1>
-        <p class="muted">Select a procedure, enter replacement values if required, verify live preconditions, and run with automatic pre-write backup.</p>
-      </div>
-    </div>
-    <div class="replace-split">
-      <aside class="card replace-list-pane">
-        <input id="wfSearchInput" class="ctrl-input" type="search" placeholder="Search procedures (injector, EPB, DPF, Haldex, 0x7E0...)" />
-        <div class="wf-filter-row">
-          <select id="wfCategorySelect" class="ctrl-select" style="flex:1;"></select>
-          <span id="wfMatchCount" class="mono muted" style="font-size:11px;white-space:nowrap;">0 / 0</span>
-          <button id="btnWfReset" class="btn hidden" style="height:30px;padding:0 9px;font-size:11px;">Reset</button>
-        </div>
-        <div id="wfList" class="wf-list"></div>
-      </aside>
-      <div class="card replace-detail-pane" id="wfDetailHost"></div>
-    </div>
-  </section>
-
-  <!-- VIEW 4: ECU BACKUPS + UPLOAD & RESTORE -->
-  <section id="view-vault" class="view scroll-view">
-    <div class="page-head">
-      <div>
-        <h1>ECU Backups</h1>
-        <p class="muted">Integrity-checked (CRC-32 + SHA-256) ECU coding backups with VIN &amp; hardware-part verification.</p>
-      </div>
-      <div class="btn-row">
-        <input type="file" id="backupFileInput" accept=".json,.sbbak,.sbbak.json" class="hidden" />
-        <button id="btnBrowseBackup" class="btn btn-primary">Upload Backup File</button>
-      </div>
-    </div>
-
-    <div id="backupDropzone" class="dropzone">
-      <span>Drop a <code>.sbbak.json</code> backup file here to verify checksum, VIN match, and coding diff — or click <strong>Upload Backup File</strong>.</span>
-    </div>
-
-    <div id="uploadReviewCard" class="card hidden"></div>
-
-    <div class="card">
-      <table class="data-tbl">
-        <thead><tr><th>#</th><th>VIN</th><th>ECU</th><th>HW Part</th><th>Block</th><th>Saved Coding</th><th>CRC-32</th><th>Procedure</th><th>Action</th></tr></thead>
-        <tbody id="vaultBody"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- VIEW 5: SETTINGS (SPLIT INTO 2 CLEAN SUB-TABS: ADAPTER SETTINGS vs VEHICLE PACKS & SOURCES) -->
-  <section id="view-settings" class="view scroll-view">
-    <div class="page-head">
-      <div>
-        <h1>Settings</h1>
-        <p class="muted">Configure wireless connectivity, USB-C pass-through, safety thresholds, unified firmware updates, and inspect installed vehicle packs.</p>
-      </div>
-      <div class="seg-group" role="tablist" aria-label="Settings sections">
-        <button class="seg-btn active" data-settab="adapter">Adapter Configuration</button>
-        <button class="seg-btn" data-settab="packs">Vehicle Packs &amp; Sources</button>
-      </div>
-    </div>
-
-    <!-- SUB-TAB A: ADAPTER CONFIGURATION -->
-    <div id="settab-adapter" class="settab active">
-      <div class="settings-grid">
-        <!-- WI-FI (DYNAMIC AP vs CLIENT MODE + PASSWORD!) -->
-        <div class="card">
-          <div class="set-head">
-            <h2>Wi-Fi</h2>
-            <label class="switch-lbl"><input type="checkbox" id="cfgWifiOn" checked /> Enabled</label>
+    <!-- MAIN WORKSPACE COLUMN -->
+    <div class="workspace-col">
+      <!-- TOP CONTEXT & ANTI-BRICK TELEMETRY STRIP -->
+      <header class="topbar">
+        <div class="tb-left">
+          <div class="veh-pill">
+            <span class="veh-model" id="hdrModel">Connecting...</span>
+            <span class="mono veh-vin" id="hdrVin">-----------------</span>
           </div>
-          <p class="muted">Direct hotspot in the car, or join your garage Wi-Fi router in Client mode.</p>
-          <div class="set-form">
-            <label>Mode
-              <select id="cfgWifiMode" class="ctrl-select">
-                <option value="AP">Access Point (Adapter creates hotspot)</option>
-                <option value="STA">Workshop Client (Join existing Wi-Fi)</option>
-              </select>
-            </label>
+        </div>
 
-            <!-- AP MODE FIELDS -->
-            <div id="wifiApFields" class="set-sub">
-              <label>Hotspot Name (SSID)
-                <input id="cfgWifiSsid" class="ctrl-input mono" value="SafeBridge-VCI" />
-              </label>
-              <label>Hotspot Password
-                <div class="pw-row">
-                  <input id="cfgWifiPass" class="ctrl-input mono" type="password" value="safebridge-vci" />
-                  <button type="button" class="btn pw-toggle" data-target="cfgWifiPass" style="height:34px;padding:0 10px;">Show</button>
-                </div>
-              </label>
-              <div class="set-row2">
-                <label>Channel
-                  <select id="cfgWifiCh" class="ctrl-select mono"><option value="1">Ch 1</option><option value="6" selected>Ch 6</option><option value="11">Ch 11</option></select>
-                </label>
-                <label>Security
-                  <select id="cfgWifiSec" class="ctrl-select"><option value="WPA3-SAE">WPA3-SAE</option><option value="WPA2-PSK">WPA2-PSK</option></select>
-                </label>
+        <div class="tb-right">
+          <div class="vbat-pill mono" id="hdrVbatChip">
+            <span class="status-dot"></span>
+            <strong id="hdrVbat">12.76 V</strong>
+            <span class="vbat-meter" aria-hidden="true"><span class="vbat-meter-fill" id="hdrVbatFill"></span></span>
+            <span class="vbat-sep" id="hdrSpeed">0 km/h</span>
+          </div>
+          <span class="guard-badge ok mono" id="hdrGuard">WRITE ARMED</span>
+          <button class="guard-badge warn mono hidden" id="hdrPassthrough" title="Click to exit Pass-Through Mode" style="cursor:pointer;">PASS-THROUGH ON</button>
+        </div>
+      </header>
+
+      <!-- GLOBAL NOTIFICATION BANNER -->
+      <div id="globalToast" class="global-toast hidden"></div>
+
+      <!-- VIEW 1 (DEFAULT START PAGE): COMPACT OBJECT HEADER + ECU TOPOLOGY -->
+      <section id="view-topology" class="view active scroll-view">
+        <div class="obj-header" id="vehicleHeroCard">
+          <div class="obj-top">
+            <div class="obj-title-col">
+              <div class="obj-crumb mono">
+                <span id="vhMake">CONNECTED VEHICLE</span>
+                <span class="crumb-sep">/</span>
+                <span id="vhVin">-----------------</span>
               </div>
-              <div class="code-box mono">Hotspot IP: <strong id="cfgWifiIp">192.168.4.1</strong></div>
+              <h1 id="vhModel">Loading vehicle...</h1>
             </div>
-
-            <!-- CLIENT MODE FIELDS -->
-            <div id="wifiClientFields" class="set-sub hidden">
-              <label>Workshop Network (SSID)
-                <div class="pw-row">
-                  <input id="cfgWifiClientSsid" class="ctrl-input mono" placeholder="Select or type garage Wi-Fi SSID..." />
-                  <button type="button" id="btnScanWifi" class="btn" style="height:34px;padding:0 12px;">Scan</button>
-                </div>
-              </label>
-              <div id="wifiScanResults" class="scan-results hidden"></div>
-              <label>Workshop Wi-Fi Password
-                <div class="pw-row">
-                  <input id="cfgWifiClientPass" class="ctrl-input mono" type="password" placeholder="Enter network password..." />
-                  <button type="button" class="btn pw-toggle" data-target="cfgWifiClientPass" style="height:34px;padding:0 10px;">Show</button>
-                </div>
-              </label>
-              <div class="set-row2">
-                <label class="switch-lbl" style="align-self:end;height:34px;"><input type="checkbox" id="cfgWifiDhcp" checked /> Auto IP (DHCP)</label>
-                <label>Assigned / Static IP
-                  <input id="cfgWifiClientIp" class="ctrl-input mono" value="192.168.1.142" />
-                </label>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- BLUETOOTH (HONEST PURPOSE!) -->
-        <div class="card">
-          <div class="set-head">
-            <h2>Bluetooth (BLE 5.3)</h2>
-            <label class="switch-lbl"><input type="checkbox" id="cfgBleOn" checked /> Enabled</label>
-          </div>
-          <p class="muted">Used for 1-tap phone discovery &amp; Wi-Fi handoff, quick DTC notifications, and ultra-low-power battery alerts while Wi-Fi is off. Disable if using USB-C/Wi-Fi only.</p>
-          <div class="set-form">
-            <label>Advertised Name
-              <input id="cfgBleName" class="ctrl-input" value="SafeBridge VCI" />
-            </label>
-            <label>Pairing Security
-              <select id="cfgBlePair" class="ctrl-select">
-                <option value="Numeric Comparison">Numeric Comparison (Recommended)</option>
-                <option value="Just Works">Just Works (Workshop Only)</option>
-              </select>
-            </label>
-          </div>
-        </div>
-
-        <!-- USB-C & PASS-THROUGH -->
-        <div class="card">
-          <div class="set-head">
-            <h2>USB-C &amp; Pass-Through</h2>
-            <span class="tag ok" id="cfgUsbStatus">USB-C Ready</span>
-          </div>
-          <p class="muted">Switch USB-C between standalone diagnostics and transparent J2534 / DoIP OEM dealer software.</p>
-          <div class="set-form">
-            <label>USB-C Operating Mode
-              <select id="cfgUsbMode" class="ctrl-select">
-                <option value="DIAGNOSTICS">Standalone Diagnostics (Web-UI &amp; CLI)</option>
-                <option value="PASSTHROUGH_J2534_DOIP">OEM Pass-Through (J2534-1/-2 &amp; DoIP)</option>
-                <option value="SOCKETCAN">Linux SocketCAN / Raw CAN-FD</option>
-              </select>
-            </label>
             <div class="btn-row">
-              <button id="btnPtToggle" class="btn btn-primary">Enable Pass-Through Mode</button>
-              <a id="lnkOemPortal" class="btn" href="#" target="_blank" rel="noopener">Open OEM Portal &nearr;</a>
-            </div>
-            <div id="ptStatusBox" class="code-box mono">Standalone Mode</div>
-          </div>
-        </div>
-
-        <!-- BATTERY GUARD & SLEEP -->
-        <div class="card">
-          <div class="set-head">
-            <h2>Battery Guard &amp; Sleep</h2>
-            <span class="tag cobalt">&lt; 0.5 mA Sleep</span>
-          </div>
-          <p class="muted">Hardware write protection and EV-safe ignition-off deep sleep thresholds.</p>
-          <div class="set-form">
-            <div class="set-row2">
-              <label>Min Write Voltage (V)
-                <input id="cfgMinV" class="ctrl-input mono" type="number" step="0.1" min="11.8" max="13.2" value="12.4" />
-              </label>
-              <label>EV Deep Sleep (min)
-                <input id="cfgSleepMin" class="ctrl-input mono" type="number" min="1" max="60" value="5" />
-              </label>
-            </div>
-            <div class="set-row2">
-              <label>Status LED Brightness
-                <select id="cfgLed" class="ctrl-select"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Low">Low (Night)</option></select>
-              </label>
-              <label class="switch-lbl" style="align-self:end;height:34px;"><input type="checkbox" id="cfgBuzzer" checked /> Audible Buzzer Alerts</label>
+              <button id="btnRescan" class="btn btn-primary">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                Rescan Vehicle
+              </button>
+              <button id="btnClearAll" class="btn btn-danger">Clear All DTCs</button>
             </div>
           </div>
-        </div>
-
-        <!-- UNIFIED SINGLE-BUNDLE FIRMWARE UPDATE (DRAG-DROP + LIVE MULTI-STAGE PROGRESS BAR!) -->
-        <div class="card">
-          <div class="set-head">
-            <h2>Firmware Update</h2>
-            <span class="tag ok mono" id="cfgFwVer">v1.0.0-evt</span>
-          </div>
-          <p class="muted">Upload a single <code>.sbfw</code> firmware bundle — updates the Wi-Fi host and automatically flashes the bundled diagnostic core (ECU backups are untouched).</p>
-          <div class="meta-grid mono">
-            <div class="meta-cell"><label>Wi-Fi Host (ESP32-C6)</label><strong id="cfgEspVer">1.0.0-evt</strong></div>
-            <div class="meta-cell"><label>Diagnostic Core (STM32H735)</label><strong id="cfgStmVer">1.0.0-evt</strong></div>
-          </div>
-          <input type="file" id="fwFileInput" accept=".sbfw,.bin,.zip" class="hidden" />
-          <div id="fwDropzone" class="dropzone" style="padding:12px;margin-bottom:10px;">
-            <span id="fwDropLabel">Drop <code>.sbfw</code> firmware bundle here or <strong>click to browse</strong></span>
-          </div>
-          <div class="btn-row" style="margin-bottom:10px;">
-            <button id="btnOtaRun" class="btn btn-primary">Install Firmware Bundle</button>
-          </div>
-          <div id="fwProgressWrap" class="fw-progress hidden">
-            <div class="fw-prog-top mono"><span id="fwProgStage">Preparing...</span><strong id="fwProgPct">0%</strong></div>
-            <div class="fw-prog-track"><div id="fwProgFill" class="fw-prog-fill"></div></div>
-            <ul id="fwProgSteps" class="fw-steps mono"></ul>
+          <div class="obj-meta-strip">
+            <span class="meta-chip mono" id="vhBus">CAN-FD (Standard)</span>
+            <span class="meta-chip mono" id="vhCounts">0 ECUs · 0 Faults</span>
+            <span class="meta-chip mono" id="vhState">12.76 V · KL15 ON · 0 km/h</span>
           </div>
         </div>
 
-        <!-- OBD-II BUS PIN ROUTING (AUTO-DETECT BY DEFAULT!) -->
-        <div class="card">
-          <div class="set-head">
-            <h2>OBD-II Bus Routing</h2>
-            <label class="switch-lbl"><input type="checkbox" id="cfgBusAuto" checked /> Auto-Detect</label>
+        <div class="topo-split">
+          <div class="card">
+            <div class="legend-strip">
+              <span><i class="lg-dot ok"></i>Healthy (0 DTC)</span>
+              <span><i class="lg-dot bad"></i>Faults Stored</span>
+              <span><i class="lg-dot warn"></i>OEM Pass-Through</span>
+              <span><i class="lg-dot off"></i>Unresponsive</span>
+            </div>
+            <div id="topologyHost" class="topo-svg-host"></div>
           </div>
-          <p class="muted">Auto-Detect probes CAN-FD, DoIP Pin 8, and SW-CAN automatically on plug-in — no manual pre-check needed. Uncheck only for custom bench harnesses.</p>
-          <div id="muxAutoNote" class="code-box mono" style="margin-top:10px;">Auto-Detect Active · Currently using: CAN-FD (Standard)</div>
-          <div id="muxManualWrap" class="hidden" style="margin-top:10px;">
-            <div id="muxGrid" class="mux-grid"></div>
-            <div id="muxPins" class="mono code-box"></div>
+          <div class="card" id="inspectorHost"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: LIVE MULTI-CHANNEL TELEMETRY, UNIFIED SENSOR PICKER, DRAG-TO-ZOOM & OVERVIEW TIMELINE -->
+      <section id="view-telemetry" class="view telemetry-shell">
+        <div class="action-toolbar">
+          <div class="at-group">
+            <button id="btnLiveToggle" class="btn btn-live running" title="Pause or Play (Space)">Pause</button>
+            <button id="btnRecToggle" class="btn btn-rec" title="Start or Stop Drive Recording">Record</button>
+            <div class="flag-input-group">
+              <input id="flagLabelInput" class="flag-input" placeholder="Flag note" disabled />
+              <button id="btnBookmark" class="flag-add-btn" disabled title="Add timestamped flag">+</button>
+            </div>
+            <span id="recStatusText" class="mono status-chip live">LIVE · 10 Hz</span>
+          </div>
+
+          <div class="at-group">
+            <label class="tb-lbl">Source
+              <select id="sessionSelect" class="ctrl-select"></select>
+            </label>
+            <button id="btnClearLive" class="btn" title="Clear live rolling buffer">Clear</button>
+            <a id="btnExportCsv" class="btn hidden" download>CSV</a>
+            <button id="btnDeleteRec" class="btn btn-danger hidden" title="Delete selected recording">Delete</button>
+          </div>
+
+          <div class="at-group">
+            <div class="seg-group" role="group" aria-label="Chart layout">
+              <button class="seg-btn active" data-layout="stacked">Stacked</button>
+              <button class="seg-btn" data-layout="overlaid">Overlaid</button>
+            </div>
+            <div class="seg-group" role="group" aria-label="Y-axis scaling" title="Auto engineering scale vs full sensor range">
+              <button class="seg-btn active" data-scale="auto">Auto Y</button>
+              <button class="seg-btn" data-scale="full">Full Y</button>
+            </div>
+            <div class="zoom-group">
+              <button id="btnZoomOut" class="btn-icon" title="Zoom Out (wider time span)">&minus;</button>
+              <select id="zoomSelect" class="ctrl-select mono" title="Visible time window">
+                <option value="10">Window: 10 s</option>
+                <option value="30" selected>Window: 30 s</option>
+                <option value="60">Window: 60 s</option>
+                <option value="0">Fit All</option>
+              </select>
+              <button id="btnZoomIn" class="btn-icon" title="Zoom In (narrower time span)">+</button>
+              <button id="btnResetZoom" class="btn hidden" title="Reset custom drag zoom">Reset Zoom</button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="btn-row" style="justify-content:flex-end;margin-top:14px;">
-        <button id="btnSaveSettings" class="btn btn-primary" style="height:40px;padding:0 22px;">Save Settings</button>
-      </div>
-    </div>
+        <div class="telemetry-body">
+          <aside class="channel-sidebar">
+            <div class="sb-controls">
+              <input id="sensorFilter" class="ctrl-input" type="search" placeholder="Search sensors or SAE PID (RPM, Boost, 01 0C...)" />
+              <div class="wf-filter-row">
+                <select id="sensorGroupSelect" class="ctrl-select" style="flex:1;"></select>
+                <span id="sensorMatchCount" class="mono muted" style="font-size:11px;white-space:nowrap;">0 / 0</span>
+                <button id="btnSensorReset" class="btn hidden" style="height:30px;padding:0 9px;font-size:11px;">Reset</button>
+              </div>
+            </div>
+            <div class="ch-table-hdr mono">
+              <span>SENSOR</span>
+              <span>VALUE</span>
+              <span>TRACE</span>
+            </div>
+            <div id="channelList" class="channel-list"></div>
+          </aside>
 
-    <!-- SUB-TAB B: VEHICLE PACKS, MAKE/VIN COVERAGE FINDER & VERIFIED SOURCES -->
-    <div id="settab-packs" class="settab hidden">
-      <div class="card">
-        <div class="page-head" style="margin-bottom:12px;">
+          <div class="scope-area">
+            <div id="scopeHud" class="scope-hud mono" aria-live="polite">
+              <span>Drag across chart to zoom &middot; Double-click to reset</span>
+            </div>
+            <div class="canvas-wrap" id="canvasWrap" title="Hover to inspect · Drag to zoom · Double-click to reset zoom">
+              <canvas id="telemetryCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <footer class="replay-bar" id="replayBar">
+          <div class="rp-label mono" id="rpModeLbl">OVERVIEW</div>
+          <div class="rp-controls">
+            <button id="btnStepBack" class="btn-icon" title="Step Back 0.5s (Left Arrow)" aria-label="Step Back">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+            </button>
+            <button id="btnTransportPlay" class="btn btn-primary" title="Pause / Play (Space)">Pause</button>
+            <button id="btnStepFwd" class="btn-icon" title="Step Forward 0.5s (Right Arrow)" aria-label="Step Forward">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+            </button>
+            <select id="playSpeed" class="ctrl-select mono" style="width:78px;">
+              <option value="0.25">0.25&times;</option>
+              <option value="0.5">0.5&times;</option>
+              <option value="1" selected>1.0&times;</option>
+              <option value="2">2.0&times;</option>
+              <option value="4">4.0&times;</option>
+            </select>
+            <button id="btnLoop" class="btn active">Loop</button>
+          </div>
+          <div class="scrubber-wrap" id="scrubberWrap" title="Click or drag to pan viewport / seek playback">
+            <canvas id="scrubberCanvas"></canvas>
+          </div>
+          <div class="rp-time mono" id="pbTime">00:00.0 / 00:00.0</div>
+        </footer>
+      </section>
+
+      <!-- VIEW 3: PART REPLACEMENT & CALIBRATION -->
+      <section id="view-replace" class="view scroll-view">
+        <div class="page-head">
           <div>
-            <h2>Installed Manufacturer Packs &amp; Coverage Finder</h2>
-            <p class="muted">Type any car make (e.g. Jaguar, Infiniti, Lexus, MINI, Skoda, Polestar, Opel) or a 17-char VIN to check platform or Universal OBD-II fallback coverage.</p>
+            <h1>Part Replacement &amp; Calibration</h1>
+            <p class="muted">Select a procedure, enter replacement values if required, verify live preconditions, and run with automatic pre-write backup.</p>
           </div>
-          <input id="packSearchInput" class="ctrl-input" type="search" placeholder="Search make (Jaguar, Infiniti, Lexus...) or 17-char VIN..." style="width:340px;" />
         </div>
-        <div id="coverageBanner" class="code-box" style="margin-bottom:12px;"></div>
-        <table class="data-tbl">
-          <thead><tr><th>Manufacturer &amp; Platform</th><th>Covered Makes</th><th>Model Years</th><th>VIN Prefixes</th><th>ECUs</th><th>Procedures</th><th>Default Bus</th><th>Verified Engineering Sources</th><th>Action</th></tr></thead>
-          <tbody id="oemTableBody"></tbody>
-        </table>
-      </div>
+        <div class="replace-split">
+          <aside class="card replace-list-pane">
+            <input id="wfSearchInput" class="ctrl-input" type="search" placeholder="Search procedures (injector, EPB, DPF, Haldex, 0x7E0...)" />
+            <div class="wf-filter-row">
+              <select id="wfCategorySelect" class="ctrl-select" style="flex:1;"></select>
+              <span id="wfMatchCount" class="mono muted" style="font-size:11px;white-space:nowrap;">0 / 0</span>
+              <button id="btnWfReset" class="btn hidden" style="height:30px;padding:0 9px;font-size:11px;">Reset</button>
+            </div>
+            <div id="wfList" class="wf-list"></div>
+          </aside>
+          <div class="card replace-detail-pane" id="wfDetailHost"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: ECU BACKUPS + UPLOAD & RESTORE -->
+      <section id="view-vault" class="view scroll-view">
+        <div class="page-head">
+          <div>
+            <h1>ECU Backups</h1>
+            <p class="muted">Integrity-checked (CRC-32 + SHA-256) ECU coding backups with VIN &amp; hardware-part verification.</p>
+          </div>
+          <div class="btn-row">
+            <input type="file" id="backupFileInput" accept=".json,.sbbak,.sbbak.json" class="hidden" />
+            <button id="btnBrowseBackup" class="btn btn-primary">Upload Backup File</button>
+          </div>
+        </div>
+
+        <div id="backupDropzone" class="dropzone">
+          <span>Drop a <code>.sbbak.json</code> backup file here to verify checksum, VIN match, and coding diff &mdash; or click <strong>Upload Backup File</strong>.</span>
+        </div>
+
+        <div id="uploadReviewCard" class="card hidden"></div>
+
+        <div class="card" style="padding:0;overflow:hidden;">
+          <table class="data-tbl">
+            <thead><tr><th>#</th><th>VIN</th><th>ECU</th><th>HW Part</th><th>Block</th><th>Saved Coding</th><th>CRC-32</th><th>Procedure</th><th>Action</th></tr></thead>
+            <tbody id="vaultBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 5: SETTINGS (ADAPTER CONFIGURATION vs VEHICLE PACKS & SOURCES) -->
+      <section id="view-settings" class="view scroll-view">
+        <div class="page-head">
+          <div>
+            <h1>Settings</h1>
+            <p class="muted">Configure wireless connectivity, USB-C pass-through, safety thresholds, unified firmware updates, and inspect installed vehicle packs.</p>
+          </div>
+          <div class="seg-group" role="tablist" aria-label="Settings sections">
+            <button class="seg-btn active" data-settab="adapter">Adapter Configuration</button>
+            <button class="seg-btn" data-settab="packs">Vehicle Packs &amp; Sources</button>
+          </div>
+        </div>
+
+        <div id="settab-adapter" class="settab active">
+          <div class="settings-grid">
+            <div class="card">
+              <div class="set-head">
+                <h2>Wi-Fi</h2>
+                <label class="switch-lbl"><input type="checkbox" id="cfgWifiOn" checked /><span class="sw-track"></span><span>Enabled</span></label>
+              </div>
+              <p class="muted">Direct hotspot in the car, or join your garage Wi-Fi router in Client mode.</p>
+              <div class="set-form">
+                <label>Mode
+                  <select id="cfgWifiMode" class="ctrl-select">
+                    <option value="AP">Access Point (Adapter creates hotspot)</option>
+                    <option value="STA">Workshop Client (Join existing Wi-Fi)</option>
+                  </select>
+                </label>
+
+                <div id="wifiApFields" class="set-sub">
+                  <label>Hotspot Name (SSID)
+                    <input id="cfgWifiSsid" class="ctrl-input mono" value="SafeBridge-VCI" />
+                  </label>
+                  <label>Hotspot Password
+                    <div class="pw-row">
+                      <input id="cfgWifiPass" class="ctrl-input mono" type="password" value="safebridge-vci" />
+                      <button type="button" class="btn pw-toggle" data-target="cfgWifiPass" style="height:34px;padding:0 10px;">Show</button>
+                    </div>
+                  </label>
+                  <div class="set-row2">
+                    <label>Channel
+                      <select id="cfgWifiCh" class="ctrl-select mono"><option value="1">Ch 1</option><option value="6" selected>Ch 6</option><option value="11">Ch 11</option></select>
+                    </label>
+                    <label>Security
+                      <select id="cfgWifiSec" class="ctrl-select"><option value="WPA3-SAE">WPA3-SAE</option><option value="WPA2-PSK">WPA2-PSK</option></select>
+                    </label>
+                  </div>
+                  <div class="code-box mono">Hotspot IP: <strong id="cfgWifiIp">192.168.4.1</strong></div>
+                </div>
+
+                <div id="wifiClientFields" class="set-sub hidden">
+                  <label>Workshop Network (SSID)
+                    <div class="pw-row">
+                      <input id="cfgWifiClientSsid" class="ctrl-input mono" placeholder="Select or type garage Wi-Fi SSID..." />
+                      <button type="button" id="btnScanWifi" class="btn" style="height:34px;padding:0 12px;">Scan</button>
+                    </div>
+                  </label>
+                  <div id="wifiScanResults" class="scan-results hidden"></div>
+                  <label>Workshop Wi-Fi Password
+                    <div class="pw-row">
+                      <input id="cfgWifiClientPass" class="ctrl-input mono" type="password" placeholder="Enter network password..." />
+                      <button type="button" class="btn pw-toggle" data-target="cfgWifiClientPass" style="height:34px;padding:0 10px;">Show</button>
+                    </div>
+                  </label>
+                  <div class="set-row2">
+                    <label class="switch-lbl" style="align-self:end;height:34px;"><input type="checkbox" id="cfgWifiDhcp" checked /><span class="sw-track"></span><span>Auto IP (DHCP)</span></label>
+                    <label>Assigned / Static IP
+                      <input id="cfgWifiClientIp" class="ctrl-input mono" value="192.168.1.142" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="set-head">
+                <h2>Bluetooth (BLE 5.3)</h2>
+                <label class="switch-lbl"><input type="checkbox" id="cfgBleOn" checked /><span class="sw-track"></span><span>Enabled</span></label>
+              </div>
+              <p class="muted">Used for 1-tap phone discovery &amp; Wi-Fi handoff, quick DTC notifications, and ultra-low-power battery alerts while Wi-Fi is off. Disable if using USB-C/Wi-Fi only.</p>
+              <div class="set-form">
+                <label>Advertised Name
+                  <input id="cfgBleName" class="ctrl-input" value="SafeBridge VCI" />
+                </label>
+                <label>Pairing Security
+                  <select id="cfgBlePair" class="ctrl-select">
+                    <option value="Numeric Comparison">Numeric Comparison (Recommended)</option>
+                    <option value="Just Works">Just Works (Workshop Only)</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="set-head">
+                <h2>USB-C &amp; Pass-Through</h2>
+                <span class="tag ok" id="cfgUsbStatus">USB-C Ready</span>
+              </div>
+              <p class="muted">Switch USB-C between standalone diagnostics and transparent J2534 / DoIP OEM dealer software.</p>
+              <div class="set-form">
+                <label>USB-C Operating Mode
+                  <select id="cfgUsbMode" class="ctrl-select">
+                    <option value="DIAGNOSTICS">Standalone Diagnostics (Web-UI &amp; CLI)</option>
+                    <option value="PASSTHROUGH_J2534_DOIP">OEM Pass-Through (J2534-1/-2 &amp; DoIP)</option>
+                    <option value="SOCKETCAN">Linux SocketCAN / Raw CAN-FD</option>
+                  </select>
+                </label>
+                <div class="btn-row">
+                  <button id="btnPtToggle" class="btn btn-primary">Enable Pass-Through Mode</button>
+                  <a id="lnkOemPortal" class="btn" href="#" target="_blank" rel="noopener">Open OEM Portal &nearr;</a>
+                </div>
+                <div id="ptStatusBox" class="code-box mono">Standalone Mode</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="set-head">
+                <h2>Battery Guard &amp; Sleep</h2>
+                <span class="tag cobalt mono">&lt; 0.5 mA Sleep</span>
+              </div>
+              <p class="muted">Hardware write protection and EV-safe ignition-off deep sleep thresholds.</p>
+              <div class="set-form">
+                <div class="set-row2">
+                  <label>Min Write Voltage (V)
+                    <input id="cfgMinV" class="ctrl-input mono" type="number" step="0.1" min="11.8" max="13.2" value="12.4" />
+                  </label>
+                  <label>EV Deep Sleep (min)
+                    <input id="cfgSleepMin" class="ctrl-input mono" type="number" min="1" max="60" value="5" />
+                  </label>
+                </div>
+                <div class="set-row2">
+                  <label>Status LED Brightness
+                    <select id="cfgLed" class="ctrl-select"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Low">Low (Night)</option></select>
+                  </label>
+                  <label class="switch-lbl" style="align-self:end;height:34px;"><input type="checkbox" id="cfgBuzzer" checked /><span class="sw-track"></span><span>Audible Buzzer</span></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="set-head">
+                <h2>Firmware Update</h2>
+                <span class="tag ok mono" id="cfgFwVer">v1.0.0-evt</span>
+              </div>
+              <p class="muted">Upload a single <code>.sbfw</code> firmware bundle &mdash; updates the Wi-Fi host and automatically flashes the bundled diagnostic core (ECU backups are untouched).</p>
+              <div class="meta-grid mono">
+                <div class="meta-cell"><label>Wi-Fi Host (ESP32-C6)</label><strong id="cfgEspVer">1.0.0-evt</strong></div>
+                <div class="meta-cell"><label>Diagnostic Core (STM32H735)</label><strong id="cfgStmVer">1.0.0-evt</strong></div>
+              </div>
+              <input type="file" id="fwFileInput" accept=".sbfw,.bin,.zip" class="hidden" />
+              <div id="fwDropzone" class="dropzone" style="padding:12px;margin-bottom:10px;">
+                <span id="fwDropLabel">Drop <code>.sbfw</code> firmware bundle here or <strong>click to browse</strong></span>
+              </div>
+              <div class="btn-row" style="margin-bottom:10px;">
+                <button id="btnOtaRun" class="btn btn-primary">Install Firmware Bundle</button>
+              </div>
+              <div id="fwProgressWrap" class="fw-progress hidden">
+                <div class="fw-prog-top mono"><span id="fwProgStage">Preparing...</span><strong id="fwProgPct">0%</strong></div>
+                <div class="fw-prog-track"><div id="fwProgFill" class="fw-prog-fill"></div></div>
+                <ul id="fwProgSteps" class="fw-steps mono"></ul>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="set-head">
+                <h2>OBD-II Bus Routing</h2>
+                <label class="switch-lbl"><input type="checkbox" id="cfgBusAuto" checked /><span class="sw-track"></span><span>Auto-Detect</span></label>
+              </div>
+              <p class="muted">Auto-Detect probes CAN-FD, DoIP Pin 8, and SW-CAN automatically on plug-in &mdash; no manual pre-check needed. Uncheck only for custom bench harnesses.</p>
+              <div id="muxAutoNote" class="code-box mono" style="margin-top:10px;">Auto-Detect Active &middot; Currently using: CAN-FD (Standard)</div>
+              <div id="muxManualWrap" class="hidden" style="margin-top:10px;">
+                <div id="muxGrid" class="mux-grid"></div>
+                <div id="muxPins" class="mono code-box"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-row" style="justify-content:flex-end;margin-top:14px;">
+            <button id="btnSaveSettings" class="btn btn-primary" style="height:38px;padding:0 20px;">Save Settings</button>
+          </div>
+        </div>
+
+        <div id="settab-packs" class="settab hidden">
+          <div class="card">
+            <div class="page-head" style="margin-bottom:12px;">
+              <div>
+                <h2>Installed Manufacturer Packs &amp; Coverage Finder</h2>
+                <p class="muted">Type any car make (e.g. Jaguar, Infiniti, Lexus, MINI, Skoda, Polestar, Opel) or a 17-char VIN to check platform or Universal OBD-II fallback coverage.</p>
+              </div>
+              <input id="packSearchInput" class="ctrl-input" type="search" placeholder="Search make (Jaguar, Infiniti, Lexus...) or 17-char VIN..." style="width:340px;" />
+            </div>
+            <div id="coverageBanner" class="code-box" style="margin-bottom:12px;"></div>
+            <div style="overflow-x:auto;">
+              <table class="data-tbl">
+                <thead><tr><th>Manufacturer &amp; Platform</th><th>Covered Makes</th><th>Model Years</th><th>VIN Prefixes</th><th>ECUs</th><th>Procedures</th><th>Default Bus</th><th>Verified Engineering Sources</th><th>Action</th></tr></thead>
+                <tbody id="oemTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
-  </section>
+  </div>
 
   <script src="/app.js"></script>
 </body>

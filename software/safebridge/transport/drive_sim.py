@@ -119,6 +119,8 @@ class VehicleDriveSimulator:
         *,
         manual_vbat_mv: int | None = None,
         manual_speed_kmh: int | None = None,
+        manual_rpm: float | None = None,
+        manual_coolant_c: float | None = None,
         ignition_on: bool = True,
     ) -> TelemetrySample:
         self._t_s += dt_s
@@ -201,11 +203,16 @@ class VehicleDriveSimulator:
             vbat = manual_vbat_mv / 1000.0
         if manual_speed_kmh is not None and sc == DriveScenario.IDLE_BAY:
             speed = float(manual_speed_kmh)
+        if manual_rpm is not None and sc == DriveScenario.IDLE_BAY and ignition_on:
+            rpm = float(manual_rpm)
+            thr = max(thr, min(92.0, (rpm - 780.0) / 45.0))
 
         maf = max(2.2, (rpm / 1000.0) * boost * 13.5) if rpm > 0 else 0.0
         stft = -2.5 * (thr / 100.0) + 1.8 * math.sin(t * 1.9)
         lam = 1.00 - 0.16 * max(0.0, (thr - 65.0) / 35.0) + (0.04 if thr < 4.0 and speed > 10.0 else 0.0)
         coolant = 86.0 + 6.0 * (thr / 100.0) + 1.2 * math.sin(t * 0.12)
+        if manual_coolant_c is not None and sc == DriveScenario.IDLE_BAY:
+            coolant = float(manual_coolant_c)
         iat = 28.0 + 14.0 * max(0.0, boost - 1.0)
         timing = 12.0 + (rpm / 260.0) - 9.0 * max(0.0, boost - 1.2)
         board_t = 34.0 + 3.5 * (0.5 + 0.5 * math.sin(t * 0.1))

@@ -254,7 +254,7 @@ critical_bom:
     height_mm: 17.50
     datasheet_ref: "SAE J1962 / ISO 15031-3"
   J2:
-    role: "Recessed USB-C 16-Pin Receptacle (Wired J2534/D-PDU + Debug)"
+    role: "Recessed USB-C 16-Pin Receptacle (Wired J2534/D-PDU + 1-Cable ESP32/STM32 Flashing via U15)"
     mpn: "TYPE-C-31-M-12"
     manufacturer: "Korean Hroparts Elec"
     lcsc: "C165948"
@@ -263,6 +263,16 @@ critical_bom:
     package: "USB_C_Receptacle_HRO_TYPE-C-31-M-12"
     height_mm: 3.26
     datasheet_ref: "HRO TYPE-C-31-M-12"
+  U15:
+    role: "USB 2.0 480 Mbps 2:1 Switch (SEL=0 default -> U2 ESP32-C6 first-time USB-C flash; SEL=1 -> U1 STM32H735 wired J2534)"
+    mpn: "FSUSB42MUX"
+    manufacturer: "onsemi"
+    lcsc: "C11355"
+    jlc_class: "Extended"
+    dual_source: "TI TS3USB221ARSER (C128396) | WCH CH442E (C150097)"
+    package: "MSOP-10_3x3mm_P0.5mm"
+    height_mm: 1.10
+    datasheet_ref: "onsemi FSUSB42/D Rev 3 (MSOP-10, 720 MHz, 3.7 pF, 3.9 Ohm, -40..+85 C, LCSC C11355)"
 
 derived:
   mcu_part: "STM32H735VGT6"
@@ -375,13 +385,12 @@ derived:
     95: {port: "PB8",  net: "CAN1_TERM_120_EN", af: "GPIO_OUT",         dir: "OUT"}
     96: {port: "PB9",  net: "CAN2_TERM_120_EN", af: "GPIO_OUT",         dir: "OUT"}
     97: {port: "PE0",  net: "FLASH_HOLD_N",     af: "GPIO_OUT",         dir: "OUT"}
-    98: {port: "PE1",  net: "TEST_LOOPBACK_EN", af: "GPIO_OUT",         dir: "OUT"}
+    98: {port: "PE1",  net: "USB_MUX_SEL",      af: "GPIO_OUT",         dir: "OUT"}
     99: {port: "VSS",  net: "GND",              af: "GND",              dir: "PWR"}
     100: {port: "VDD",  net: "P3V3_MCU",         af: "PWR",              dir: "PWR"}
-  debug_connectors:
-    J3:
-      role: "STM32H735 (U1) SWD Debug & Flash (B.Cu, JST-SH 1.0mm 6P Horizontal, C2906272)"
-      pins: {1: "P3V3_MCU", 2: "SWDIO", 3: "MCU_NRST", 4: "SWCLK", 5: "GND", 6: "SWO", MP: "GND"}
-    J4:
-      role: "ESP32-C6 (U2) UART0 Factory Flash & Console (B.Cu, JST-SH 1.0mm 6P Horizontal, C2906272)"
-      pins: {1: "ESP_UART_TX (ESP RXD0)", 2: "ESP_UART_RX (ESP TXD0)", 3: "ESP_BOOT_N (IO9)", 4: "ESP_EN", 5: "GND", 6: "P3V3_ESP", MP: "GND"}
+  usb_mux:
+    U15:
+      part: "FSUSB42MUX (C11355, MSOP-10, 480 Mbps USB 2.0, -40..+85 C)"
+      sel_net: "USB_MUX_SEL (U1 PE1 + R47 100k pull-down to GND)"
+      sel_low_default: "J2 USB-C -> U2 ESP32-C6 native USB-Serial/JTAG (Pin 17 IO12/D-, Pin 18 IO13/D+) for 1-cable blank-board flashing"
+      sel_high_active: "J2 USB-C -> U1 STM32H735 USB OTG FS (PA11/PA12) for deterministic wired J2534/D-PDU/DoIP pass-through"

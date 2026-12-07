@@ -108,6 +108,6 @@ inline constexpr PinDef kPin_CAN3_STB{93U, GpioPort::B, 7U};  // PB7
 inline constexpr PinDef kPin_CAN1_TERM_120_EN{95U, GpioPort::B, 8U};  // PB8
 inline constexpr PinDef kPin_CAN2_TERM_120_EN{96U, GpioPort::B, 9U};  // PB9
 inline constexpr PinDef kPin_FLASH_HOLD_N{97U, GpioPort::E, 0U};  // PE0
-inline constexpr PinDef kPin_TEST_LOOPBACK_EN{98U, GpioPort::E, 1U};  // PE1
+inline constexpr PinDef kPin_USB_MUX_SEL{98U, GpioPort::E, 1U};  // PE1
 
 }  // namespace safebridge::board

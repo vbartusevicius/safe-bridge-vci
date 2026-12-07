@@ -62,6 +62,5 @@ functional_zones:
   U10: {x:  17.0, y:  -1.0, rot_deg:   0, side: "bottom", zone: "snapshot_vault"}
   U13: {x:  -1.0, y: -15.5, rot_deg:   0, side: "bottom", zone: "can_mux"}
   U14: {x:   6.0, y:  15.5, rot_deg:   0, side: "bottom", zone: "power_ldo"}
-  J3:  {x:  15.5, y:   6.0, rot_deg:   0, side: "bottom", zone: "swd_debug"}
-  J4:  {x:  13.0, y:  16.5, rot_deg:   0, side: "bottom", zone: "esp_prog_pads"}
+  U15: {x:  17.5, y:   9.0, rot_deg:   0, side: "bottom", zone: "usb_mux"}
   Y1:  {x:  12.2, y:   0.5, rot_deg:   0, side: "top",    zone: "mcu_core"}

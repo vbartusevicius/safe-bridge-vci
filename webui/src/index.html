@@ -1,88 +1,128 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="night">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>SafeBridge VCI — Offline Diagnostic &amp; Anti-Brick Console</title>
+  <title>SafeBridge VCI — Offline Diagnostic Console</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23F05A1A'/><text x='16' y='21' text-anchor='middle' fill='%23fff' font-family='monospace' font-size='14' font-weight='800'>SB</text></svg>" />
   <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <strong>SafeBridge VCI</strong>
-      <span class="badge">OFFLINE CORE</span>
-      <span id="connState" class="badge warn">CONNECTING</span>
+      <span class="brand-mark mono">SB</span>
+      <div class="brand-meta">
+        <strong>SafeBridge VCI</strong>
+        <span class="mono sub-lbl">OFFLINE AP CONSOLE</span>
+      </div>
+      <span id="connState" class="badge warn mono"><span class="led warn"></span>CONNECTING</span>
     </div>
+
     <div class="guardian" id="guardianBar">
-      <span class="metric">VBAT: <strong id="vbatVal">--.- V</strong></span>
-      <span class="metric">Ripple: <strong id="rippleVal">--- mV</strong></span>
-      <span class="metric">Speed: <strong id="speedVal">-- km/h</strong></span>
-      <span class="metric">Temp: <strong id="tempVal">-- &deg;C</strong></span>
-      <span id="guardBadge" class="badge warn">WRITE GUARD</span>
+      <div class="meter-strip mono">
+        <span class="metric"><span class="m-lbl">VBAT</span><strong id="vbatVal">--.- V</strong></span>
+        <span class="metric"><span class="m-lbl">RIPPLE</span><strong id="rippleVal">--- mV</strong></span>
+        <span class="metric"><span class="m-lbl">SPEED</span><strong id="speedVal">-- km/h</strong></span>
+        <span class="metric"><span class="m-lbl">TEMP</span><strong id="tempVal">-- &deg;C</strong></span>
+      </div>
+      <span id="guardBadge" class="badge warn mono"><span class="led warn"></span>WRITE GUARD</span>
+      <button id="btnTheme" class="btn-sm" title="Switch Night Bay / Daylight Bench">Daylight</button>
     </div>
   </header>
 
   <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="scan">1. Scan &amp; DTCs</button>
-    <button class="tab" data-tab="replace">2. Part Replacement</button>
-    <button class="tab" data-tab="vault">3. Snapshot Vault (32 MB)</button>
-    <button class="tab" data-tab="system">4. Bus Mux &amp; Dual-MCU OTA</button>
+    <button class="tab active" data-tab="scan">
+      <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/></svg>
+      Scan &amp; DTCs
+    </button>
+    <button class="tab" data-tab="replace">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      Part Replacement
+    </button>
+    <button class="tab" data-tab="vault">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+      Backups
+    </button>
+    <button class="tab" data-tab="system">
+      <svg class="ico" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
+      Bus &amp; Firmware
+    </button>
   </nav>
 
   <main>
     <section id="tab-scan" class="panel active">
       <div class="row">
-        <h2>Classic OBD-II / UDS / OBDonUDS / ZEVonUDS</h2>
+        <div>
+          <h2>Vehicle Fault Scan</h2>
+          <p class="muted">OBD-II, UDS, OBDonUDS &amp; ZEVonUDS across CAN-FD, DoIP, K/L-Line, J1850 &amp; SW-CAN.</p>
+        </div>
         <div class="actions">
           <button id="btnScan" class="primary">Full System Scan</button>
-          <button id="btnClearDtc" class="danger">Clear DTCs (0x14)</button>
+          <button id="btnClearDtc" class="danger">Clear DTCs</button>
         </div>
       </div>
-      <div class="precond-box" id="covSummary" style="margin-bottom:10px;">
-        <strong>37 Platform Packs + Universal OBD-II Fallback:</strong> Volvo/Polestar, VW/Audi/Skoda/SEAT/Cupra, Porsche, BMW/MINI, Mercedes-Benz, Ford/Lincoln, GM/Opel, Hyundai/Kia/Genesis, Toyota/Lexus, Jeep/Fiat/Alfa/Peugeot/Citro&euml;n/DS, Jaguar/Land Rover, Honda/Acura, Subaru, Mazda, Renault/Dacia/Nissan/Infiniti, Tesla, BYD, MG, Suzuki, Mitsubishi — plus universal 1996&ndash;2030+ OBD-II / ZEVonUDS for all other makes.
+      <div class="info-well" id="covSummary">
+        <strong>37 Platform Packs + Universal OBD-II Fallback:</strong> Volvo/Polestar, VW/Audi/Skoda/SEAT/Cupra, Porsche, BMW/MINI, Mercedes-Benz, Ford/Lincoln, GM/Opel, Hyundai/Kia/Genesis, Toyota/Lexus, Jeep/Fiat/Alfa/Peugeot/Citro&euml;n/DS, Jaguar/Land Rover, Honda/Acura, Subaru, Mazda, Renault/Dacia/Nissan/Infiniti, Tesla, BYD, MG, Suzuki, Mitsubishi &mdash; plus universal 1996&ndash;2030+ OBD-II / ZEVonUDS for all other makes.
       </div>
-      <table class="data-table">
-        <thead><tr><th>ECU</th><th>Code</th><th>FTB</th><th>Status</th><th>Description</th></tr></thead>
-        <tbody id="dtcBody"><tr><td colspan="5" class="muted">No scan run yet. Plug into J1962 DLC and press Full System Scan.</td></tr></tbody>
-      </table>
+      <div class="tbl-wrap">
+        <table class="data-table">
+          <thead><tr><th>ECU</th><th>Code</th><th>FTB</th><th>Status</th><th>Description</th></tr></thead>
+          <tbody id="dtcBody"><tr><td colspan="5" class="muted">No scan run yet. Plug into J1962 DLC and press Full System Scan.</td></tr></tbody>
+        </table>
+      </div>
     </section>
 
     <section id="tab-replace" class="panel">
-      <h2>Precondition-Aware Guided Part Replacement</h2>
-      <p class="muted">Every mutating routine enforces VBAT &ge; 12.4 V, 0 km/h stationary lock, and mandatory 32 MB Snapshot Vault backup first.</p>
+      <div class="row">
+        <div>
+          <h2>Guided Part Replacement</h2>
+          <p class="muted">Every write enforces VBAT &ge; 12.4 V, 0 km/h stationary lock, and automatic pre-write ECU backup.</p>
+        </div>
+      </div>
+      <div class="precond-box" id="precondBox">Select a guided procedure below to verify live vehicle preconditions.</div>
       <div class="grid" id="workflowGrid"></div>
-      <div class="precond-box" id="precondBox">Select a guided workflow to verify live vehicle preconditions.</div>
     </section>
 
     <section id="tab-vault" class="panel">
       <div class="row">
-        <h2>32 MB Onboard Snapshot Vault (W25Q256)</h2>
-        <button id="btnRefreshVault">Refresh Vault</button>
+        <div>
+          <h2>Onboard ECU Backups</h2>
+          <p class="muted">CRC-32 verified pre-write backups stored locally on the adapter.</p>
+        </div>
+        <button id="btnRefreshVault">Refresh Backups</button>
       </div>
-      <table class="data-table">
-        <thead><tr><th>Slot</th><th>VIN</th><th>ECU</th><th>Block</th><th>Bytes</th><th>CRC-32</th><th>Actions</th></tr></thead>
-        <tbody id="vaultBody"><tr><td colspan="7" class="muted">Loading vault index over SPI2...</td></tr></tbody>
-      </table>
+      <div class="tbl-wrap">
+        <table class="data-table">
+          <thead><tr><th>Slot</th><th>VIN</th><th>ECU</th><th>Block</th><th>Bytes</th><th>CRC-32</th><th>Actions</th></tr></thead>
+          <tbody id="vaultBody"><tr><td colspan="7" class="muted">Loading backup index over SPI2...</td></tr></tbody>
+        </table>
+      </div>
     </section>
 
     <section id="tab-system" class="panel">
       <div class="grid-2">
         <div class="card">
-          <h3>OBD-II Relay Pin-Mux (K1–K3 Mutual-Exclusion Safe)</h3>
+          <h3>OBD-II Bus Routing</h3>
+          <p class="muted">Relay-isolated pin multiplexer with hardware mutual-exclusion protection.</p>
           <div class="mux-buttons">
-            <button data-mux="0">Default 3&times; CAN-FD (0 mA)</button>
-            <button data-mux="1">GM SW-CAN (U13 Mux)</button>
-            <button data-mux="2">DoIP Option 1 (Pins 3/11 + 12/13)</button>
-            <button data-mux="3">DoIP Option 2 (Pins 1/9 + 12/13)</button>
+            <button class="mux-btn active" data-mux="0">Default 3&times; CAN-FD (0 mA)</button>
+            <button class="mux-btn" data-mux="1">GM SW-CAN</button>
+            <button class="mux-btn" data-mux="2">DoIP Option 1 (Pins 3/11 + 12/13)</button>
+            <button class="mux-btn" data-mux="3">DoIP Option 2 (Pins 1/9 + 12/13)</button>
           </div>
-          <p id="muxStatus" class="muted">Active mode: Default 3&times; CAN-FD</p>
+          <div id="muxStatus" class="info-well mono" style="margin-top:12px;margin-bottom:0;">Active mode: Default 3&times; CAN-FD</div>
         </div>
         <div class="card">
-          <h3>Unbrickable STM32H735 Wireless OTA (ST AN2606)</h3>
-          <p class="muted">ESP32-C6 asserts BOOT0=1, pulses NRST, flashes STM32H735 over USART1 (PA9/PA10), and verifies readback.</p>
-          <input type="file" id="stm32Bin" accept=".bin" />
-          <button id="btnFlashStm32" class="primary">Flash STM32H735 Firmware</button>
-          <pre id="otaLog" class="log">Ready.</pre>
+          <h3>Update Adapter Firmware</h3>
+          <p class="muted">Flashes the diagnostic core over internal ROM recovery and verifies readback without touching backups.</p>
+          <div class="file-row">
+            <label class="file-pick" for="stm32Bin">
+              <span id="binName" class="mono">Choose firmware image (.bin)...</span>
+              <input type="file" id="stm32Bin" accept=".bin" class="sr-only" />
+            </label>
+            <button id="btnFlashStm32" class="primary">Update Firmware</button>
+          </div>
+          <pre id="otaLog" class="log mono">Ready.</pre>
         </div>
       </div>
     </section>

@@ -171,6 +171,15 @@ templates:
       - "Run UDS 0x31 Open Calipers -> Wait 15 s -> Replace Pads -> Close & Calibrate Clamping Force."
     routine_id: "0x31_REQUIRES_BENCH_VERIFY"
     provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "Verify Electrical & Stationary Guard", instruction: "Confirm VBAT >= 12.5 V, ignition ON, and vehicle stationary (0 km/h)."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup EPB / ABS Coding Block", instruction: "Save verified pre-service backup to onboard flash."}
+      - {id: "retract_start", kind: "UDS_ROUTINE_START", title: "Command Caliper Retract (Open)", instruction: "Send UDS 0x31 0x01 to retract rear EPB spindle motors into pad-change service position.", routine_sub_id: "0x31_EPB_OPEN"}
+      - {id: "retract_poll", kind: "LIVE_POLL", title: "Retracting Rear Caliper Motors", instruction: "Wait until both rear caliper motors reach full assembly position and stop drawing current.", routine_sub_id: "0x31_EPB_OPEN", duration_s: 3.0, real_world_duration: "~15 s motor travel", require_tester_present: true, criteria: [{channel: "speed_kmh", label: "Vehicle Stationary", unit: "km/h", max_val: 0, guidance_high: "Vehicle moved while calipers retracting — aborted.", abort_on_violation: true}]}
+      - {id: "swap_pads", kind: "USER_ACTION", title: "Replace Rear Brake Pads", instruction: "Calipers are fully retracted. Replace rear brake pads/rotors, reinstall calipers, and pump the brake pedal 2–3 times to seat pistons before closing.", action_label: "Pads Installed — Close & Calibrate", safety_warning: "Do NOT engage parking brake switch while calipers are unbolted from rotors."}
+      - {id: "clamp_start", kind: "UDS_ROUTINE_START", title: "Close Calipers & Learn Clamping Force", instruction: "Send UDS 0x31 0x01 to close rear EPB spindles and calibrate pad-contact end-stops.", routine_sub_id: "0x31_EPB_CLOSE_CAL"}
+      - {id: "clamp_poll", kind: "LIVE_POLL", title: "Calibrating EPB Clamping Force", instruction: "Keep foot off brake pedal while EPB learns left/right actuator current thresholds.", routine_sub_id: "0x31_EPB_CLOSE_CAL", duration_s: 3.0, real_world_duration: "~15 s clamp & zero learn", require_tester_present: true, criteria: [{channel: "speed_kmh", label: "Vehicle Stationary", unit: "km/h", max_val: 0, guidance_high: "Vehicle moved during EPB calibration — aborted.", abort_on_violation: true}]}
+      - {id: "verify", kind: "VERIFY_DTCS", title: "Clear Service Mode Faults", instruction: "Clear temporary EPB service-mode DTCs and confirm park-brake lamp normal."}
 
   - template_id: "abs_hydraulic_bleed"
     title: "ABS / ESC Hydraulic Modulator Automated Brake Bleed"
@@ -190,6 +199,17 @@ templates:
       - "Execute guided LF -> RF -> LR -> RR solenoid/pump bleed cycles."
     routine_id: "0x31_REQUIRES_BENCH_VERIFY"
     provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "Verify Electrical & Stationary Guard", instruction: "Confirm VBAT >= 12.5 V, ignition ON, and vehicle lifted/chocked at 0 km/h."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup ABS / ESC Coding", instruction: "Archive ABS coding block before starting hydraulic bleed."}
+      - {id: "prep_lf", kind: "USER_ACTION", title: "Prepare Front-Left (LF) Corner", instruction: "Connect 1–2 bar pressure bleeder filled with DOT4 LV fluid. Open the Front-Left (LF) caliper bleeder screw, then press and HOLD the brake pedal firmly.", action_label: "LF Bleeder Open & Pedal Held", safety_warning: "Pedal will drop toward the floor then push back firmly when ABS pump engages — maintain steady foot pressure."}
+      - {id: "bleed_lf_start", kind: "UDS_ROUTINE_START", title: "Cycle ABS Pump & LF Valves", instruction: "Activate ABS hydraulic pump & LF isolation solenoids via UDS 0x31 0x01.", routine_sub_id: "0x31_ABS_BLEED_LF"}
+      - {id: "bleed_lf_poll", kind: "LIVE_POLL", title: "Bleeding Front-Left Circuit", instruction: "Keep holding brake pedal steadily while ABS pump cycles (~10 s).", routine_sub_id: "0x31_ABS_BLEED_LF", duration_s: 3.0, real_world_duration: "~10 s pump cycle", require_tester_present: true, criteria: [{channel: "speed_kmh", label: "Vehicle Stationary", unit: "km/h", max_val: 0, guidance_high: "Vehicle moved — ABS bleed aborted.", abort_on_violation: true}]}
+      - {id: "prep_rf", kind: "USER_ACTION", title: "Switch to Front-Right (RF) Corner", instruction: "Release brake pedal and CLOSE the LF bleeder screw. Open the Front-Right (RF) bleeder screw, then press and HOLD the brake pedal firmly.", action_label: "RF Bleeder Open & Pedal Held"}
+      - {id: "bleed_rf_poll", kind: "LIVE_POLL", title: "Bleeding Front-Right Circuit", instruction: "Hold brake pedal while ABS pump cycles Front-Right circuit.", routine_sub_id: "0x31_ABS_BLEED_RF", duration_s: 3.0, real_world_duration: "~10 s pump cycle", require_tester_present: true, criteria: [{channel: "speed_kmh", label: "Vehicle Stationary", unit: "km/h", max_val: 0, guidance_high: "Vehicle moved — ABS bleed aborted.", abort_on_violation: true}]}
+      - {id: "finish_bleed", kind: "USER_ACTION", title: "Close Bleeders & Verify Pedal Firmness", instruction: "Close RF bleeder screw (repeat LR/RR if required), top up master cylinder reservoir to MAX, and confirm firm brake pedal feel.", action_label: "Bleeders Closed & Pedal Verified"}
+      - {id: "stop_bleed", kind: "UDS_ROUTINE_STOP", title: "Exit ABS Bleed Routine", instruction: "Send UDS 0x31 0x02 to return ABS solenoids to normal operating mode."}
+      - {id: "verify", kind: "VERIFY_DTCS", title: "Clear Post-Bleed Faults", instruction: "Clear temporary bleed DTCs and verify ABS/ESC status."}
 
   - template_id: "brake_pressure_sensor_zero"
     title: "Brake Hydraulic Pressure Sensor (G201 / Master Cylinder) Zeroing"
@@ -222,6 +242,13 @@ templates:
     steps: ["Keep vehicle level in PARK with foot off brake pedal.", "Snapshot brake controller to Vault and execute pedal/solenoid zero learn."]
     routine_id: "0x31_REQUIRES_BENCH_VERIFY"
     provenance: {source_url: "https://carcoding.app/en/ecu/brand/toyota/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "Verify Electrical & Stationary Guard", instruction: "Confirm VBAT >= 12.5 V, ignition ON, and vehicle stationary (0 km/h)."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup Brake Controller Calibration", instruction: "Save pre-calibration snapshot to onboard flash."}
+      - {id: "hands_off", kind: "USER_ACTION", title: "Verify Level Ground & Foot Off Pedal", instruction: "Shift to PARK on level floor, release parking brake, keep foot completely OFF the brake pedal, and do not lean on or rock the vehicle.", action_label: "PARK & Foot Off Pedal — Start", safety_warning: "Pressing the brake pedal, applying parking brake, or moving the vehicle cancels learning immediately."}
+      - {id: "start_learn", kind: "UDS_ROUTINE_START", title: "Start Linear Solenoid / Pedal Zero Learn", instruction: "Initiate UDS 0x31 0x01 valve & pedal offset learning.", routine_sub_id: "0x31_LINEAR_VALVE_LEARN"}
+      - {id: "poll_learn", kind: "LIVE_POLL", title: "Learning Valve Offsets (Do Not Touch)", instruction: "Leave vehicle completely undisturbed while solenoids cycle and zero offsets converge.", routine_sub_id: "0x31_LINEAR_VALVE_LEARN", duration_s: 4.5, real_world_duration: "~60–90 s undisturbed", require_tester_present: true, criteria: [{channel: "speed_kmh", label: "Vehicle Undisturbed", unit: "km/h", max_val: 0, guidance_high: "Vehicle movement detected — Linear Solenoid Learn cancelled by ECU!", abort_on_violation: true}]}
+      - {id: "verify", kind: "VERIFY_DTCS", title: "Clear C1345 / Offset Faults", instruction: "Clear learning-incomplete DTCs and verify brake warning lamp off."}
 
   - template_id: "yaw_lat_g_sensor_zero"
     title: "ESP Yaw-Rate, Lateral & Longitudinal Acceleration Sensor Calibration"
@@ -344,7 +371,15 @@ templates:
     preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
     steps: ["Warm engine to > 80 °C, PARK/Neutral, parking brake ON.", "Archive ECM crank profile to Vault and execute variation learn."]
     routine_id: "0x31_REQUIRES_BENCH_VERIFY"
-    provenance: {source_url: "https://www.f150gen14.com/forum/attachments/418-01a-module-configuration-2022-f150-pdf.90678/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}
+    provenance: {source_url: "https://gm.saturn.team/Chevrolet/Astro___4WD/2005/50/1/4247/28479", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM", notes: "Confirmed GM CASE / Ford CKP variation learn driver sequence: coolant >= 70 C, brake held, WOT snap to fuel cut-off, release immediately, 15 s key-off commit."}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "Verify Electrical & Stationary Guard", instruction: "Confirm VBAT >= 12.4 V, ignition ON, and vehicle stationary (0 km/h)."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup ECM Crank Profile", instruction: "Save existing ECM adaptation block before clearing learned CKP variation."}
+      - {id: "prep_driver", kind: "USER_ACTION", title: "Prepare Vehicle & Hold Brake Pedal", instruction: "Chock drive wheels, set parking brake, shift to PARK/Neutral, turn A/C OFF, warm engine coolant >= 70 °C, then press and HOLD brake pedal firmly with engine idling.", action_label: "Engine Warm & Brake Held — Enable Learn", safety_warning: "Release accelerator IMMEDIATELY when engine hits variation-learn fuel cut-off (~3800–4000 RPM) or decelerates.", criteria: [{channel: "coolant_c", label: "Coolant Temp", unit: "°C", min_val: 70, guidance_low: "Idle engine until coolant temperature reaches >= 70 °C (158 °F)."}]}
+      - {id: "start_case", kind: "UDS_ROUTINE_START", title: "Arm CKP Variation Learn Mode", instruction: "Send UDS 0x31 0x01 to arm ECM crankshaft tooth-spacing variation learn.", routine_sub_id: "0x31_CKP_CASE_LEARN"}
+      - {id: "throttle_snap", kind: "LIVE_POLL", title: "Accelerate to Fuel Cut-Off & Release", instruction: "With brake pedal held firmly in PARK, accelerate smoothly to fuel cut-off (~3600–4000 RPM) and release the throttle immediately when cut-off occurs.", routine_sub_id: "0x31_CKP_CASE_LEARN", duration_s: 1.0, real_world_duration: "Single throttle snap to fuel cut-off", require_tester_present: true, trigger_mode: "PEAK_EVENT", safety_warning: "Do NOT hold throttle past fuel cut-off — release immediately when RPM drops.", criteria: [{channel: "speed_kmh", label: "Vehicle Stationary", unit: "km/h", max_val: 0, guidance_high: "Vehicle moved — CKP learn aborted!", abort_on_violation: true}, {channel: "rpm", label: "Engine Speed Snap", unit: "rpm", min_val: 3600, guidance_low: "Press accelerator smoothly toward ~3800–4000 RPM fuel cut-off in PARK (or click 'Throttle Snap (4000 RPM)' in Simulator)."}]}
+      - {id: "ign_commit", kind: "USER_ACTION", title: "Return to Idle & Ignition OFF 15 s", instruction: "Allow engine to settle at idle, switch ignition OFF for at least 15 seconds to commit learned crank profile to PCM memory, then turn ignition ON.", action_label: "Key Cycled 15 s — Finish"}
+      - {id: "verify", kind: "VERIFY_DTCS", title: "Verify P0315 / P1336 Cleared", instruction: "Clear CKP-not-learned DTCs and verify ECM status."}
 
   - template_id: "cam_vvt_valvetronic_relearn"
     title: "Camshaft VVT / Valvetronic Eccentric Shaft Limit-Stop Relearn"
@@ -477,7 +512,14 @@ templates:
       - "Park OUTDOORS away from flammable materials, coolant > 70 °C, fuel > 25%, soot load < max safety limit."
       - "Monitor live EGT & soot mass telemetry during 20–35 min burn-off and allow full cooldown idle."
     routine_id: "0x31_REQUIRES_BENCH_VERIFY"
-    provenance: {source_url: "https://wiki.ross-tech.com/wiki/index.php/Diesel_Particle_Filter_Emergency_Regeneration", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    provenance: {source_url: "https://wiki.ross-tech.com/wiki/index.php/Diesel_Particle_Filter_Emergency_Regeneration", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM", notes: "Confirmed Ross-Tech standing DPF emergency regeneration preconditions: outdoor bay, hood closed, parking brake ON, PARK, oil/coolant >= 70 C, soot < 68 g fire limit."}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "Verify Electrical & Stationary Guard", instruction: "Confirm VBAT >= 12.4 V, ignition ON, and vehicle stationary (0 km/h)."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup ECM DPF Adaptation Block", instruction: "Save current DPF soot/ash counters before starting stationary regeneration."}
+      - {id: "outdoor_safety", kind: "USER_ACTION", title: "Confirm Outdoor Fire Safety & Warm Engine", instruction: "Park OUTDOORS away from dry grass or flammables. Close hood, engage parking brake, shift to PARK, switch electrical loads ON (headlights/defrost), confirm fuel > 25% and soot load below OEM fire limit.", action_label: "Outdoor Bay Safe — Start Forced Regen", safety_warning: "FIRE HAZARD: Exhaust and DPF reach > 600 °C. Never run indoors or if soot load exceeds OEM replacement limit (e.g. > 68 g).", criteria: [{channel: "coolant_c", label: "Coolant Temp", unit: "°C", min_val: 70, guidance_low: "Warm engine to >= 70 °C before initiating forced DPF regeneration."}]}
+      - {id: "start_regen", kind: "UDS_ROUTINE_START", title: "Start Stationary DPF Regeneration", instruction: "Command UDS 0x31 0x01 Standing DPF Emergency Regeneration (ECU raises idle to ~1500 RPM).", routine_sub_id: "0x31_DPF_FORCED_REGEN"}
+      - {id: "poll_regen", kind: "LIVE_POLL", title: "Monitoring Heating -> Burn-Off -> Cooldown", instruction: "Keep vehicle parked and idling while ECU runs Heating Up, Regeneration (~600 °C EGT), and Cooling Down phases. Do not touch accelerator or brake pedals.", routine_sub_id: "0x31_DPF_FORCED_REGEN", duration_s: 6.0, real_world_duration: "~20–40 min stationary burn-off", require_tester_present: true, safety_warning: "Keep personnel clear of exhaust tailpipe. Click Abort immediately if EGT exceeds 720 °C or smoke/fire appears.", criteria: [{channel: "speed_kmh", label: "Vehicle Stationary", unit: "km/h", max_val: 0, guidance_high: "Vehicle moved — stationary DPF regeneration aborted!", abort_on_violation: true}, {channel: "rpm", label: "Engine Running", unit: "rpm", min_val: 650, guidance_low: "Engine stalled or OFF — restart and hold idle."}]}
+      - {id: "verify", kind: "VERIFY_DTCS", title: "Verify Soot Mass Reduced & Clear DTCs", instruction: "Confirm DPF soot mass reduced and clear regeneration-required DTCs."}
 
   - template_id: "egr_valve_endstop_learn"
     title: "EGR Valve & Cooler Bypass Replacement End-Stop Learning"
@@ -611,7 +653,14 @@ templates:
     preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
     steps: ["Center front wheels dead-straight on level floor.", "Archive SAS offset to Vault and execute UDS 0x31 Zero Offset."]
     routine_id: "0x31_REQUIRES_BENCH_VERIFY"
-    provenance: {source_url: "https://wiki.ross-tech.com/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    provenance: {source_url: "https://wiki.ross-tech.com/wiki/index.php/Audi_Q7_(4L)_Brake_Electronics", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM", notes: "Confirmed Ross-Tech G85 SAS calibration sequence: engine ON, 1 turn right + 1 turn left, short straight roll < 20 km/h, stop wheels straight, execute Basic Setting & verify within +/-1.5 deg."}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "Verify Electrical & Stationary Guard", instruction: "Confirm VBAT >= 12.4 V, ignition ON, and vehicle stationary (0 km/h)."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup Steering Angle Offset", instruction: "Archive existing SAS/ABS zero offset to onboard flash."}
+      - {id: "sweep_center", kind: "USER_ACTION", title: "Sweep Steering & Center Wheels Straight", instruction: "Start engine. Turn steering wheel 1 full turn RIGHT, then 1 full turn LEFT. Roll straight a short distance (< 20 km/h) on level ground, stop with front wheels dead straight, and keep hands OFF the steering wheel.", action_label: "Wheels Straight & Stopped — Zero Sensor"}
+      - {id: "start_zero", kind: "UDS_ROUTINE_START", title: "Execute SAS / G85 Zero-Point Learn", instruction: "Send UDS 0x31 0x01 Steering Angle Zero-Point Basic Setting without turning off ignition.", routine_sub_id: "0x31_SAS_G85_ZERO"}
+      - {id: "poll_zero", kind: "LIVE_POLL", title: "Verifying Zero Offset (+/- 1.5°)", instruction: "Do not move the steering wheel while ECU verifies straight-ahead angle tolerance.", routine_sub_id: "0x31_SAS_G85_ZERO", duration_s: 2.5, real_world_duration: "~5 s verification", require_tester_present: true, criteria: [{channel: "speed_kmh", label: "Vehicle Stationary", unit: "km/h", max_val: 0, guidance_high: "Vehicle rolled during zero-point store — aborted.", abort_on_violation: true}]}
+      - {id: "verify", kind: "VERIFY_DTCS", title: "Clear SAS / ESP Lamp Faults", instruction: "Clear steering-angle uncalibrated DTCs (note: VAG 01486 ESP Function Test may require a brief figure-8 roll)."}
 
   - template_id: "eps_rack_endstop_torque_cal"
     title: "EPS Electric Steering Rack End-Stop & Torque Sensor Neutral Learn"
@@ -902,7 +951,14 @@ templates:
       - {key: "arch_height_mm", label: "Front Wheel Arch Height (mm)", default_value: "680", input_type: "number"}
     steps: ["Clean windshield glass and verify tire pressures/ride height.", "Archive camera calibration to Vault and initiate UDS 0x31 alignment."]
     routine_id: "0x31_REQUIRES_BENCH_VERIFY"
-    provenance: {source_url: "https://www.f150gen14.com/forum/attachments/418-01a-module-configuration-2022-f150-pdf.90678/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}
+    provenance: {source_url: "https://static.nhtsa.gov/odi/rcl/2022/RCMN-22V334-2778.pdf", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM", notes: "Confirmed OEM dynamic ADAS camera alignment sequence: stationary 0x31 0x01 arming followed by dry daylight straight-road drive monitoring 0x31 0x03 progress."}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "Verify Stationary Start Preconditions", instruction: "Confirm VBAT >= 12.4 V, ignition ON, and vehicle parked (0 km/h) before arming camera calibration."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup Camera Alignment Block", instruction: "Archive existing camera pitch/roll/yaw parameters to onboard flash."}
+      - {id: "prep_glass", kind: "USER_ACTION", title: "Inspect Glass, Bracket & Road Conditions", instruction: "Confirm clean windshield over camera lens, camera bracket firmly seated, tire pressures at door-placard spec, and clear dry daylight road ahead (avoid rain/snow/glare).", action_label: "Glass & Tires Checked — Arm Calibration"}
+      - {id: "start_cal", kind: "UDS_ROUTINE_START", title: "Arm Camera Dynamic Calibration (0x31 0x01)", instruction: "Send stationary UDS 0x31 0x01 to place forward camera ECU into dynamic alignment mode.", routine_sub_id: "0x31_ADAS_CAM_DYN"}
+      - {id: "road_poll", kind: "LIVE_POLL", title: "Dynamic Road Calibration in Progress", instruction: "Camera calibration is ARMED. Start engine and drive steadily between 50–130 km/h centered on a flat straight road with painted lane lines — progress advances automatically while in speed band.", routine_sub_id: "0x31_ADAS_CAM_DYN", duration_s: 6.0, real_world_duration: "~5–15 min straight road drive", allow_while_moving: true, require_tester_present: true, safety_warning: "Keep eyes on the road — monitoring progresses automatically with zero button presses while driving.", criteria: [{channel: "speed_kmh", label: "Road Speed Band", unit: "km/h", min_val: 50, max_val: 130, guidance_low: "Accelerate above 50 km/h on a straight road with visible lane lines — progress starts automatically.", guidance_high: "Slow below 130 km/h and maintain steady straight-line speed."}]}
+      - {id: "verify", kind: "VERIFY_DTCS", title: "Confirm Camera Warning Cleared", instruction: "Verify alignment-incomplete DTCs cleared and ADAS lane/AEB alerts extinguished."}
 
   - template_id: "adas_front_radar_cal"
     title: "Front Millimeter-Wave ACC / AEB Radar Alignment Calibration"
@@ -973,6 +1029,16 @@ templates:
     steps: ["Warm engine >= 80 °C in PARK with all electrical loads off.", "Idle 3 min A/C OFF -> 3 min A/C ON -> ignition OFF 15 s to commit."]
     routine_id: "0x31_REQUIRES_BENCH_VERIFY"
     provenance: {source_url: "https://static.nhtsa.gov/odi/tsbs/2020/MC-10177958-0001.pdf", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "Verify Electrical & Stationary Guard", instruction: "Confirm VBAT >= 12.4 V, ignition ON, and vehicle stationary in PARK."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup DME Drag Adaptation", instruction: "Save existing DME idle torque-loss map."}
+      - {id: "ac_off_prep", kind: "USER_ACTION", title: "Warm Engine & Switch A/C + Loads OFF", instruction: "Ensure coolant >= 80 °C in PARK with engine idling, A/C OFF, headlights and heated seats OFF.", action_label: "A/C OFF — Start Phase 1", criteria: [{channel: "coolant_c", label: "Coolant Temp", unit: "°C", min_val: 80, guidance_low: "Warm engine until coolant reaches >= 80 °C."}]}
+      - {id: "start_adapt", kind: "UDS_ROUTINE_START", title: "Start DME Torque-Loss Adaptation", instruction: "Initiate UDS 0x31 0x01 Engine Torque-Loss Adaptation.", routine_sub_id: "0x31_TORQUE_LOSS"}
+      - {id: "idle_ac_off", kind: "LIVE_POLL", title: "Phase 1: Unloaded Idle (A/C OFF)", instruction: "Keep engine idling smoothly in PARK with A/C OFF.", routine_sub_id: "0x31_TORQUE_LOSS", duration_s: 3.5, real_world_duration: "3 min idle A/C OFF", require_tester_present: true, criteria: [{channel: "speed_kmh", label: "Vehicle Stationary", unit: "km/h", max_val: 0, guidance_high: "Vehicle moved — adaptation aborted.", abort_on_violation: true}, {channel: "rpm", label: "Engine Idle", unit: "rpm", min_val: 550, guidance_low: "Keep engine idling."}]}
+      - {id: "ac_on_prep", kind: "USER_ACTION", title: "Switch A/C ON (Max Cooling)", instruction: "Turn A/C ON to maximum cooling load so the DME measures compressor drag torque.", action_label: "A/C ON — Start Phase 2"}
+      - {id: "idle_ac_on", kind: "LIVE_POLL", title: "Phase 2: Loaded Idle (A/C ON)", instruction: "Keep engine idling in PARK with A/C compressor engaged.", routine_sub_id: "0x31_TORQUE_LOSS", duration_s: 3.5, real_world_duration: "3 min idle A/C ON", require_tester_present: true, criteria: [{channel: "speed_kmh", label: "Vehicle Stationary", unit: "km/h", max_val: 0, guidance_high: "Vehicle moved — adaptation aborted.", abort_on_violation: true}, {channel: "rpm", label: "Engine Idle", unit: "rpm", min_val: 550, guidance_low: "Keep engine idling."}]}
+      - {id: "key_off", kind: "USER_ACTION", title: "Ignition OFF 15 s to Commit", instruction: "Turn ignition OFF for 15 seconds to commit learned engine drag values to DME NVM before running PDK/DSG calibration.", action_label: "Ignition Cycled — Complete"}
+      - {id: "verify", kind: "VERIFY_DTCS", title: "Verify DME Adaptation Complete", instruction: "Verify zero torque-loss fault codes stored."}
 
   - template_id: "cvt_pulley_clutch_learn"
     title: "CVT Continuously Variable Transmission Pulley Pressure & Clutch Learn"

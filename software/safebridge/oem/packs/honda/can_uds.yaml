@@ -256,7 +256,14 @@ workflows:
     security_gate: "UDS_SEED_KEY"
     coding_block_id: "0x00B5"
     new_coding_hex: "B5000202"
-    summary: "Run static target or dynamic road camera aiming after windshield or multipurpose camera replacement."
+    summary: "Run Honda Sensing multipurpose camera dynamic road aiming after windshield or camera replacement."
     preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
-    steps: ["Verify clean windshield and target alignment.", "Snapshot camera calibration to Vault and start aiming routine."]
-    provenance: {source_url: "https://carcoding.app/en/ecu/brand/honda/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    steps: ["Verify cargo removed, doors closed, clean windshield, and only B2A60-52 stored.", "Snapshot camera calibration to Vault and start Dynamic Camera Aiming.", "Drive centered in lane at 72–112 km/h (45–70 mph) within 30 min without using wipers or turn signals."]
+    provenance: {source_url: "https://techinfo.honda.com/rjanisis/pubs/web/docs/AJA15434.PDF", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM", notes: "Honda TechInfo AJA15434 / Accord & Pilot Service Manual dynamic aiming (72-112 km/h, 30 min limit, avoid wipers/signals)."}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "Verify Stationary Start Preconditions", instruction: "Confirm VBAT >= 12.4 V, ignition ON, and vehicle stationary (0 km/h)."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup Multipurpose Camera Config", instruction: "Archive existing camera calibration block to onboard flash."}
+      - {id: "honda_prep", kind: "USER_ACTION", title: "Verify Cargo Removed & Only B2A60-52 Active", instruction: "Remove cargo & dashboard objects, close all doors, verify tire pressures & clean glass, and ensure no camera DTCs other than B2A60-52 (aiming incomplete) are present.", action_label: "Vehicle Prepared — Arm Dynamic Aiming"}
+      - {id: "start_aim", kind: "UDS_ROUTINE_START", title: "Start Dynamic Camera Aiming (0x31 0x01)", instruction: "Send UDS 0x31 0x01 Dynamic Camera Aiming — ACC, LKAS, RDM, CMBS and CAM indicators begin blinking on MID.", routine_sub_id: "0x31_HONDA_MPC_AIM"}
+      - {id: "road_poll", kind: "LIVE_POLL", title: "Honda Sensing Dynamic Aiming Progress", instruction: "Dynamic aiming is ARMED (MID blinking). Drive centered in a straight lane on a dry multi-lane road at 72–112 km/h (45–70 mph) avoiding wipers and turn signals — progress advances automatically.", routine_sub_id: "0x31_HONDA_MPC_AIM", duration_s: 6.0, real_world_duration: "~10 min at 72–112 km/h (30 min max)", allow_while_moving: true, require_tester_present: true, safety_warning: "Must complete within 30 minutes or Honda MPC aborts with an Aiming Failure Code.", criteria: [{channel: "speed_kmh", label: "Honda Aiming Band (72–112 km/h)", unit: "km/h", min_val: 72, max_val: 112, guidance_low: "Accelerate into 72–112 km/h (45–70 mph) on a straight marked road — aiming advances automatically.", guidance_high: "Slow below 112 km/h (70 mph) and stay centered in lane."}]}
+      - {id: "verify", kind: "VERIFY_DTCS", title: "Verify B2A60-52 & MID Alerts Cleared", instruction: "Stop vehicle safely and verify B2A60-52 is cleared."}

@@ -347,10 +347,20 @@ workflows:
     security_gate: "UDS_SEED_KEY"
     coding_block_id: "0x0706"
     new_coding_hex: "70601010021"
-    summary: "Run IPMA dynamic lane-keeping camera calibration after windshield replacement or suspension lift."
+    summary: "Run Ford IPMA dynamic lane-keeping camera calibration after windshield replacement, tire change, or suspension alignment."
     preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
-    steps: ["Verify windshield glass clean and ride height nominal.", "Archive IPMA As-Built to Vault and start calibration routine."]
-    provenance: {source_url: "https://www.f150gen14.com/forum/attachments/418-01a-module-configuration-2022-f150-pdf.90678/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}
+    params:
+      - {key: "front_left_arch_mm", label: "Front-Left Wheel Arch Height (mm)", default_value: "895", input_type: "number"}
+      - {key: "front_right_arch_mm", label: "Front-Right Wheel Arch Height (mm)", default_value: "895", input_type: "number"}
+    steps: ["Verify front wheel-arch heights, clean dry daylight road, and OEM windshield.", "Archive IPMA As-Built to Vault and arm UDS 0x31 calibration.", "Drive above 64 km/h (40 mph) ~10 min on flat straight road until IPC lane lines turn green."]
+    provenance: {source_url: "https://static.nhtsa.gov/odi/rcl/2022/RCMN-22V334-2778.pdf", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM", notes: "Ford Recall 22S34 / F-150 & Expedition Service Manual IPMA dynamic alignment (>= 64 km/h / 40 mph, ~10 min dry daylight road)."}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "Verify Stationary Start Preconditions", instruction: "Confirm VBAT >= 12.4 V, ignition ON, and vehicle parked (0 km/h)."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup IPMA As-Built Block", instruction: "Archive IPMA (0x706) configuration before starting camera alignment."}
+      - {id: "ford_prep", kind: "USER_ACTION", title: "Confirm Wheel-Arch Heights & Dry Daylight Road", instruction: "Verify front L/R wheel-arch heights entered above, windshield is clean, sun angle will not blind camera, and road is dry with crisp lane markings.", action_label: "Conditions Verified — Arm IPMA Alignment"}
+      - {id: "start_ipma", kind: "UDS_ROUTINE_START", title: "Initiate IPMA Alignment Mode (0x31 0x01)", instruction: "Send UDS 0x31 0x01 to start Ford IPMA camera alignment routine.", routine_sub_id: "0x31_FORD_IPMA_CAL"}
+      - {id: "road_poll", kind: "LIVE_POLL", title: "Ford IPMA Road Alignment Progress", instruction: "IPMA alignment is ARMED. Drive steadily above 64 km/h (40 mph) centered on a flat straight road with painted lane lines until IPC lane indicators turn green — progress advances automatically.", routine_sub_id: "0x31_FORD_IPMA_CAL", duration_s: 6.0, real_world_duration: "~10 min above 64 km/h (40 mph)", allow_while_moving: true, require_tester_present: true, safety_warning: "Avoid rain, snow, fog, or low direct sun glare during calibration.", criteria: [{channel: "speed_kmh", label: "Ford IPMA Speed (>= 64 km/h)", unit: "km/h", min_val: 64, max_val: 130, guidance_low: "Accelerate above 64 km/h (40 mph) on a straight road with visible lane lines — monitoring advances automatically.", guidance_high: "Slow below 130 km/h and keep steady speed."}]}
+      - {id: "verify", kind: "VERIFY_DTCS", title: "Confirm IPMA Alignment Complete", instruction: "Clear IPMA alignment-incomplete DTCs and confirm green lane status on IPC."}
   - id: "ford_abs_epb_service"
     title: "ABS Rear EPB Maintenance Mode & IVD Calibration"
     category: "Brakes & Steering"

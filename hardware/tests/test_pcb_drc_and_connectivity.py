@@ -170,7 +170,7 @@ def test_jlcpcb_cpl_rotations_and_usbc_centroid_regression() -> None:
         "Q1": "0", "U11": "0", "U12": "0", "BZ1": "0", "D1": "0",
         "SW1": "90",
         "U3": "0", "U4": "0", "U5": "0", "U7": "0", "U8": "0", "U9": "0", "U14": "0",
-        "U10": "270", "U13": "270",
+        "U10": "270", "U13": "270", "U15": "270",
     }
     for ref, want_rot in expected_rot.items():
         _, _, _, got_rot = compute_jlc_cpl_pose(fps[ref], lcsc_by_ref[ref])

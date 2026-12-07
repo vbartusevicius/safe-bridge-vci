@@ -14,20 +14,12 @@ These mandatory parts are **excluded from JLCPCB's BOM/CPL** (not stocked on LCS
 - **`U2` (`ESP32-C6-MINI-1-N8`):** Mandatory 8 MB Flash Wi-Fi 6 / BLE 5.3 Web-UI & OTA Host (Mouser `492-ESP32-C6-MINI-1-N8` / Digi-Key `1965-ESP32-C6-MINI-1-N8-ND`; pin/8 MB-identical `-40..+105 °C` alt `ESP32-C6-MINI-1-H8`).
 - **`J1` (`OBD-M-PCB-16P`):** 16-pin SAE J1962 male OBD-II connector (hand-soldered THT).
 - **4× `M2.5 × 14 mm` screws:** Fasten `bottom_shell` through PCB `MH1–MH4` into `top_shell` blind bosses.
-- **`J3` (STM32 SWD) & `J4` (ESP32 UART+3V3):** Populated by JLCPCB with low-profile `JST-SH 1.0 mm 6P` horizontal sockets (`C2906272`, `2.95 mm` tall — fits inside closed enclosure).
 
-## 3. Bench Debug & Programming Connector Pinouts (`B.Cu`, `JST-SH 1.0 mm 6P`, `C2906272`)
-Use standard 6-pin `JST-SH 1.0 mm` to female Dupont bench jumper cables (both sockets are `2.95 mm` tall and fit inside the closed `4.0 mm` bottom shell clearance):
-
-| Pin | `J3` — STM32H735 (`U1`) SWD | `J4` — ESP32-C6 (`U2`) UART0 |
-| :---: | :--- | :--- |
-| **1** | `P3V3_MCU` (3.3 V ref) | `ESP_UART_TX` (ESP RXD0) |
-| **2** | `SWDIO` | `ESP_UART_RX` (ESP TXD0) |
-| **3** | `MCU_NRST` | `ESP_BOOT_N` (IO9) |
-| **4** | `SWCLK` | `ESP_EN` (Chip Enable) |
-| **5** | `GND` | `GND` |
-| **6** | `SWO` | `P3V3_ESP` (3.3 V) |
-| **MP** | `GND` (2× anchor tabs) | `GND` (2× anchor tabs) |
+## 3. 1-Cable USB-C Flashing & Wired Pass-Through (`U15` `FSUSB42MUX`, `C11355`)
+No external debug cables or pogo tools are required for bring-up:
+- **`USB_MUX_SEL = 0` (Default on blank/reset `U1` via `R47` `100 kΩ` pull-down):** `J2` USB-C routes directly to **`U2` (`ESP32-C6-MINI-1` native USB-Serial/JTAG Pin 17 `IO12/D-`, Pin 18 `IO13/D+`)** — plug in USB-C and flash blank `U2` with `idf.py flash` / `esptool.py`, then let `U2` flash `U1` (`STM32H735`) via ST AN2606 over `USART1` (`PA9`/`PA10`).
+- **`USB_MUX_SEL = 1` (Driven by `U1` `PE1`):** `J2` USB-C switches directly to **`U1` (`STM32H735` `PA11`/`PA12`)** for deterministic wired J2534 / D-PDU / DoIP pass-through (`U2` can be powered OFF at `0 µA`).
+- **Recovery back to `U2`:** Hold `SW1` on USB-C plug-in (or command `U1` to pull `PE1 = LOW`) to switch USB-C back to `U2`.
 
 ## 4. Enclosure 3D Print (`enclosure/` — STEP Only, JLC3DP / MJF)
 - Print **`enclosure/bottom_shell.step`** and **`enclosure/top_shell.step`** in **PA12-FR (UL94-V0 flame-retardant MJF nylon)** (`76.4 × 46.0 × 26.0 mm` assembled envelope).

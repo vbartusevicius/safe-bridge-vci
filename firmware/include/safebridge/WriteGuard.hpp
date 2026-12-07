@@ -42,6 +42,7 @@ struct WriteContext {
   WriteOperationClass operation_class = WriteOperationClass::StandardRepairOrCalibration;
   uint32_t previous_odometer_km = 0U;
   uint32_t target_odometer_km = 0U;
+  uint8_t uds_subfunction = 0x01U;  // For UDS 0x31: 0x01=start (mutating), 0x02=stop (safe abort), 0x03=results (read-only)
 };
 
 struct WriteGuardConfig {
@@ -67,6 +68,7 @@ class WriteGuard {
 
   GuardDecision evaluate(const WriteContext& ctx) const;
   static bool isMutatingUdsService(uint8_t sid);
+  static bool isMutatingUdsService(uint8_t sid, uint8_t subfunction);
 
  private:
   WriteGuardConfig cfg_;

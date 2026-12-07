@@ -591,6 +591,8 @@ def build_circuit(spec: dict) -> dict[str, Net]:
         (10, "IO5_MISO", PinTypes.OUTPUT),
         (15, "IO6_MOSI", PinTypes.INPUT),
         (16, "IO7_CS", PinTypes.INPUT),
+        (17, "IO12_USB_DM", PinTypes.BIDIR),
+        (18, "IO13_USB_DP", PinTypes.BIDIR),
         (19, "IO14_U1_BOOT0", PinTypes.OUTPUT),
         (20, "IO15_U1_NRST", PinTypes.BIDIR),
         (23, "IO9_BOOT", PinTypes.INPUT),
@@ -606,41 +608,14 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     u2["10"] += n("ESP_SPI_MISO")
     u2["15"] += n("ESP_SPI_MOSI")
     u2["16"] += n("ESP_SPI_NSS")
+    u2["17"] += n("ESP_USB_DM")
+    u2["18"] += n("ESP_USB_DP")
     u2["19"] += n("MCU_BOOT0")
     u2["20"] += n("MCU_NRST")
     u2["23"] += n("ESP_BOOT_N")
     u2["5"] += n("ESP_IRQ")
     u2["30"] += n("ESP_UART_TX")
     u2["31"] += n("ESP_UART_RX")
-
-    # ESP32-C6 UART0/BOOT/EN/3V3 programming connector (J4 JST-SH 1.0mm 6P Horizontal SMD, C2906272, H=2.95mm)
-    j4 = _make_part(
-        "J4",
-        "JST_SH_1x6_ESP32",
-        "JST_SH_SM06B-SRSS-TB_1x06-1MP_P1.00mm_Horizontal",
-        [
-            (1, "RXD0", PinTypes.PASSIVE),
-            (2, "TXD0", PinTypes.PASSIVE),
-            (3, "BOOT", PinTypes.PASSIVE),
-            (4, "EN", PinTypes.PASSIVE),
-            (5, "GND", PinTypes.PWRIN),
-            (6, "VCC", PinTypes.PWRIN),
-            ("MP", "MOUNT", PinTypes.PASSIVE),
-        ],
-        value="SH1.0-6P-WT",
-        mpn="1.0-6P WT",
-        manufacturer="SHOU HAN",
-        lcsc="C2906272",
-        height_mm=2.95,
-        dual_source="JST SM06B-SRSS-TB (C160405) | hanxia HX SH-1.0-6PWT (C22461261)",
-    )
-    j4["1"] += n("ESP_UART_TX")
-    j4["2"] += n("ESP_UART_RX")
-    j4["3"] += n("ESP_BOOT_N")
-    j4["4"] += n("ESP_EN")
-    j4["5"] += gnd
-    j4["6"] += p3v3_esp
-    j4["MP"] += gnd
 
     # 8. 3x CAN-FD SIC Transceivers (NXP TJA1462AT/0Z, 8 Mbps, SOIC-8) + PESD2CAN ESD Protection (D10-D12)
     can_pin_defs = [
@@ -1033,35 +1008,8 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     r_btn[2] += n("BTN_WAKE_N")
     sw1[1] += n("BTN_WAKE_N")
     sw1[2] += gnd
-    j3 = _make_part(
-        "J3",
-        "JST_SH_1x6_SWD",
-        "JST_SH_SM06B-SRSS-TB_1x06-1MP_P1.00mm_Horizontal",
-        [
-            (1, "VCC", PinTypes.PWRIN),
-            (2, "SWDIO", PinTypes.BIDIR),
-            (3, "NRST", PinTypes.BIDIR),
-            (4, "SWCLK", PinTypes.OUTPUT),
-            (5, "GND", PinTypes.PWRIN),
-            (6, "SWO", PinTypes.INPUT),
-            ("MP", "MOUNT", PinTypes.PASSIVE),
-        ],
-        value="SH1.0-6P-WT",
-        mpn="1.0-6P WT",
-        manufacturer="SHOU HAN",
-        lcsc="C2906272",
-        height_mm=2.95,
-        dual_source="JST SM06B-SRSS-TB (C160405) | hanxia HX SH-1.0-6PWT (C22461261)",
-    )
-    j3["1"] += p3v3_mcu
-    j3["2"] += n("SWDIO")
-    j3["3"] += n("MCU_NRST")
-    j3["4"] += n("SWCLK")
-    j3["5"] += gnd
-    j3["6"] += n("SWO")
-    j3["MP"] += gnd
 
-    # 13. Real 16-Pad Flush USB-C Receptacle (J2, KiCad 10 Stock TYPE-C-31-M-12) + VBUS OR-ing (D7) + USBLC6 ESD (D8)
+    # 13. Real 16-Pad Flush USB-C Receptacle (J2) + VBUS OR-ing (D7) + USBLC6 ESD (D8) + FSUSB42MUX 2:1 USB Switch (U15)
     j2 = _bom_part(
         spec,
         "J2",
@@ -1089,10 +1037,10 @@ def build_circuit(spec: dict) -> dict[str, Net]:
         j2[gp] += gnd
     for vp in ("A4", "A9", "B4", "B9"):
         j2[vp] += vbus_5v
-    j2["A6"] += n("USB_FS_DP")
-    j2["B6"] += n("USB_FS_DP")
-    j2["A7"] += n("USB_FS_DM")
-    j2["B7"] += n("USB_FS_DM")
+    j2["A6"] += n("USB_CONN_DP")
+    j2["B6"] += n("USB_CONN_DP")
+    j2["A7"] += n("USB_CONN_DM")
+    j2["B7"] += n("USB_CONN_DM")
     r_cc1 = _passive("R20", "R", "5.1k_1%", "R_0805")
     r_cc2 = _passive("R21", "R", "5.1k_1%", "R_0805")
     r_cc1[1] += j2["A5"]
@@ -1139,12 +1087,45 @@ def build_circuit(spec: dict) -> dict[str, Net]:
         lcsc="C7519",
         height_mm=1.45,
     )
-    d_usb_esd["1"] += n("USB_FS_DP")
-    d_usb_esd["6"] += n("USB_FS_DP")
-    d_usb_esd["3"] += n("USB_FS_DM")
-    d_usb_esd["4"] += n("USB_FS_DM")
+    d_usb_esd["1"] += n("USB_CONN_DP")
+    d_usb_esd["6"] += n("USB_CONN_DP")
+    d_usb_esd["3"] += n("USB_CONN_DM")
+    d_usb_esd["4"] += n("USB_CONN_DM")
     d_usb_esd["2"] += gnd
     d_usb_esd["5"] += vbus_5v
+
+    # onsemi FSUSB42MUX 480 Mbps USB 2.0 2:1 Switch (U15, MSOP-10, C11355):
+    # SEL=LOW (default via R47 100k PD when U1 is blank/reset) -> J2 routes to U2 ESP32-C6 native USB-Serial/JTAG!
+    # SEL=HIGH (driven by U1 PE1) -> J2 routes directly to U1 STM32H735 USB OTG FS for deterministic wired J2534!
+    u15 = _bom_part(
+        spec,
+        "U15",
+        [
+            (1, "VCC", PinTypes.PWRIN),
+            (2, "SEL", PinTypes.INPUT),
+            (3, "DP", PinTypes.BIDIR),
+            (4, "DM", PinTypes.BIDIR),
+            (5, "GND", PinTypes.PWRIN),
+            (6, "HSD1_DM", PinTypes.BIDIR),
+            (7, "HSD1_DP", PinTypes.BIDIR),
+            (8, "HSD2_DM", PinTypes.BIDIR),
+            (9, "HSD2_DP", PinTypes.BIDIR),
+            (10, "OE_N", PinTypes.INPUT),
+        ],
+    )
+    u15["1"] += p3v3_main
+    u15["2"] += n("USB_MUX_SEL")
+    u15["3"] += n("USB_CONN_DP")
+    u15["4"] += n("USB_CONN_DM")
+    u15["5"] += gnd
+    u15["6"] += n("ESP_USB_DM")
+    u15["7"] += n("ESP_USB_DP")
+    u15["8"] += n("USB_FS_DM")
+    u15["9"] += n("USB_FS_DP")
+    u15["10"] += gnd
+    r_usbmux_pd = _passive("R47", "R", "100k", "R_0805")
+    r_usbmux_pd[1] += n("USB_MUX_SEL")
+    r_usbmux_pd[2] += gnd
 
     # 14. 2x Addressable RGB LEDs (SK6805-EC20) on 4.3V diode-dropped rail (D13 -> VIH=3.01V < 3.3V!) + Piezo Buzzer
     d_led_drop = _diode_1n4148w("D13")

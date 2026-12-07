@@ -15,6 +15,13 @@ struct DecodedDtc {
   constexpr bool isMilOn() const { return (status_mask & 0x80U) != 0U; }
 };
 
+struct RoutineControlResponse {
+  uint8_t subfunction;
+  uint16_t routine_id;
+  const uint8_t* status_record;
+  size_t status_len;
+};
+
 class UdsObdCodec {
  public:
   static constexpr uint8_t kSidDiagSessionControl = 0x10U;
@@ -24,13 +31,33 @@ class UdsObdCodec {
   static constexpr uint8_t kSidAuthentication = 0x29U;  // Legal OEM PKI pass-through only
   static constexpr uint8_t kSidWriteDid = 0x2EU;
   static constexpr uint8_t kSidRoutineControl = 0x31U;
+  static constexpr uint8_t kSidTesterPresent = 0x3EU;
   static constexpr uint8_t kSidNegativeResponse = 0x7FU;
+
+  // ISO 14229-1 DiagnosticSessionControl, RoutineControl & TesterPresent sub-functions
+  static constexpr uint8_t kSubDiagSessionDefault = 0x01U;
+  static constexpr uint8_t kSubDiagSessionExtended = 0x03U;
+  static constexpr uint8_t kSubRoutineStart = 0x01U;
+  static constexpr uint8_t kSubRoutineStop = 0x02U;
+  static constexpr uint8_t kSubRoutineRequestResults = 0x03U;
+  static constexpr uint8_t kSubTesterPresentReply = 0x00U;
+  static constexpr uint8_t kSubTesterPresentSuppressPosRsp = 0x80U;
+  static constexpr uint8_t kNrcResponsePending = 0x78U;
 
   // OBDonUDS (SAE J1979-2) & ZEVonUDS (SAE J1979-3) ReadDTCInformation sub-functions
   static constexpr uint8_t kSubReportDtcByStatusMask = 0x02U;
   static constexpr uint8_t kSubReportWwhObdDtcByMask = 0x42U;
   static constexpr uint8_t kSubReportWwhObdDtcWithPermStatus = 0x55U;
   static constexpr uint8_t kSubReportDtcByReadinessGroup = 0x56U;
+
+  static size_t encodeDiagnosticSessionControl(uint8_t session_type, uint8_t* out, size_t cap);
+  static size_t encodeTesterPresent(bool suppress_pos_rsp, uint8_t* out, size_t cap);
+  static size_t encodeRoutineControl(uint8_t subfunction, uint16_t routine_id,
+                                     const uint8_t* option_record, size_t option_len, uint8_t* out,
+                                     size_t cap);
+  static bool decodeRoutineControlResponse(const uint8_t* resp, size_t len,
+                                           RoutineControlResponse* out);
+  static bool isResponsePending(const uint8_t* resp, size_t len, uint8_t expected_sid);
 
   static size_t encodeReadDid(uint16_t did, uint8_t* out, size_t cap);
   static size_t encodeClearAllDtcs(uint8_t* out, size_t cap);

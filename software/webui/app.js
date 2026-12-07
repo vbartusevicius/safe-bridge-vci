@@ -17,12 +17,17 @@
   let replayLoop = true;
   let replaySpeed = 1.0;
   let layoutMode = "stacked";
+  let scaleMode = "auto"; // "auto" | "full"
   let windowSec = 30;
   let customZoomRange = null; // { tMin, tMax } set by dragging on chart or panning bottom overview
   let hoverIdx = null;
   let dragStartIdx = null;
   let dragEndIdx = null;
   let overviewDrag = null; // { mode: "left"|"right"|"move", startX, origMin, origMax }
+  let focusedChKey = null;
+  let scrollToFocusedLane = false;
+  let lastPlotGeom = { padL: 74, plotW: 400 };
+  let hudSig = "";
 
   // Selection & Filters
   let selectedGroup = "ALL";
@@ -83,10 +88,43 @@
     ODOMETER_ROLLBACK_BLOCKED: "Rollback Blocked",
     EMISSIONS_DEFEAT_BLOCKED: "Not Permitted"
   };
+  const CONF_LABELS = {
+    VERIFIED_STANDARD: "Verified spec",
+    COMMUNITY_VERIFIED: "Community verified",
+    OEM_DOC_REF: "OEM service manual",
+    OEM_BENCH_VERIFIED: "Bench verified",
+    REQUIRES_BENCH_VERIFY: "Needs bench verification"
+  };
+  const STEP_KIND_LABELS = {
+    PRECONDITION_CHECK: "Safety Check",
+    SNAPSHOT_BACKUP: "Automatic Backup",
+    UDS_ROUTINE_START: "ECU Command",
+    USER_ACTION: "Driver / Tech Step",
+    LIVE_POLL: "Live ECU Monitoring",
+    UDS_ROUTINE_STOP: "Stop Routine",
+    VERIFY_DTCS: "Final Verification"
+  };
+  const LIC_LABELS = {
+    PUBLIC_STANDARD: "Public standard",
+    CC_BY_SA_4_0: "CC BY-SA 4.0",
+    CLEAN_ROOM: "Clean-room spec",
+    MIT: "MIT"
+  };
   function fmtMux(v) { return MUX_LABELS[v] || v; }
   function fmtBus(v) { return BUS_LABELS[v] || v; }
   function fmtGate(v) { return GATE_LABELS[v] || v; }
   function fmtDeny(v) { return DENY_LABELS[v] || v; }
+  function fmtConf(v) { return CONF_LABELS[v] || v; }
+  function fmtLic(v) { return LIC_LABELS[v] || v; }
+  function renderProvenanceFooter(pv) {
+    if (!pv) return "";
+    const unv = pv.confidence === "REQUIRES_BENCH_VERIFY";
+    const meta = fmtConf(pv.confidence) + (pv.license ? (" · " + fmtLic(pv.license)) : "");
+    return '<div class="prov-footer' + (unv ? " unverified" : "") + '">' +
+      '<span class="prov-left"><span class="led ' + (unv ? "warn" : "ok") + '"></span>' + esc(meta) + "</span>" +
+      (pv.source_url ? ('<a href="' + esc(pv.source_url) + '" target="_blank" rel="noopener">Reference &nearr;</a>') : "") +
+      "</div>";
+  }
   function chColor(ch) { return customColors[ch.key] || ch.color; }
 
   function fmtTime(sec) {
@@ -139,33 +177,55 @@
     return samples[samples.length - 1];
   }
 
+  const ICO = {
+    pause: '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>',
+    play: '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+    rec: '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/></svg>',
+    stop: '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" stroke="none"/></svg>',
+    check: '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+    alert: '<svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    sun: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    moon: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+  };
+
   function renderHeader() {
     if (!appState) return;
     const s = appState.scan, t = appState.telemetry;
+    const vbatV = t.vbat_mv / 1000;
     document.getElementById("hdrVin").textContent = s.vin;
     document.getElementById("hdrModel").textContent = s.manufacturer_name + " — " + s.model_name;
-    document.getElementById("hdrVbat").textContent = (t.vbat_mv / 1000).toFixed(2) + " V";
+    document.getElementById("hdrVbat").textContent = vbatV.toFixed(2) + " V";
     document.getElementById("hdrSpeed").textContent = t.speed_kmh + " km/h";
-    document.getElementById("hdrVbatChip").className = "vbat-pill" + (t.vbat_mv < 12400 ? " low" : "");
+    document.getElementById("hdrVbatChip").className = "vbat-pill mono" + (t.vbat_mv < 12400 ? " low" : "");
+    const vFill = document.getElementById("hdrVbatFill");
+    if (vFill) vFill.style.width = Math.max(8, Math.min(100, ((vbatV - 10.5) / 4.2) * 100)).toFixed(0) + "%";
 
     const safe = t.vbat_mv >= 12400 && t.vbat_mv <= 15200 && t.speed_kmh === 0 && t.ignition_on;
+    const activeRoadCal = Boolean(appState.procedure && appState.procedure.can_abort && appState.procedure.allow_while_moving);
     const gp = document.getElementById("hdrGuard");
-    gp.className = "guard-badge " + (safe ? "ok" : "bad");
-    gp.textContent = safe ? "WRITE ARMED" : "WRITE LOCKED";
+    if (activeRoadCal) {
+      gp.className = "guard-badge mono cobalt";
+      gp.innerHTML = '<span class="led cobalt"></span>ROAD CAL · 0x31 0x03';
+    } else {
+      gp.className = "guard-badge mono " + (safe ? "ok" : "bad");
+      gp.innerHTML = '<span class="led ' + (safe ? "ok" : "bad") + '"></span>' + (safe ? "WRITE ARMED" : "WRITE LOCKED");
+    }
 
     const pt = appState.passthrough || { enabled: false };
     document.getElementById("hdrPassthrough").classList.toggle("hidden", !pt.enabled);
 
     const dtcTotal = s.ecus.reduce(function (a, e) { return a + e.dtcs.length; }, 0);
-    document.getElementById("dtcPill").textContent = String(dtcTotal);
+    const dtcEl = document.getElementById("dtcPill");
+    dtcEl.textContent = String(dtcTotal);
+    dtcEl.classList.toggle("has-faults", dtcTotal > 0);
     document.getElementById("wfPill").textContent = String(appState.workflows.length);
     document.getElementById("vaultPill").textContent = String(appState.snapshots.length);
 
     const isPlaying = sourceMode === "live" ? liveRunning : replayPlaying;
     const btnLive = document.getElementById("btnLiveToggle");
     btnLive.className = "btn btn-live " + (isPlaying ? "running" : "paused");
-    btnLive.textContent = isPlaying ? "⏸ Pause" : "▶ Play";
-    document.getElementById("btnTransportPlay").textContent = isPlaying ? "⏸ Pause" : "▶ Play";
+    btnLive.innerHTML = (isPlaying ? ICO.pause + " Pause" : ICO.play + " Play");
+    document.getElementById("btnTransportPlay").innerHTML = (isPlaying ? ICO.pause + " Pause" : ICO.play + " Play");
     document.getElementById("rpModeLbl").textContent = sourceMode === "live" ? "LIVE OVERVIEW" : "RECORDING OVERVIEW";
     document.getElementById("btnStepBack").disabled = sourceMode === "live";
     document.getElementById("btnStepFwd").disabled = sourceMode === "live";
@@ -179,19 +239,19 @@
     const inpFlag = document.getElementById("flagLabelInput");
     const stChip = document.getElementById("recStatusText");
     if (rec) {
-      btnRec.className = "btn btn-rec recording"; btnRec.textContent = "■ Stop";
+      btnRec.className = "btn btn-rec recording"; btnRec.innerHTML = ICO.stop + " Stop";
       btnBm.disabled = false; inpFlag.disabled = false;
       stChip.className = "mono status-chip rec";
-      stChip.textContent = "REC " + fmtTime(rec.duration_s) + " · " + rec.sample_count + " pts";
+      stChip.innerHTML = '<span class="led bad"></span>REC ' + fmtTime(rec.duration_s) + " · " + rec.sample_count + " pts";
     } else {
-      btnRec.className = "btn btn-rec"; btnRec.textContent = "● Record";
+      btnRec.className = "btn btn-rec"; btnRec.innerHTML = ICO.rec + " Record";
       btnBm.disabled = true; inpFlag.disabled = true;
       if (sourceMode !== "live") {
         stChip.className = "mono status-chip replay";
         stChip.textContent = (replayPlaying ? "PLAYING" : "PAUSED") + " · " + (replayRec ? replayRec.samples.length + " pts" : "");
       } else {
         stChip.className = "mono status-chip " + (liveRunning ? "live" : "paused");
-        stChip.textContent = liveRunning ? "LIVE · 10 Hz" : "PAUSED";
+        stChip.innerHTML = (liveRunning ? '<span class="led ok"></span>LIVE · 10 Hz' : '<span class="led warn"></span>PAUSED');
       }
     }
 
@@ -203,7 +263,7 @@
       document.getElementById("vhBus").textContent = fmtMux(t.relay_mux);
       document.getElementById("vhCounts").textContent = s.ecus.length + " ECUs · " + dtcTotal + " Fault" + (dtcTotal === 1 ? "" : "s");
       document.getElementById("vhState").textContent =
-        (t.vbat_mv / 1000).toFixed(2) + " V · KL15 " + (t.ignition_on ? "ON" : "OFF") + " · " + t.speed_kmh + " km/h";
+        vbatV.toFixed(2) + " V · KL15 " + (t.ignition_on ? "ON" : "OFF") + " · " + t.speed_kmh + " km/h";
     }
   }
 
@@ -224,20 +284,27 @@
     if (!isLive) document.getElementById("btnExportCsv").href = "/api/v1/recordings/" + encodeURIComponent(sourceMode) + ".csv";
   }
 
-  function sparklineSvg(samples, ch) {
-    if (samples.length < 2) return "";
-    const step = Math.max(1, Math.floor(samples.length / 40));
-    const pts = [], span = Math.max(1e-6, ch.max_scale - ch.min_scale);
-    let idx = 0, total = Math.max(1, Math.floor(samples.length / step));
+  function sparklinePoints(samples, ch) {
+    if (!samples || samples.length < 2) return "";
+    const step = Math.max(1, Math.floor(samples.length / 44));
+    const span = (ch.max_scale - ch.min_scale) || 1;
+    const pts = [];
+    const total = Math.max(1, Math.floor(samples.length / step) - 1);
+    let idx = 0;
     for (let i = 0; i < samples.length; i += step) {
       const v = samples[i].values[ch.key];
       if (v === undefined) continue;
       pts.push(((idx / total) * 100).toFixed(1) + "," + (14 - Math.max(0, Math.min(1, (v - ch.min_scale) / span)) * 12).toFixed(1));
       idx++;
     }
-    return '<svg class="ch-spark" viewBox="0 0 100 15" preserveAspectRatio="none"><polyline fill="none" stroke="' + chColor(ch) + '" stroke-width="1.5" points="' + pts.join(" ") + '"/></svg>';
+    return pts.join(" ");
   }
 
+  function sparklineSvg(samples, ch) {
+    return '<svg class="ch-spark" viewBox="0 0 100 15" preserveAspectRatio="none"><polyline fill="none" stroke="' + chColor(ch) + '" stroke-width="1.5" points="' + sparklinePoints(samples, ch) + '"/></svg>';
+  }
+
+  let channelListSig = "";
   function renderChannelSidebar() {
     const grpCounts = {};
     channels.forEach(function (c) { grpCounts[c.group] = (grpCounts[c.group] || 0) + 1; });
@@ -250,18 +317,61 @@
     const samples = activeSamples(), cur = cursorSample(samples);
     const q = sensorFilter.trim().toLowerCase();
     const groups = {};
-    let visibleCnt = 0;
+    const visibleList = [];
     channels.forEach(function (ch) {
       if (selectedGroup !== "ALL" && ch.group !== selectedGroup) return;
       if (q && ch.name.toLowerCase().indexOf(q) === -1 && ch.group.toLowerCase().indexOf(q) === -1) return;
       if (!groups[ch.group]) groups[ch.group] = [];
       groups[ch.group].push(ch);
-      visibleCnt++;
+      visibleList.push(ch);
     });
 
-    document.getElementById("sensorMatchCount").textContent = visibleCnt + " / " + channels.length;
+    document.getElementById("sensorMatchCount").textContent = visibleList.length + " / " + channels.length;
     document.getElementById("btnSensorReset").classList.toggle("hidden", selectedGroup === "ALL" && !q);
 
+    const fmtVal = function (n) { return Math.abs(n) >= 100 ? n.toFixed(0) : (Math.abs(n) >= 10 ? n.toFixed(1) : n.toFixed(2)); };
+    const host = document.getElementById("channelList");
+    const sig = Object.keys(groups).map(function (g) {
+      return g + ":" + groups[g].map(function (c) { return c.key; }).join(",");
+    }).join("|");
+
+    // In-place live update when channel list structure is unchanged so native <input type="color"> never closes!
+    if (sig === channelListSig && host.children.length > 0) {
+      visibleList.forEach(function (ch) {
+        const row = host.querySelector('.ch-row[data-ch="' + ch.key + '"]');
+        if (!row) return;
+        const on = plottedKeys.has(ch.key), col = chColor(ch);
+        const cv = cur && cur.values[ch.key] !== undefined ? cur.values[ch.key] : null;
+        const alarm = cv !== null && ((ch.warn_low !== null && cv < ch.warn_low) || (ch.warn_high !== null && cv > ch.warn_high));
+        row.classList.toggle("active", on);
+        row.classList.toggle("alarm", alarm);
+        const chk = row.querySelector(".ch-chk");
+        if (chk) chk.checked = on;
+        const valEl = row.querySelector(".ch-val-num");
+        if (valEl) valEl.textContent = cv === null ? "—" : fmtVal(cv);
+        let mn = Infinity, mx = -Infinity;
+        for (let si = 0; si < samples.length; si++) {
+          const sv = samples[si].values[ch.key];
+          if (sv !== undefined) { if (sv < mn) mn = sv; if (sv > mx) mx = sv; }
+        }
+        const statEl = row.querySelector(".ch-stats");
+        if (statEl) statEl.textContent = mn <= mx ? ("min " + fmtVal(mn) + " · max " + fmtVal(mx)) : "";
+        const poly = row.querySelector(".ch-spark polyline");
+        if (poly) {
+          poly.setAttribute("points", sparklinePoints(samples, ch));
+          poly.setAttribute("stroke", col);
+        }
+        const dot = row.querySelector(".ch-color-dot");
+        if (dot) dot.style.background = col;
+        const inp = row.querySelector(".ch-color-in");
+        if (inp && document.activeElement !== inp && inp.value.toLowerCase() !== col.toLowerCase()) {
+          inp.value = col;
+        }
+      });
+      return;
+    }
+
+    channelListSig = sig;
     let html = "";
     Object.keys(groups).forEach(function (g) {
       html += '<div class="ch-group">' + esc(g) + "</div>";
@@ -269,16 +379,21 @@
         const on = plottedKeys.has(ch.key), col = chColor(ch);
         const cv = cur && cur.values[ch.key] !== undefined ? cur.values[ch.key] : null;
         const alarm = cv !== null && ((ch.warn_low !== null && cv < ch.warn_low) || (ch.warn_high !== null && cv > ch.warn_high));
-        const valStr = cv === null ? "—" : (Math.abs(cv) >= 100 ? cv.toFixed(0) : (Math.abs(cv) >= 10 ? cv.toFixed(1) : cv.toFixed(2)));
+        const valStr = cv === null ? "—" : fmtVal(cv);
+        let mn = Infinity, mx = -Infinity;
+        for (let si = 0; si < samples.length; si++) {
+          const sv = samples[si].values[ch.key];
+          if (sv !== undefined) { if (sv < mn) mn = sv; if (sv > mx) mx = sv; }
+        }
+        const statTxt = mn <= mx ? ("min " + fmtVal(mn) + " · max " + fmtVal(mx)) : "";
         html += '<div class="ch-row' + (on ? " active" : "") + (alarm ? " alarm" : "") + '" data-ch="' + esc(ch.key) + '">';
         html += '<input type="checkbox" class="ch-chk" data-ch="' + esc(ch.key) + '"' + (on ? " checked" : "") + " />";
-        html += '<div class="ch-info" data-ch="' + esc(ch.key) + '"><div class="ch-name" title="' + esc(ch.name) + '">' + esc(ch.name) + "</div>" + sparklineSvg(samples, ch) + "</div>";
-        html += '<div class="ch-val mono">' + valStr + '<div class="ch-unit">' + esc(ch.unit) + "</div></div>";
-        html += '<input type="color" class="ch-color-in" data-ch="' + esc(ch.key) + '" value="' + col + '" title="Change trace color" /></div>';
+        html += '<div class="ch-info" data-ch="' + esc(ch.key) + '"><div class="ch-name" title="' + esc(ch.name) + '">' + esc(ch.name) + '</div><div class="ch-stats mono">' + statTxt + "</div>" + sparklineSvg(samples, ch) + "</div>";
+        html += '<div class="ch-val mono"><span class="ch-val-num">' + valStr + '</span><div class="ch-unit">' + esc(ch.unit) + "</div></div>";
+        html += '<div class="ch-color-wrap" title="Change trace color"><span class="ch-color-dot" style="background:' + col + '"></span><input type="color" class="ch-color-in" data-ch="' + esc(ch.key) + '" value="' + col + '" /></div></div>';
       });
     });
 
-    const host = document.getElementById("channelList");
     host.innerHTML = html;
     function toggleKey(k) {
       if (plottedKeys.has(k)) { if (plottedKeys.size > 1) plottedKeys.delete(k); }
@@ -292,10 +407,18 @@
       el.addEventListener("click", function () { toggleKey(el.getAttribute("data-ch")); });
     });
     host.querySelectorAll(".ch-color-in").forEach(function (inp) {
-      inp.addEventListener("input", function () {
-        customColors[inp.getAttribute("data-ch")] = inp.value;
+      const onPick = function () {
+        const k = inp.getAttribute("data-ch");
+        customColors[k] = inp.value;
+        const dot = inp.previousElementSibling;
+        if (dot) dot.style.background = inp.value;
+        const row = inp.closest(".ch-row");
+        const poly = row && row.querySelector(".ch-spark polyline");
+        if (poly) poly.setAttribute("stroke", inp.value);
         drawCharts();
-      });
+      };
+      inp.addEventListener("input", onPick);
+      inp.addEventListener("change", onPick);
     });
   }
 
@@ -304,29 +427,326 @@
     return "rgba(" + parseInt(h.slice(0, 2), 16) + "," + parseInt(h.slice(2, 4), 16) + "," + parseInt(h.slice(4, 6), 16) + "," + alpha + ")";
   }
 
+  function shortChName(name) {
+    return String(name)
+      .replace(/^\[[^\]]+\]\s*/, "")
+      .replace(/\s*\([^)]*\)\s*/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function fmtAxisTick(val, span) {
+    if (Math.abs(val) >= 1000 || span >= 500) return String(Math.round(val));
+    if (span >= 40) return Math.abs(val - Math.round(val)) < 0.05 ? String(Math.round(val)) : val.toFixed(0);
+    if (span >= 8) return Math.abs(val - Math.round(val)) < 0.05 ? String(Math.round(val)) : val.toFixed(1);
+    if (span >= 1.5) return val.toFixed(1);
+    return val.toFixed(2);
+  }
+
+  function niceStep(rawStep) {
+    const s = Math.max(1e-6, rawStep);
+    const exp = Math.pow(10, Math.floor(Math.log10(s)));
+    const f = s / exp;
+    if (f <= 1.0) return 1 * exp;
+    if (f <= 2.0) return 2 * exp;
+    if (f <= 2.5) return 2.5 * exp;
+    if (f <= 5.0) return 5 * exp;
+    return 10 * exp;
+  }
+
+  function computeSmartScale(ch, samples) {
+    if (scaleMode === "full") return { min: ch.min_scale, max: ch.max_scale };
+    let dMin = Infinity, dMax = -Infinity;
+    for (let i = 0; i < samples.length; i++) {
+      const v = samples[i].values[ch.key];
+      if (v !== undefined) {
+        if (v < dMin) dMin = v;
+        if (v > dMax) dMax = v;
+      }
+    }
+    if (!isFinite(dMin) || !isFinite(dMax)) return { min: ch.min_scale, max: ch.max_scale };
+
+    const nomSpan = Math.max(1e-6, ch.max_scale - ch.min_scale);
+    const minSpan = Math.max(1e-3, nomSpan * 0.16);
+    const dataSpan = dMax - dMin;
+
+    // Zero-anchored non-negative signals (AC Ripple 44-52 mV -> 0-100 mV, Idle RPM -> 0-2000 rpm, etc.)
+    if (ch.min_scale === 0 && dMin >= 0 && dMin <= Math.max(dMax * 0.88, minSpan)) {
+      const targetTop = Math.max(dMax * 1.38, minSpan);
+      const step = niceStep(targetTop / 4);
+      let top = step * 4;
+      if (top > ch.max_scale && dMax <= ch.max_scale) top = ch.max_scale;
+      return { min: 0, max: top };
+    }
+
+    // Offset or bipolar signals (VBAT, temperatures, fuel trims, HV current)
+    let lo = dMin, hi = dMax;
+    if (ch.warn_low !== null && Math.abs(dMin - ch.warn_low) <= nomSpan * 0.4) lo = Math.min(lo, ch.warn_low);
+    if (ch.warn_high !== null && Math.abs(ch.warn_high - dMax) <= nomSpan * 0.4) hi = Math.max(hi, ch.warn_high);
+
+    const effSpan = Math.max(hi - lo, Math.max(nomSpan * 0.28, dataSpan * 1.6));
+    const mid = (lo + hi) * 0.5;
+    const step = niceStep(effSpan / 4);
+    let minOut = Math.floor((mid - step * 2) / step) * step;
+    let maxOut = minOut + step * 4;
+    while (maxOut < hi + step * 0.15) maxOut += step;
+    while (minOut > lo - step * 0.15) minOut -= step;
+    if (ch.min_scale >= 0 && minOut < 0) { minOut = 0; maxOut = Math.max(maxOut, step * 4); }
+    return { min: minOut, max: maxOut };
+  }
+
+  function renderScopeHud(activeChs, cSample, samples, scalesByKey, hiddenAxesCount) {
+    const hudEl = document.getElementById("scopeHud");
+    if (!hudEl) return;
+    if (!cSample || !activeChs.length) {
+      hudSig = "";
+      hudEl.innerHTML = '<span>Select sensors on the left to plot waveforms</span>';
+      return;
+    }
+
+    const fmtVal = function (n) { return Math.abs(n) >= 100 ? n.toFixed(0) : (Math.abs(n) >= 10 ? n.toFixed(1) : n.toFixed(2)); };
+    let deltaTxt = "";
+    if (dragStartIdx !== null && dragEndIdx !== null && dragStartIdx !== dragEndIdx) {
+      const da = Math.min(dragStartIdx, dragEndIdx), db = Math.max(dragStartIdx, dragEndIdx);
+      if (samples[da] && samples[db]) {
+        deltaTxt = "&Delta;t = " + (samples[db].t_s - samples[da].t_s).toFixed(2) + " s";
+      }
+    }
+
+    const sig = activeChs.map(function (c) { return c.key; }).join(",") + "|" + (focusedChKey || "") + "|" + layoutMode + "|" + scaleMode + "|" + (deltaTxt ? "1" : "0") + "|" + (hiddenAxesCount || 0);
+    if (sig === hudSig) {
+      const tLbl = hudEl.querySelector(".hud-time-lbl");
+      if (tLbl) tLbl.textContent = hoverIdx !== null ? "CURSOR" : "t";
+      const tEl = hudEl.querySelector(".hud-time-val");
+      if (tEl) tEl.textContent = fmtTime(cSample.t_s);
+      const dEl = hudEl.querySelector(".hud-delta");
+      if (dEl && deltaTxt) dEl.innerHTML = deltaTxt;
+      activeChs.forEach(function (c) {
+        const chip = hudEl.querySelector('.hud-chip[data-ch="' + c.key + '"]');
+        if (!chip) return;
+        const col = chColor(c);
+        const v = cSample.values[c.key];
+        const vEl = chip.querySelector(".hud-val");
+        if (vEl) vEl.textContent = (v !== undefined ? fmtVal(v) : "—") + (c.unit ? " " + c.unit : "");
+        chip.style.color = col;
+        const dot = chip.querySelector(".hud-dot");
+        if (dot) dot.style.background = col;
+      });
+      return;
+    }
+
+    hudSig = sig;
+    let html = '<span class="hud-time" title="Cursor timestamp"><span class="hud-time-lbl">' + (hoverIdx !== null ? "CURSOR" : "t") + '</span> <span class="hud-time-val">' + fmtTime(cSample.t_s) + "</span></span>";
+    if (deltaTxt) html += '<span class="hud-delta">' + deltaTxt + "</span>";
+    html += activeChs.map(function (c) {
+      const col = chColor(c);
+      const v = cSample.values[c.key];
+      const sc = (scalesByKey && scalesByKey[c.key]) || { min: c.min_scale, max: c.max_scale };
+      const isFoc = focusedChKey === c.key;
+      const isDim = focusedChKey !== null && !isFoc;
+      const tip = c.name + " [" + fmtAxisTick(sc.min, sc.max - sc.min) + "–" + fmtAxisTick(sc.max, sc.max - sc.min) + " " + c.unit + "] — " +
+        (layoutMode === "stacked" ? "Click to expand lane" : "Click to solo-highlight & pin Y-axis");
+      return '<button type="button" class="hud-chip' + (isFoc ? " focused" : "") + (isDim ? " dimmed" : "") + '" data-ch="' + esc(c.key) + '" style="color:' + col + ';" title="' + esc(tip) + '">' +
+        '<i class="hud-dot" style="background:' + col + '"></i>' +
+        '<span class="hud-name">' + esc(shortChName(c.name)) + '</span>' +
+        '<strong class="hud-val">' + (v !== undefined ? fmtVal(v) : "—") + (c.unit ? " " + esc(c.unit) : "") + "</strong></button>";
+    }).join("");
+    let hintTxt = "";
+    if (layoutMode === "overlaid") {
+      hintTxt = focusedChKey
+        ? "Focused · click chip or Esc to show all"
+        : (hiddenAxesCount > 0 ? ("+" + hiddenAxesCount + " axes — click chip to pin") : "Click chip to solo &amp; pin Y-axis");
+    } else {
+      hintTxt = focusedChKey
+        ? "Lane expanded · click chip or Esc to restore"
+        : "Click chip to expand lane";
+    }
+    html += '<span class="hud-hint">' + hintTxt + "</span>";
+    hudEl.innerHTML = html;
+    hudEl.querySelectorAll(".hud-chip").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const k = btn.getAttribute("data-ch");
+        focusedChKey = focusedChKey === k ? null : k;
+        scrollToFocusedLane = Boolean(focusedChKey && layoutMode === "stacked");
+        drawCharts();
+      });
+    });
+  }
+
+  function buildOverlaidAxes(activeChs, scalesByKey, canvasW) {
+    const groups = [];
+    activeChs.forEach(function (ch) {
+      const sc = scalesByKey[ch.key];
+      // Share an axis across channels with the exact same unit & compatible scale range
+      let g = groups.find(function (x) {
+        if (x.unit !== ch.unit || !ch.unit) return false;
+        const uMin = Math.min(x.min, sc.min), uMax = Math.max(x.max, sc.max);
+        const uSpan = Math.max(1e-6, uMax - uMin);
+        const s1 = Math.max(1e-6, x.max - x.min), s2 = Math.max(1e-6, sc.max - sc.min);
+        return (uSpan / Math.min(s1, s2)) <= 2.6;
+      });
+      if (!g) {
+        g = { unit: ch.unit, min: sc.min, max: sc.max, color: chColor(ch), chs: [ch] };
+        groups.push(g);
+      } else {
+        g.min = Math.min(g.min, sc.min);
+        g.max = Math.max(g.max, sc.max);
+        g.chs.push(ch);
+      }
+    });
+    // Sync every channel in a shared axis group to the exact unified [min, max]
+    groups.forEach(function (g) {
+      g.chs.forEach(function (ch) { scalesByKey[ch.key] = { min: g.min, max: g.max }; });
+    });
+
+    if (focusedChKey) {
+      const fi = groups.findIndex(function (g) { return g.chs.some(function (c) { return c.key === focusedChKey; }); });
+      if (fi >= 0) {
+        const focusedG = groups.splice(fi, 1)[0];
+        const fc = focusedG.chs.find(function (c) { return c.key === focusedChKey; });
+        if (fc) focusedG.color = chColor(fc);
+        groups.unshift(focusedG);
+      }
+    }
+
+    // Adaptive axis capacity: render as many physical Y-axes as fit while keeping >= 55% width for waveforms
+    const axisColW = 46;
+    const maxAxes = Math.max(4, Math.floor((canvasW * 0.45) / axisColW));
+    const visible = groups.slice(0, maxAxes);
+    const hiddenCount = Math.max(0, groups.length - visible.length);
+    const leftAxes = [];
+    const rightAxes = [];
+    visible.forEach(function (g, i) {
+      if (i % 2 === 0) leftAxes.push(g);
+      else rightAxes.push(g);
+    });
+    return { leftAxes: leftAxes, rightAxes: rightAxes, axisColW: axisColW, hiddenCount: hiddenCount };
+  }
+
+  function drawInlineHoverPills(ctx, items, cx, padL, plotW, padT, plotH, bgCol, borderCol, inkCol, isOverlaid) {
+    if (!items.length) return;
+    const pillH = 18;
+    const minGap = 20;
+    const placed = items.map(function (it) { return { ch: it.ch, col: it.col, rawY: it.y, y: it.y, txt: it.txt, isFocused: it.isFocused }; });
+
+    if (isOverlaid && placed.length > 1) {
+      placed.sort(function (a, b) { return a.rawY - b.rawY; });
+      // Forward pass: push overlapping pills downward
+      for (let i = 1; i < placed.length; i++) {
+        if (placed[i].y - placed[i - 1].y < minGap) placed[i].y = placed[i - 1].y + minGap;
+      }
+      // Clamp bottom & backward pass: pull back up if overflowed bottom
+      const maxY = padT + plotH - pillH * 0.5 - 4;
+      const minY = padT + pillH * 0.5 + 4;
+      if (placed[placed.length - 1].y > maxY) {
+        placed[placed.length - 1].y = maxY;
+        for (let i = placed.length - 2; i >= 0; i--) {
+          if (placed[i + 1].y - placed[i].y < minGap) placed[i].y = placed[i + 1].y - minGap;
+        }
+      }
+      if (placed[0].y < minY) placed[0].y = minY;
+    }
+
+    ctx.save();
+    ctx.font = "600 10.5px JetBrains Mono, ui-monospace, Menlo, monospace";
+    let maxW = 0;
+    placed.forEach(function (p) { p.w = Math.ceil(ctx.measureText(p.txt).width) + 18; if (p.w > maxW) maxW = p.w; });
+    const flipLeft = (cx + 12 + maxW) > (padL + plotW - 4);
+
+    placed.forEach(function (p) {
+      const py = Math.max(padT + pillH * 0.5 + 2, Math.min(padT + plotH - pillH * 0.5 - 2, p.y));
+      const boxX = flipLeft ? (cx - 10 - p.w) : (cx + 10);
+      const boxY = py - pillH * 0.5;
+
+      // Subtle leader line if anti-collision nudged pill vertically
+      if (Math.abs(py - p.rawY) > 2) {
+        ctx.strokeStyle = hexToRgba(p.col, 0.55);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx + (flipLeft ? -4 : 4), p.rawY);
+        ctx.lineTo(flipLeft ? (boxX + p.w) : boxX, py);
+        ctx.stroke();
+      }
+
+      // Pill body
+      ctx.fillStyle = bgCol;
+      ctx.strokeStyle = p.isFocused ? p.col : borderCol;
+      ctx.lineWidth = p.isFocused ? 1.4 : 1;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(boxX, boxY, p.w, pillH, 3);
+      else ctx.rect(boxX, boxY, p.w, pillH);
+      ctx.fill();
+      ctx.stroke();
+
+      // 3px trace color rail
+      ctx.fillStyle = p.col;
+      ctx.fillRect(boxX + 1, boxY + 2, 3, pillH - 4);
+
+      // Value text
+      ctx.fillStyle = inkCol;
+      ctx.textAlign = "left";
+      ctx.fillText(p.txt, boxX + 9, py + 3.5);
+    });
+    ctx.restore();
+  }
+
+  function computeStackedLanes(activeChs, viewH, padT, padB) {
+    const n = activeChs.length;
+    const availH = Math.max(120, viewH - padT - padB);
+    const rects = {};
+    let y = padT;
+    if (focusedChKey && n > 1) {
+      const expH = Math.max(220, Math.round(availH * 0.56));
+      const otherH = Math.max(54, Math.min(108, Math.floor((availH - expH) / (n - 1))));
+      activeChs.forEach(function (ch) {
+        const h = ch.key === focusedChKey ? expH : otherH;
+        rects[ch.key] = { top: y, h: h, expanded: ch.key === focusedChKey };
+        y += h;
+      });
+    } else {
+      const laneH = Math.max(94, availH / Math.max(1, n));
+      activeChs.forEach(function (ch) {
+        rects[ch.key] = { top: y, h: laneH, expanded: false };
+        y += laneH;
+      });
+    }
+    const totalH = Math.max(viewH, Math.ceil(y + padB));
+    return { rects: rects, totalH: totalH };
+  }
+
   function drawCharts() {
     const wrap = document.getElementById("canvasWrap"), canvas = document.getElementById("telemetryCanvas");
     if (!wrap || !canvas || wrap.clientWidth < 10) return;
 
     const samples = activeSamples();
     const activeChs = channels.filter(function (c) { return plottedKeys.has(c.key); });
+    if (focusedChKey && !activeChs.some(function (c) { return c.key === focusedChKey; })) focusedChKey = null;
     const cSample = cursorSample(samples);
 
-    // Rich Overlaid Legend Strip (so Overlaid mode NEVER loses values or scale ranges!)
-    const olBar = document.getElementById("overlaidLegend");
-    if (layoutMode === "overlaid" && activeChs.length) {
-      olBar.classList.remove("hidden");
-      olBar.innerHTML = activeChs.map(function (c) {
-        const v = cSample && cSample.values[c.key] !== undefined ? cSample.values[c.key] : "—";
-        return '<span class="ol-item mono"><i class="ol-dot" style="background:' + chColor(c) + '"></i><strong>' +
-          esc(c.name) + ": " + v + " " + esc(c.unit) + '</strong> <span class="muted">[' + c.min_scale + "–" + c.max_scale + "]</span></span>";
-      }).join("");
+    const dpr = window.devicePixelRatio || 1;
+    const W = wrap.clientWidth, viewH = wrap.clientHeight;
+    let padT = layoutMode === "overlaid" ? 26 : 14;
+    const padB = 28;
+    let stackedLayout = null;
+    let H = viewH;
+
+    if (layoutMode === "stacked" && activeChs.length) {
+      stackedLayout = computeStackedLanes(activeChs, viewH, padT, padB);
+      if (stackedLayout.totalH > viewH + 4) {
+        padT = 22;
+        stackedLayout = computeStackedLanes(activeChs, viewH, padT, padB);
+      }
+      H = stackedLayout.totalH;
+      canvas.style.height = H > viewH + 2 ? (H + "px") : "100%";
+      if (scrollToFocusedLane && focusedChKey && stackedLayout.rects[focusedChKey]) {
+        scrollToFocusedLane = false;
+        const fr = stackedLayout.rects[focusedChKey];
+        wrap.scrollTo({ top: Math.max(0, fr.top - 26), behavior: "smooth" });
+      }
     } else {
-      olBar.classList.add("hidden");
+      canvas.style.height = "100%";
     }
 
-    const dpr = window.devicePixelRatio || 1;
-    const W = wrap.clientWidth, H = wrap.clientHeight;
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     }
@@ -335,28 +755,53 @@
 
     const cs = getComputedStyle(document.documentElement);
     const bgCol = cs.getPropertyValue("--surface").trim();
+    const pillBgCol = cs.getPropertyValue("--surface-3").trim() || bgCol;
+    const borderCtrlCol = cs.getPropertyValue("--border-ctrl").trim() || "#475569";
     const gridCol = cs.getPropertyValue("--grid").trim();
     const hairCol = cs.getPropertyValue("--hairline").trim();
     const inkCol = cs.getPropertyValue("--ink").trim();
-    const mutedCol = cs.getPropertyValue("--muted").trim();
+    const mutedCol = cs.getPropertyValue("--subtle").trim() || cs.getPropertyValue("--muted").trim();
+    const dataCol = cs.getPropertyValue("--data").trim() || "#4F8BFF";
     const badCol = cs.getPropertyValue("--bad").trim();
     const warnCol = cs.getPropertyValue("--warn").trim();
 
     ctx.fillStyle = bgCol; ctx.fillRect(0, 0, W, H);
-    if (samples.length < 2 || !activeChs.length) { drawScrubber(); return; }
+    if (samples.length < 2 || !activeChs.length) {
+      renderScopeHud(activeChs, cSample, samples, {}, 0);
+      drawScrubber();
+      return;
+    }
 
-    const padL = 74, padR = 24, padT = 14, padB = 28;
-    const plotW = W - padL - padR, plotH = H - padT - padB;
+    // Compute smart engineering auto-scales per channel
+    const scalesByKey = {};
+    activeChs.forEach(function (ch) { scalesByKey[ch.key] = computeSmartScale(ch, samples); });
+
+    let padL = 74, padR = 20;
+    let overlaidAxes = null;
+    if (layoutMode === "overlaid") {
+      overlaidAxes = buildOverlaidAxes(activeChs, scalesByKey, W);
+      padL = Math.max(54, overlaidAxes.leftAxes.length * overlaidAxes.axisColW + 6);
+      padR = Math.max(18, overlaidAxes.rightAxes.length * overlaidAxes.axisColW + 6);
+    }
+    renderScopeHud(activeChs, cSample, samples, scalesByKey, overlaidAxes ? overlaidAxes.hiddenCount : 0);
+
+    const plotW = Math.max(40, W - padL - padR), plotH = Math.max(40, H - padT - padB);
+    lastPlotGeom = { padL: padL, plotW: plotW };
+
     const t0 = samples[0].t_s, t1 = Math.max(t0 + 0.1, samples[samples.length - 1].t_s);
     const xOfT = function (t) { return padL + ((t - t0) / (t1 - t0)) * plotW; };
 
     ctx.strokeStyle = gridCol; ctx.lineWidth = 1;
-    ctx.font = "11px ui-monospace, Menlo, monospace"; ctx.fillStyle = mutedCol;
-    for (let d = 0; d <= 10; d++) {
-      const gx = padL + (d / 10) * plotW;
+    ctx.font = "10.5px JetBrains Mono, ui-monospace, Menlo, monospace"; ctx.fillStyle = mutedCol;
+    const isScrolledTall = H > viewH + 4;
+    const xDivs = Math.min(8, Math.max(4, Math.floor(plotW / 105)));
+    for (let d = 0; d <= xDivs; d++) {
+      const gx = padL + (d / xDivs) * plotW;
+      const tLbl = fmtTime(t0 + (d / xDivs) * (t1 - t0));
       ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, padT + plotH); ctx.stroke();
-      ctx.textAlign = d === 0 ? "left" : (d === 10 ? "right" : "center");
-      ctx.fillText(fmtTime(t0 + (d / 10) * (t1 - t0)), gx, H - 8);
+      ctx.textAlign = d === 0 ? "left" : (d === xDivs ? "right" : "center");
+      ctx.fillText(tLbl, gx, H - 8);
+      if (isScrolledTall) ctx.fillText(tLbl, gx, 14);
     }
     ctx.textAlign = "left";
 
@@ -365,58 +810,128 @@
       const a = Math.min(dragStartIdx, dragEndIdx), b = Math.max(dragStartIdx, dragEndIdx);
       if (a >= 0 && b < samples.length) {
         const xA = xOfT(samples[a].t_s), xB = xOfT(samples[b].t_s);
-        ctx.fillStyle = "rgba(29, 78, 216, 0.16)";
+        ctx.fillStyle = hexToRgba(dataCol, 0.16);
         ctx.fillRect(xA, padT, xB - xA, plotH);
-        ctx.strokeStyle = "#1D4ED8"; ctx.strokeRect(xA, padT, xB - xA, plotH);
+        ctx.strokeStyle = dataCol; ctx.strokeRect(xA, padT, xB - xA, plotH);
       }
     }
 
-    // Overlaid mode uses neutral 0-100% normalized Y-axis (each channel's real min-max & live value is in the legend + tooltip)
-    if (layoutMode === "overlaid") {
-      for (let g = 0; g <= 4; g++) {
-        const gy = padT + (g / 4) * plotH;
-        ctx.strokeStyle = gridCol;
+    // Overlaid Mode: Real Adaptive Color-Coded Physical Multi-Y-Axes
+    if (layoutMode === "overlaid" && overlaidAxes) {
+      const steps = 4;
+      for (let g = 0; g <= steps; g++) {
+        const gy = padT + (g / steps) * plotH;
+        ctx.strokeStyle = gridCol; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + plotW, gy); ctx.stroke();
-        ctx.fillStyle = mutedCol;
-        ctx.fillText((100 - g * 25) + "%", 18, gy + 4);
       }
+
+      const drawAxisCol = function (ax, spineX, side) {
+        const isDim = focusedChKey !== null && !ax.chs.some(function (c) { return c.key === focusedChKey; });
+        const span = Math.max(1e-6, ax.max - ax.min);
+        const col = ax.chs.length > 1 && (!focusedChKey || !ax.chs.some(function (c) { return c.key === focusedChKey; })) ? mutedCol : ax.color;
+        ctx.save();
+        ctx.globalAlpha = isDim ? 0.30 : 1.0;
+        ctx.strokeStyle = ax.chs.length > 1 ? hairCol : hexToRgba(ax.color, 0.55);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(spineX, padT); ctx.lineTo(spineX, padT + plotH); ctx.stroke();
+
+        // Colored Unit Header above spine
+        ctx.fillStyle = col;
+        ctx.font = "600 9.5px JetBrains Mono, ui-monospace, Menlo, monospace";
+        ctx.textAlign = side === "left" ? "right" : "left";
+        const labelX = side === "left" ? spineX - 5 : spineX + 5;
+        ctx.fillText(ax.unit || "val", labelX, padT - 9);
+
+        ctx.font = "500 9.5px JetBrains Mono, ui-monospace, Menlo, monospace";
+        for (let g = 0; g <= steps; g++) {
+          const frac = 1 - g / steps;
+          const val = ax.min + frac * span;
+          const gy = padT + (g / steps) * plotH;
+          ctx.strokeStyle = ax.chs.length > 1 ? hairCol : hexToRgba(ax.color, 0.55);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(spineX, gy);
+          ctx.lineTo(side === "left" ? spineX - 3.5 : spineX + 3.5, gy);
+          ctx.stroke();
+          ctx.fillStyle = (g === 0 || g === steps) ? col : mutedCol;
+          ctx.fillText(fmtAxisTick(val, span), labelX, gy + 3.2);
+        }
+        ctx.restore();
+      };
+
+      overlaidAxes.leftAxes.forEach(function (ax, i) {
+        drawAxisCol(ax, padL - i * overlaidAxes.axisColW, "left");
+      });
+      overlaidAxes.rightAxes.forEach(function (ax, i) {
+        drawAxisCol(ax, padL + plotW + i * overlaidAxes.axisColW, "right");
+      });
+      ctx.textAlign = "left";
     }
 
-    const laneCount = layoutMode === "stacked" ? activeChs.length : 1;
-    const laneH = plotH / laneCount;
+    const fmtVal = function (n) { return Math.abs(n) >= 100 ? n.toFixed(0) : (Math.abs(n) >= 10 ? n.toFixed(1) : n.toFixed(2)); };
+    const hoverItems = [];
 
-    activeChs.forEach(function (ch, idx) {
+    const drawOrder = activeChs.slice().sort(function (a, b) {
+      return (a.key === focusedChKey ? 1 : 0) - (b.key === focusedChKey ? 1 : 0);
+    });
+
+    drawOrder.forEach(function (ch) {
       const col = chColor(ch);
-      const laneTop = padT + (layoutMode === "stacked" ? idx * laneH : 0) + 6;
-      const laneInnerH = (layoutMode === "stacked" ? laneH : plotH) - 14;
-      const span = Math.max(1e-6, ch.max_scale - ch.min_scale);
-      const yOfV = function (v) { return laneTop + laneInnerH - Math.max(0, Math.min(1, (v - ch.min_scale) / span)) * laneInnerH; };
+      const sc = scalesByKey[ch.key] || { min: ch.min_scale, max: ch.max_scale };
+      const isFocused = focusedChKey === ch.key;
+      const isDimmed = focusedChKey !== null && !isFocused;
+      const stRect = (layoutMode === "stacked" && stackedLayout) ? stackedLayout.rects[ch.key] : null;
+      const laneTop = stRect ? (stRect.top + 6) : padT;
+      const laneInnerH = stRect ? Math.max(24, stRect.h - 14) : plotH;
+      const span = Math.max(1e-6, sc.max - sc.min);
+      const yOfV = function (v) { return laneTop + laneInnerH - Math.max(0, Math.min(1, (v - sc.min) / span)) * laneInnerH; };
 
-      if (layoutMode === "stacked") {
-        ctx.strokeStyle = gridCol;
-        ctx.beginPath(); ctx.moveTo(padL, laneTop + laneInnerH * 0.5); ctx.lineTo(padL + plotW, laneTop + laneInnerH * 0.5); ctx.stroke();
-        ctx.strokeStyle = hairCol;
-        ctx.beginPath(); ctx.moveTo(padL, laneTop + laneInnerH + 8); ctx.lineTo(padL + plotW, laneTop + laneInnerH + 8); ctx.stroke();
+      if (stRect) {
+        // Subtle highlighted backdrop + left color rail when this lane is expanded
+        if (stRect.expanded) {
+          ctx.fillStyle = hexToRgba(col, 0.045);
+          ctx.fillRect(0, stRect.top, W, stRect.h);
+          ctx.fillStyle = col;
+          ctx.fillRect(0, stRect.top + 2, 3, stRect.h - 4);
+        }
 
-        ctx.fillStyle = col; ctx.font = "bold 11px ui-monospace, Menlo, monospace";
-        ctx.fillText(ch.max_scale + " " + ch.unit, 6, laneTop + 11);
-        ctx.fillStyle = mutedCol; ctx.font = "10px ui-monospace, Menlo, monospace";
-        ctx.fillText(String(ch.min_scale), 6, laneTop + laneInnerH);
+        // Expanded lanes get 5 full Y-axis ticks (4 divisions); regular/compact lanes get 2–3 crisp ticks
+        const yDivs = stRect.expanded ? 4 : (stRect.h >= 82 ? 2 : 1);
+        ctx.save();
+        ctx.globalAlpha = isDimmed ? 0.50 : 1.0;
+        for (let d = 0; d <= yDivs; d++) {
+          const gy = laneTop + (d / yDivs) * laneInnerH;
+          if (d > 0 && d < yDivs) {
+            ctx.strokeStyle = gridCol; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + plotW, gy); ctx.stroke();
+          }
+          const val = sc.max - (d / yDivs) * span;
+          ctx.fillStyle = d === 0 ? col : mutedCol;
+          ctx.font = (d === 0 ? "600 10px" : "500 9.5px") + " JetBrains Mono, ui-monospace, Menlo, monospace";
+          const lbl = fmtAxisTick(val, span) + (d === 0 && ch.unit ? " " + ch.unit : "");
+          ctx.fillText(lbl, 6, d === 0 ? (laneTop + 10) : (d === yDivs ? (laneTop + laneInnerH) : (gy + 3)));
+        }
+
+        ctx.strokeStyle = hairCol; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(padL, stRect.top + stRect.h); ctx.lineTo(padL + plotW, stRect.top + stRect.h); ctx.stroke();
 
         const latestV = samples[samples.length - 1].values[ch.key];
-        ctx.fillStyle = col; ctx.font = "bold 11px -apple-system, sans-serif";
-        ctx.fillText(ch.name + (latestV !== undefined ? "  ·  " + latestV + " " + ch.unit : ""), padL + 8, laneTop + 12);
-
-        if (ch.warn_low !== null) {
-          const yW = yOfV(ch.warn_low);
-          ctx.save(); ctx.strokeStyle = badCol; ctx.setLineDash([5, 3]);
-          ctx.beginPath(); ctx.moveTo(padL, yW); ctx.lineTo(padL + plotW, yW); ctx.stroke();
-          ctx.fillStyle = badCol; ctx.font = "bold 10px ui-monospace, Menlo, monospace";
-          ctx.fillText("MIN " + ch.warn_low + " " + ch.unit, padL + plotW - 76, yW - 4);
-          ctx.restore();
-        }
+        ctx.fillStyle = col; ctx.font = (stRect.expanded ? "600 12px" : "600 11px") + " Inter, -apple-system, sans-serif";
+        ctx.fillText(shortChName(ch.name) + (latestV !== undefined ? "  ·  " + fmtVal(latestV) + (ch.unit ? " " + ch.unit : "") : ""), padL + 8, laneTop + 12);
+        ctx.restore();
       }
 
+      if (ch.warn_low !== null && ch.warn_low >= sc.min && ch.warn_low <= sc.max && (layoutMode === "stacked" || isFocused || activeChs.length === 1)) {
+        const yW = yOfV(ch.warn_low);
+        ctx.save(); ctx.strokeStyle = badCol; ctx.globalAlpha = isDimmed ? 0.35 : 0.78; ctx.setLineDash([5, 3]);
+        ctx.beginPath(); ctx.moveTo(padL, yW); ctx.lineTo(padL + plotW, yW); ctx.stroke();
+        ctx.fillStyle = badCol; ctx.font = "600 10px JetBrains Mono, ui-monospace, Menlo, monospace";
+        ctx.fillText("MIN " + ch.warn_low + " " + ch.unit, padL + plotW - 84, yW - 4);
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.globalAlpha = isDimmed ? (layoutMode === "stacked" ? 0.45 : 0.24) : 1.0;
       ctx.beginPath();
       let firstX = null, lastX = null, lastY = null;
       for (let i = 0; i < samples.length; i++) {
@@ -426,14 +941,29 @@
         if (firstX === null) { ctx.moveTo(x, y); firstX = x; } else ctx.lineTo(x, y);
         lastX = x; lastY = y;
       }
-      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
-      if (layoutMode === "stacked" && firstX !== null && lastX !== null) {
+      ctx.strokeStyle = col; ctx.lineWidth = isFocused ? 2.4 : 1.85; ctx.stroke();
+      if ((layoutMode === "stacked" || isFocused) && firstX !== null && lastX !== null) {
         ctx.lineTo(lastX, laneTop + laneInnerH); ctx.lineTo(firstX, laneTop + laneInnerH); ctx.closePath();
-        ctx.fillStyle = hexToRgba(col, 0.08); ctx.fill();
+        const grad = ctx.createLinearGradient(0, laneTop, 0, laneTop + laneInnerH);
+        grad.addColorStop(0, hexToRgba(col, isFocused ? 0.16 : 0.13));
+        grad.addColorStop(1, hexToRgba(col, 0.0));
+        ctx.fillStyle = grad; ctx.fill();
       }
       if (lastX !== null && lastY !== null) {
-        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(lastX, lastY, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(lastX, lastY, isFocused ? 3.8 : 3.0, 0, Math.PI * 2); ctx.fill();
       }
+
+      if (cSample && (hoverIdx !== null || sourceMode !== "live") && cSample.values[ch.key] !== undefined) {
+        const vCur = cSample.values[ch.key];
+        const cx = xOfT(cSample.t_s), cy = yOfV(vCur);
+        ctx.fillStyle = col;
+        ctx.strokeStyle = bgCol; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, isFocused ? 5 : 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (hoverIdx !== null && (!isDimmed || layoutMode === "stacked")) {
+          hoverItems.push({ ch: ch, col: col, y: cy, txt: fmtVal(vCur) + (ch.unit ? " " + ch.unit : ""), isFocused: isFocused });
+        }
+      }
+      ctx.restore();
     });
 
     activeBookmarks().forEach(function (bm) {
@@ -441,24 +971,39 @@
       const bx = xOfT(bm.t_s);
       ctx.save(); ctx.strokeStyle = bm.severity === "FAULT" ? badCol : warnCol; ctx.setLineDash([4, 2]);
       ctx.beginPath(); ctx.moveTo(bx, padT); ctx.lineTo(bx, padT + plotH); ctx.stroke();
-      ctx.fillStyle = bm.severity === "FAULT" ? badCol : warnCol; ctx.font = "bold 11px -apple-system, sans-serif";
-      ctx.fillText("⚑ " + bm.label, bx + 5, padT + 26);
+      ctx.fillStyle = bm.severity === "FAULT" ? badCol : warnCol; ctx.font = "600 10.5px Inter, -apple-system, sans-serif";
+      ctx.fillText(bm.label, bx + 6, padT + 14);
       ctx.restore();
     });
 
-    const tip = document.getElementById("cursorTooltip");
     if (cSample && (hoverIdx !== null || sourceMode !== "live")) {
       const cx = xOfT(cSample.t_s);
-      ctx.strokeStyle = inkCol; ctx.lineWidth = 1;
+      ctx.save();
+      ctx.strokeStyle = inkCol; ctx.globalAlpha = 0.38; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + plotH); ctx.stroke();
+      ctx.restore();
+
       if (hoverIdx !== null) {
-        tip.classList.remove("hidden");
-        tip.innerHTML = "<strong>t = " + fmtTime(cSample.t_s) + "</strong><br/>" + activeChs.map(function (c) {
-          const v = cSample.values[c.key];
-          return '<span style="color:' + chColor(c) + '">■</span> ' + esc(c.name.slice(0, 22)) + ": <strong>" + (v !== undefined ? v : "—") + " " + esc(c.unit) + "</strong>";
-        }).join("<br/>");
-      } else tip.classList.add("hidden");
-    } else tip.classList.add("hidden");
+        drawInlineHoverPills(ctx, hoverItems, cx, padL, plotW, padT, plotH, pillBgCol, borderCtrlCol, inkCol, layoutMode === "overlaid");
+
+        // Compact X-axis timestamp pill pinned to visible viewport bottom even when vertically scrolled
+        const tLabel = fmtTime(cSample.t_s);
+        ctx.save();
+        ctx.font = "600 10px JetBrains Mono, ui-monospace, Menlo, monospace";
+        const tw = Math.ceil(ctx.measureText(tLabel).width) + 12;
+        const tx = Math.max(padL, Math.min(padL + plotW - tw, cx - tw * 0.5));
+        const ty = Math.min(H - 22, wrap.scrollTop + viewH - 22);
+        ctx.fillStyle = dataCol;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(tx, ty, tw, 17, 3);
+        else ctx.rect(tx, ty, tw, 17);
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.textAlign = "center";
+        ctx.fillText(tLabel, tx + tw * 0.5, ty + 12);
+        ctx.restore();
+      }
+    }
 
     drawScrubber();
   }
@@ -480,8 +1025,14 @@
     const t0 = all[0].t_s, t1 = Math.max(t0 + 0.1, all[all.length - 1].t_s);
     const xOf = function (t) { return Math.max(0, Math.min(W, ((t - t0) / (t1 - t0)) * W)); };
 
+    const cs = getComputedStyle(document.documentElement);
+    const dataCol = cs.getPropertyValue("--data").trim() || "#4F8BFF";
+    const badCol = cs.getPropertyValue("--bad").trim() || "#F43F5E";
+    const warnCol = cs.getPropertyValue("--warn").trim() || "#F5C542";
+    const accCol = cs.getPropertyValue("--accent").trim() || "#F05A1A";
+
     // Full-span RPM silhouette
-    ctx.fillStyle = "rgba(29, 78, 216, 0.22)";
+    ctx.fillStyle = hexToRgba(dataCol, 0.22);
     ctx.beginPath(); ctx.moveTo(0, H);
     for (let i = 0; i < all.length; i++) {
       ctx.lineTo(xOf(all[i].t_s), H - Math.min(1, (all[i].values.rpm || 0) / 7000) * (H - 5));
@@ -489,52 +1040,49 @@
     ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
 
     // Low-VBAT fault strips
-    ctx.fillStyle = "rgba(185, 28, 28, 0.7)";
+    ctx.fillStyle = hexToRgba(badCol, 0.78);
     for (let i = 0; i < all.length; i++) {
       if ((all[i].values.vbat_v || 13) < 12.4) ctx.fillRect(xOf(all[i].t_s), 0, Math.max(2, W / all.length), 5);
     }
 
-    // Active visible Viewport Window Bracket with visible Left, Center & Right Drag Handles!
+    // Active visible Viewport Window Bracket with Left, Center & Right Drag Handles
     const vis = activeSamples();
     if (vis.length >= 2) {
       const vx0 = xOf(vis[0].t_s), vx1 = xOf(vis[vis.length - 1].t_s);
       const vw = Math.max(18, vx1 - vx0);
-      ctx.fillStyle = "rgba(29, 78, 216, 0.14)";
+      ctx.fillStyle = hexToRgba(dataCol, 0.14);
       ctx.fillRect(vx0, 0, vw, H);
-      ctx.strokeStyle = "#1D4ED8"; ctx.lineWidth = 2;
+      ctx.strokeStyle = dataCol; ctx.lineWidth = 1.8;
       ctx.strokeRect(vx0 + 1, 1, vw - 2, H - 2);
 
-      // Left & right resize grip handles
-      const hw = 8;
-      ctx.fillStyle = "#1D4ED8";
+      const hw = 7;
+      ctx.fillStyle = dataCol;
       ctx.fillRect(vx0, 0, hw, H);
       ctx.fillRect(vx0 + vw - hw, 0, hw, H);
-      // Grip lines on handles
-      ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 1.2;
-      [vx0 + 3, vx0 + 5, vx0 + vw - 5, vx0 + vw - 3].forEach(function (gx) {
-        ctx.beginPath(); ctx.moveTo(gx, 9); ctx.lineTo(gx, H - 9); ctx.stroke();
+      ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 1.1;
+      [vx0 + 2.5, vx0 + 4.5, vx0 + vw - 4.5, vx0 + vw - 2.5].forEach(function (gx) {
+        ctx.beginPath(); ctx.moveTo(gx, 8); ctx.lineTo(gx, H - 8); ctx.stroke();
       });
-      // Center move grip pill
       const midX = vx0 + vw * 0.5;
       if (vw >= 44) {
-        ctx.fillStyle = "rgba(29, 78, 216, 0.85)";
-        ctx.fillRect(midX - 11, H * 0.5 - 5, 22, 10);
+        ctx.fillStyle = hexToRgba(dataCol, 0.9);
+        ctx.fillRect(midX - 10, H * 0.5 - 4.5, 20, 9);
         ctx.strokeStyle = "#FFFFFF";
-        [-5, 0, 5].forEach(function (dx) {
-          ctx.beginPath(); ctx.moveTo(midX + dx, H * 0.5 - 3); ctx.lineTo(midX + dx, H * 0.5 + 3); ctx.stroke();
+        [-4, 0, 4].forEach(function (dx) {
+          ctx.beginPath(); ctx.moveTo(midX + dx, H * 0.5 - 2.5); ctx.lineTo(midX + dx, H * 0.5 + 2.5); ctx.stroke();
         });
       }
     }
 
     // Bookmark ticks
     activeBookmarks().forEach(function (bm) {
-      ctx.fillStyle = bm.severity === "FAULT" ? "#B91C1C" : "#B45309";
+      ctx.fillStyle = bm.severity === "FAULT" ? badCol : warnCol;
       ctx.fillRect(xOf(bm.t_s) - 1, 0, 2, H);
     });
 
     // Playhead cursor
     const idx = sourceMode === "live" ? all.length - 1 : Math.min(replayIdx, all.length - 1);
-    ctx.fillStyle = "#B91C1C"; ctx.fillRect(xOf(all[idx].t_s) - 1.5, 0, 3, H);
+    ctx.fillStyle = accCol; ctx.fillRect(xOf(all[idx].t_s) - 1.5, 0, 3, H);
     document.getElementById("pbTime").textContent = fmtTime(all[idx].t_s - t0) + " / " + fmtTime(t1 - t0);
   }
 
@@ -569,33 +1117,35 @@
 
     const svgH = Math.max(280, 100 + totalRows * 114);
     let svg = '<svg viewBox="0 0 744 ' + svgH + '" xmlns="http://www.w3.org/2000/svg">';
-    svg += '<rect x="16" y="14" width="168" height="44" rx="5" fill="#1D4ED8" />';
-    svg += '<text x="100" y="33" text-anchor="middle" fill="#FFF" font-size="11" font-weight="800">OBD-II Connector</text>';
-    svg += '<text x="100" y="48" text-anchor="middle" fill="#DBEAFE" font-size="9">' + esc(fmtMux(appState.telemetry.relay_mux)) + "</text>";
-    svg += '<line x1="100" y1="58" x2="100" y2="' + (svgH - 44) + '" stroke="#52606D" stroke-width="2" />';
+    svg += '<rect x="16" y="14" width="188" height="44" rx="5" fill="var(--well)" stroke="var(--border-ctrl)" stroke-width="1.2" />';
+    svg += '<circle cx="32" cy="36" r="4" fill="var(--accent)" />';
+    svg += '<text x="45" y="33" fill="var(--ink)" font-size="11.5" font-weight="600">OBD-II DLC · Gateway</text>';
+    svg += '<text x="45" y="48" fill="var(--subtle)" font-size="9.5" font-family="JetBrains Mono, ui-monospace, monospace">' + esc(fmtMux(appState.telemetry.relay_mux)) + "</text>";
+    svg += '<line x1="68" y1="58" x2="68" y2="' + (svgH - 44) + '" stroke="var(--border-strong)" stroke-width="1.6" />';
 
     busLayout.forEach(function (bl) {
       const y = 94 + bl.startRow * 114;
-      svg += '<line x1="100" y1="' + y + '" x2="726" y2="' + y + '" stroke="#1D4ED8" stroke-width="1.8" stroke-dasharray="4,3" />';
-      svg += '<rect x="112" y="' + (y - 12) + '" width="106" height="24" rx="4" fill="#DBEAFE" stroke="#1D4ED8" />';
-      svg += '<text x="165" y="' + (y + 4) + '" text-anchor="middle" fill="#1D4ED8" font-size="10" font-weight="700">' + esc(fmtBus(bl.bus)) + "</text>";
+      svg += '<line x1="68" y1="' + y + '" x2="726" y2="' + y + '" stroke="var(--border-ctrl)" stroke-width="1.4" />';
+      svg += '<rect x="82" y="' + (y - 12) + '" width="128" height="24" rx="4" fill="var(--surface-2)" stroke="var(--hairline)" />';
+      svg += '<text x="146" y="' + (y + 3.5) + '" text-anchor="middle" fill="var(--muted)" font-size="9.5" font-weight="600" font-family="JetBrains Mono, ui-monospace, monospace">' + esc(fmtBus(bl.bus)) + "</text>";
 
       byBus[bl.bus].forEach(function (ecu, ei) {
         const col = ei % 3, row = Math.floor(ei / 3);
         const x = 228 + col * 168, ny = y + 16 + row * 102;
-        const c = !ecu.responsive ? { s: "#52606D", f: "#ECEFEB", l: "OFFLINE" }
-          : (ecu.dtcs.length ? { s: "#B91C1C", f: "#FEE2E2", l: ecu.dtcs.length + " FAULT" }
-            : (ecu.descriptor.security_gate === "OEM_SFD2_SERMI" ? { s: "#B45309", f: "#FEF3C7", l: "OEM LOCK" } : { s: "#15803D", f: "#DCFCE7", l: "0 DTC · " + ecu.descriptor.ping_ms + "ms" }));
+        const c = !ecu.responsive ? { s: "var(--subtle)", l: "OFFLINE" }
+          : (ecu.dtcs.length ? { s: "var(--bad)", l: ecu.dtcs.length + " FAULT" }
+            : (ecu.descriptor.security_gate === "OEM_SFD2_SERMI" ? { s: "var(--warn)", l: "OEM LOCK" } : { s: "var(--ok)", l: "0 DTC · " + ecu.descriptor.ping_ms + "ms" }));
         const sel = ecu.descriptor.address === selectedEcu;
-        const lines = wrapTwoLines(ecu.descriptor.name, 24);
+        const lines = wrapTwoLines(ecu.descriptor.name, 22);
         svg += '<g class="ecu-node" data-addr="' + esc(ecu.descriptor.address) + '"><title>' + esc(ecu.descriptor.name) + "</title>";
-        if (row === 0) svg += '<line x1="' + (x + 78) + '" y1="' + y + '" x2="' + (x + 78) + '" y2="' + ny + '" stroke="#52606D" stroke-width="1.8" />';
-        svg += '<rect x="' + x + '" y="' + ny + '" width="156" height="84" rx="5" fill="' + c.f + '" stroke="' + (sel ? "#1D4ED8" : c.s) + '" stroke-width="' + (sel ? "3" : "1.5") + '" />';
-        svg += '<text x="' + (x + 9) + '" y="' + (ny + 18) + '" fill="#11161C" font-size="11" font-weight="800" font-family="monospace">' + esc(ecu.descriptor.address) + " " + esc(ecu.descriptor.short_code) + "</text>";
-        svg += '<text x="' + (x + 9) + '" y="' + (ny + 34) + '" fill="#334155" font-size="10">' + esc(lines[0]) + "</text>";
-        if (lines[1]) svg += '<text x="' + (x + 9) + '" y="' + (ny + 47) + '" fill="#334155" font-size="10">' + esc(lines[1]) + "</text>";
-        svg += '<text x="' + (x + 9) + '" y="' + (ny + 62) + '" fill="#52606D" font-size="9" font-family="monospace">HW ' + esc(ecu.descriptor.hw_part) + "</text>";
-        svg += '<text x="' + (x + 9) + '" y="' + (ny + 76) + '" fill="' + c.s + '" font-size="10" font-weight="800" font-family="monospace">' + esc(c.l) + "</text></g>";
+        if (row === 0) svg += '<line x1="' + (x + 78) + '" y1="' + y + '" x2="' + (x + 78) + '" y2="' + ny + '" stroke="var(--border-ctrl)" stroke-width="1.4" />';
+        svg += '<rect class="ecu-box" x="' + x + '" y="' + ny + '" width="156" height="84" rx="5" fill="' + (sel ? "var(--data-bg)" : "var(--surface-2)") + '" stroke="' + (sel ? "var(--data)" : "var(--border-ctrl)") + '" stroke-width="' + (sel ? "2" : "1") + '" />';
+        svg += '<rect x="' + (x + 1) + '" y="' + (ny + 7) + '" width="3" height="70" rx="1.5" fill="' + c.s + '" />';
+        svg += '<text x="' + (x + 12) + '" y="' + (ny + 19) + '" fill="var(--ink)" font-size="11" font-weight="600" font-family="JetBrains Mono, ui-monospace, monospace">' + esc(ecu.descriptor.address) + " " + esc(ecu.descriptor.short_code) + "</text>";
+        svg += '<text x="' + (x + 12) + '" y="' + (ny + 35) + '" fill="var(--muted)" font-size="10">' + esc(lines[0]) + "</text>";
+        if (lines[1]) svg += '<text x="' + (x + 12) + '" y="' + (ny + 48) + '" fill="var(--muted)" font-size="10">' + esc(lines[1]) + "</text>";
+        svg += '<text x="' + (x + 12) + '" y="' + (ny + 63) + '" fill="var(--subtle)" font-size="9" font-family="JetBrains Mono, ui-monospace, monospace">HW ' + esc(ecu.descriptor.hw_part) + "</text>";
+        svg += '<text x="' + (x + 12) + '" y="' + (ny + 77) + '" fill="' + c.s + '" font-size="9.5" font-weight="600" font-family="JetBrains Mono, ui-monospace, monospace">' + esc(c.l) + "</text></g>";
       });
     });
     svg += "</svg>";
@@ -610,20 +1160,13 @@
     if (!ecu) { box.innerHTML = '<div class="muted">Select an ECU node.</div>'; return; }
     const d = ecu.descriptor;
     let html = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div><h2>' + esc(d.address) + " · " + esc(d.short_code) + " — " + esc(d.name) + '</h2><p class="muted">Req ' + esc(d.address) + " / Resp " + esc(d.response_address) + " · " + esc(d.bus_speed) + " · Ping " + d.ping_ms + " ms</p></div>";
-    html += '<span class="tag ' + (d.security_gate === "OEM_SFD2_SERMI" ? "warn" : "cobalt") + '">' + esc(fmtGate(d.security_gate)) + "</span></div>";
+    html += '<span class="tag ' + (d.security_gate === "OEM_SFD2_SERMI" ? "warn" : "off") + '">' + esc(fmtGate(d.security_gate)) + "</span></div>";
 
     html += '<div class="meta-grid mono">';
     html += '<div class="meta-cell"><label>Hardware Part #</label><strong>' + esc(d.hw_part) + "</strong></div>";
     html += '<div class="meta-cell"><label>Software Version</label><strong>' + esc(d.sw_version) + "</strong></div>";
     html += '<div class="meta-cell"><label>Calibration ID (CALID)</label><strong>' + esc(d.cal_id) + "</strong></div>";
     html += '<div class="meta-cell"><label>Active Coding Block</label><strong>' + esc(ecu.active_coding_hex) + "</strong></div></div>";
-    if (d.provenance) {
-      const pv = d.provenance;
-      html += '<div style="margin:8px 0 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;">' +
-        '<span class="tag ' + (pv.confidence === "REQUIRES_BENCH_VERIFY" ? "warn" : "ok") + '">' + esc(pv.confidence) + "</span>" +
-        '<span class="tag cobalt">' + esc(pv.license) + "</span>" +
-        '<a href="' + esc(pv.source_url) + '" target="_blank" rel="noopener">Source Reference &nearr;</a></div>';
-    }
 
     html += "<h3>Diagnostic Trouble Codes (" + ecu.dtcs.length + ")</h3>";
     if (!ecu.responsive) html += '<span class="tag off">ECU UNRESPONSIVE ON BUS</span>';
@@ -644,18 +1187,87 @@
     }
 
     if (d.sample_pids.length) {
-      html += '<h3 style="margin-top:16px;">Module Live PIDs</h3><table class="data-tbl"><tbody>' + d.sample_pids.map(function (p) {
-        const fTxt = p.formula ? ('<div class="muted mono" style="font-size:10px;">' + esc(p.formula) + "</div>") : "";
-        const cTag = p.provenance ? (' <span class="tag ' + (p.provenance.confidence === "REQUIRES_BENCH_VERIFY" ? "warn" : "cobalt") + '" style="font-size:9px;">' + esc(p.provenance.confidence) + "</span>") : "";
-        return '<tr><td class="mono">' + esc(p.pid) + "</td><td>" + esc(p.name) + cTag + fTxt + '</td><td class="mono"><strong>' + esc(p.value) + " " + esc(p.unit) + "</strong></td></tr>";
-      }).join("") + "</tbody></table>";
+      const latest = liveBuffer.length ? liveBuffer[liveBuffer.length - 1] : null;
+      const fmtVal = function (n) { return Math.abs(n) >= 100 ? n.toFixed(0) : (Math.abs(n) >= 10 ? n.toFixed(1) : n.toFixed(2)); };
+      const allKeys = d.sample_pids.map(function (p) { return "oem_" + d.short_code.toLowerCase() + "_" + p.pid.toLowerCase(); });
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;margin-bottom:8px;">' +
+        '<h3 style="margin:0;display:inline-flex;align-items:center;gap:6px;"><span class="led ok"></span>Live Module Measurements</h3>' +
+        (d.sample_pids.length > 1 ? '<button class="btn" id="btnPlotAllEcuPids" style="height:26px;padding:0 9px;font-size:11px;">Plot All &rarr;</button>' : "") +
+        '</div><table class="data-tbl"><tbody>' + d.sample_pids.map(function (p, idx) {
+          const chKey = allKeys[idx];
+          const liveV = latest && latest.values[chKey] !== undefined ? latest.values[chKey] : p.value;
+          const tipParts = [];
+          if (p.formula) tipParts.push("Formula: " + p.formula);
+          if (p.provenance && p.provenance.confidence) tipParts.push(fmtConf(p.provenance.confidence));
+          const tipAttr = tipParts.length ? (' title="' + esc(tipParts.join(" · ")) + '"') : "";
+          const plotted = plottedKeys.has(chKey);
+          return "<tr" + tipAttr + '><td class="mono muted" style="font-size:11px;">' + esc(p.pid) + "</td><td>" + esc(p.name) +
+            '</td><td class="mono" style="text-align:right;white-space:nowrap;"><strong data-pid-ch="' + esc(chKey) + '" data-pid-unit="' + esc(p.unit) + '">' + esc(fmtVal(liveV)) + (p.unit ? " " + esc(p.unit) : "") + '</strong></td>' +
+            '<td style="text-align:right;width:1%;white-space:nowrap;"><button class="btn pid-plot-btn' + (plotted ? " active" : "") + '" data-plot-ch="' + esc(chKey) + '" style="height:25px;padding:0 8px;font-size:10.5px;">' + (plotted ? "View &rarr;" : "Plot &rarr;") + "</button></td></tr>";
+        }).join("") + "</tbody></table>";
     }
+    html += renderProvenanceFooter(d.provenance);
     box.innerHTML = html;
     const bClr = document.getElementById("btnClrOne");
     if (bClr) bClr.addEventListener("click", async function () {
       const r = await api("/api/v1/dtcs/clear", { ecu_address: d.address });
       appState = r.state; renderAllStatic(); showToast("Cleared DTCs on " + d.short_code, true);
     });
+    const bPlotAll = document.getElementById("btnPlotAllEcuPids");
+    if (bPlotAll) bPlotAll.addEventListener("click", function () {
+      const keys = d.sample_pids.map(function (p) { return "oem_" + d.short_code.toLowerCase() + "_" + p.pid.toLowerCase(); });
+      openTelemetryForChannels(keys, keys[0]);
+      showToast("Added " + keys.length + " " + d.short_code + " measurements to Live Telemetry.", true);
+    });
+    box.querySelectorAll(".pid-plot-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const k = b.getAttribute("data-plot-ch");
+        openTelemetryForChannels([k], k);
+      });
+    });
+  }
+
+  function updateInspectorLivePids() {
+    const latest = liveBuffer.length ? liveBuffer[liveBuffer.length - 1] : null;
+    if (!latest) return;
+    const host = document.getElementById("inspectorHost");
+    if (!host) return;
+    const fmtVal = function (n) { return Math.abs(n) >= 100 ? n.toFixed(0) : (Math.abs(n) >= 10 ? n.toFixed(1) : n.toFixed(2)); };
+    host.querySelectorAll("[data-pid-ch]").forEach(function (el) {
+      const k = el.getAttribute("data-pid-ch");
+      const v = latest.values[k];
+      if (v !== undefined) {
+        const unit = el.getAttribute("data-pid-unit") || "";
+        el.textContent = fmtVal(v) + (unit ? " " + unit : "");
+      }
+    });
+  }
+
+  function openTelemetryForChannels(keys, focusKey) {
+    keys.forEach(function (k) {
+      if (channels.some(function (c) { return c.key === k; })) plottedKeys.add(k);
+    });
+    if (focusKey && plottedKeys.has(focusKey)) {
+      focusedChKey = focusKey;
+      scrollToFocusedLane = layoutMode === "stacked";
+    }
+    const telTab = document.querySelector('.nav-tab[data-view="telemetry"]');
+    if (telTab) telTab.click();
+    renderChannelSidebar();
+    drawCharts();
+  }
+
+  function wfListBadge(it) {
+    const p = appState && appState.procedure;
+    if (p && p.workflow_id === it.definition.id && p.can_abort) {
+      if (p.allow_while_moving) return { cls: "cobalt", text: "ROAD CAL" };
+      if (p.phase === "WAITING_USER" || p.phase === "PAUSED_CRITERIA") return { cls: "warn", text: "ACTION" };
+      return { cls: "cobalt", text: "RUNNING" };
+    }
+    return {
+      cls: it.evaluation.allowed ? "ok" : "warn",
+      text: it.evaluation.allowed ? "READY" : fmtDeny(it.evaluation.deny_code)
+    };
   }
 
   function renderWorkflowPreconditionsOnly() {
@@ -663,21 +1275,153 @@
     const item = appState.workflows.find(function (it) { return it.definition.id === selectedWfId; });
     const ul = document.getElementById("wfPrecondList");
     const btn = document.getElementById("btnExecSelectedWf");
-    if (!item || !ul || !btn) return;
+    const preWrap = document.getElementById("wfPreStartWrap");
+    if (!item) return;
+    const w = item.definition;
+    const isGuided = Boolean(w.procedure_steps && w.procedure_steps.length);
     const ev = item.evaluation;
-    ul.innerHTML = ev.checks.map(function (c) {
-      const mTxt = GATE_LABELS[c.measured] ? fmtGate(c.measured) : c.measured;
-      return '<li class="' + (c.passed ? "" : "fail") + '"><div><strong>' + esc(c.label) + "</strong>" + (c.remediation ? '<span class="fix-sub">' + esc(c.remediation) + "</span>" : "") + '</div><span class="mono">' + esc(mTxt) + "</span></li>";
-    }).join("");
-    btn.className = "btn " + (ev.allowed ? "btn-primary" : "btn-danger");
-    btn.innerHTML = ev.allowed ? "Backup &amp; Execute" : ("Blocked — " + esc(fmtDeny(ev.deny_code)));
+    const p = appState.procedure;
+    const hasProcHere = Boolean(p && p.workflow_id === w.id);
+    if (preWrap) preWrap.classList.toggle("hidden", hasProcHere);
+    if (ul) {
+      ul.innerHTML = ev.checks.map(function (c) {
+        const mTxt = GATE_LABELS[c.measured] ? fmtGate(c.measured) : c.measured;
+        return '<li class="' + (c.passed ? "" : "fail") + '"><div class="chk-left">' + (c.passed ? ICO.check : ICO.alert) + "<div><strong>" + esc(c.label) + "</strong>" + (c.remediation ? '<span class="fix-sub">' + esc(c.remediation) + "</span>" : "") + '</div></div><span class="mono">' + esc(mTxt) + "</span></li>";
+      }).join("");
+    }
+    const stepRail = document.getElementById("wfStepRail");
+    if (stepRail) {
+      stepRail.innerHTML =
+        '<div class="step-chip ' + (ev.allowed ? "done" : "cur") + '"><span class="step-num">1</span>Preconditions</div>' +
+        '<div class="step-chip ' + (ev.allowed ? "cur" : "") + '"><span class="step-num">2</span>Auto-Backup (CRC-32)</div>' +
+        '<div class="step-chip"><span class="step-num">3</span>' + (isGuided ? ("Guided Routine (" + w.procedure_steps.length + " steps)") : "Write &amp; Verify") + "</div>";
+    }
+    if (btn) {
+      const procActiveHere = Boolean(hasProcHere && p.can_abort);
+      btn.className = "btn " + (ev.allowed ? "btn-primary" : "btn-danger");
+      btn.disabled = procActiveHere;
+      btn.innerHTML = procActiveHere
+        ? "Guided Procedure Running…"
+        : (ev.allowed ? (isGuided ? "Backup &amp; Start Guided Procedure" : "Backup &amp; Execute") : ("Blocked — " + esc(fmtDeny(ev.deny_code))));
+    }
     // Also refresh badges on left workflow list items without rebuilding focus
     appState.workflows.forEach(function (it) {
       const badge = document.querySelector('.wf-item[data-wf="' + it.definition.id + '"] .tag');
       if (badge) {
-        badge.className = "tag " + (it.evaluation.allowed ? "ok" : "warn");
-        badge.textContent = it.evaluation.allowed ? "READY" : fmtDeny(it.evaluation.deny_code);
+        const b = wfListBadge(it);
+        badge.className = "tag " + b.cls;
+        badge.textContent = b.text;
       }
+    });
+  }
+
+  let lastProcRenderSig = "";
+  function renderActiveProcedureLive(force) {
+    const host = document.getElementById("wfProcedureHost");
+    const preWrap = document.getElementById("wfPreStartWrap");
+    if (!host || !appState) return;
+    const p = appState.procedure;
+    const hasProcHere = Boolean(p && p.workflow_id === selectedWfId);
+    if (preWrap) preWrap.classList.toggle("hidden", hasProcHere);
+    if (!hasProcHere) {
+      if (host.innerHTML) { host.innerHTML = ""; lastProcRenderSig = ""; }
+      return;
+    }
+    const sig = JSON.stringify([
+      p.session_id, p.phase, p.step_index, p.step_progress_pct, p.overall_progress_pct,
+      p.guidance, p.poll_count, p.tester_present_count, p.uds_last_frame, p.criteria_status
+    ]);
+    if (!force && sig === lastProcRenderSig) return;
+    lastProcRenderSig = sig;
+
+    const phaseMap = {
+      WAITING_USER: { cls: "warn", tag: "warn", lbl: "ACTION REQUIRED" },
+      POLLING_ECU: { cls: "", tag: "cobalt", lbl: p.allow_while_moving ? "ROAD CALIBRATION ACTIVE" : "ECU ROUTINE RUNNING" },
+      PAUSED_CRITERIA: { cls: "warn", tag: "warn", lbl: p.allow_while_moving ? "WAITING FOR ROAD SPEED" : "WAITING FOR CONDITIONS" },
+      COMPLETED: { cls: "done", tag: "ok", lbl: "COMPLETED & VERIFIED" },
+      ABORTED: { cls: "err", tag: "bad", lbl: "ABORTED (0x31 0x02)" },
+      FAILED: { cls: "err", tag: "bad", lbl: "STOPPED / FAILED" }
+    };
+    const pm = phaseMap[p.phase] || { cls: "", tag: "cobalt", lbl: p.phase };
+    const stepKindLbl = STEP_KIND_LABELS[p.current_step_kind] || p.current_step_kind;
+
+    let h = '<div class="proc-panel ' + pm.cls + '">';
+    h += '<div class="proc-head"><div><strong style="font-size:13px;">Guided Procedure · Step ' + (p.step_index + 1) + " / " + p.total_steps + '</strong>';
+    if (p.real_world_duration) h += ' <span class="muted mono" style="font-size:11px;">(' + esc(p.real_world_duration) + ")</span>";
+    h += '</div><div style="display:flex;align-items:center;gap:8px;"><span class="mono" style="font-size:11.5px;font-weight:600;">' + p.overall_progress_pct.toFixed(0) + '%</span><span class="tag ' + pm.tag + '">' + esc(pm.lbl) + "</span></div></div>";
+    h += '<div class="proc-bar-track"><div class="proc-bar-fill" style="width:' + Math.max(2, p.overall_progress_pct).toFixed(1) + '%;"></div></div>';
+
+    h += '<div class="proc-timeline">' + (p.steps_summary || []).map(function (st, i) {
+      const glyph = st.status === "done" ? "✓" : (st.status === "active" ? "●" : (st.status === "aborted" || st.status === "failed" ? "✕" : String(i + 1)));
+      return '<span class="proc-step-pill ' + esc(st.status) + '"><span class="mono">' + glyph + "</span>" + esc(st.title) + "</span>";
+    }).join("") + "</div>";
+
+    h += '<div class="proc-active-box">';
+    h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong>' + esc(p.current_step_title) + '</strong><span class="mono muted" style="font-size:11px;">' + esc(stepKindLbl) + "</span></div>";
+    h += '<p style="margin:0;font-size:12.5px;line-height:1.55;">' + esc(p.instruction) + "</p>";
+    if (p.safety_warning) h += '<div class="proc-warn"><strong>Safety Notice:</strong> ' + esc(p.safety_warning) + "</div>";
+    if (p.guidance && p.guidance !== p.instruction) {
+      h += '<div class="proc-guidance">' + esc(p.guidance) + "</div>";
+    }
+
+    if (p.criteria_status && p.criteria_status.length) {
+      h += '<div class="proc-criteria-grid">' + p.criteria_status.map(function (c) {
+        const curTxt = c.current === null ? "—" : (c.current + (c.unit ? " " + c.unit : ""));
+        return '<div class="proc-crit-card ' + (c.met ? "ok" : "fail") + '"><div><strong>' + esc(c.label) + '</strong><div class="muted mono" style="font-size:10px;">Target: ' + esc(c.target) + '</div></div><span class="mono"><strong>' + esc(curTxt) + "</strong> " + (c.met ? "✓" : "…") + "</span></div>";
+      }).join("") + "</div>";
+    }
+
+    h += '<div class="btn-row" style="margin-top:4px;">';
+    if (p.can_confirm) {
+      const criteriaBlocked = (p.criteria_status || []).some(function (c) { return !c.met; });
+      h += '<button id="btnProcConfirm" class="btn btn-primary" style="height:38px;padding:0 18px;"' + (criteriaBlocked ? " disabled" : "") + ">" + esc(p.action_label || "Continue") + "</button>";
+    }
+    if (p.can_abort) {
+      h += '<button id="btnProcAbort" class="btn btn-danger" style="height:38px;padding:0 16px;">Abort Routine (0x31 0x02)</button>';
+    }
+    if (!p.can_abort) {
+      if (p.vault_slot !== null && p.vault_slot !== undefined) {
+        h += '<button id="btnProcRollback" class="btn" data-slot="' + p.vault_slot + '">Restore Backup #' + p.vault_slot + "</button>";
+      }
+      h += '<button id="btnProcClear" class="btn">Close Summary</button>';
+    }
+    h += "</div>";
+    if (p.result_message && !p.can_abort) {
+      h += '<div class="mono" style="font-size:11.5px;color:var(--muted);">' + esc(p.result_message) + "</div>";
+    }
+    h += '<div class="proc-wire mono"><span>' + esc(p.uds_last_frame || "Session ready") + '</span><span>0x31 0x03 Polls: ' + p.poll_count + " · 0x3E Keep-Alive: " + p.tester_present_count + " · " + p.elapsed_s.toFixed(1) + "s</span></div>";
+    h += "</div></div>";
+
+    host.innerHTML = h;
+
+    const bConf = document.getElementById("btnProcConfirm");
+    if (bConf) bConf.addEventListener("click", async function () {
+      try {
+        const r = await api("/api/v1/procedure/confirm", {});
+        appState = r.state; renderWorkflowPreconditionsOnly(); renderActiveProcedureLive(true);
+        if (r.procedure && r.procedure.phase === "COMPLETED") { renderAllStatic(); showToast(r.procedure.result_message, true); }
+      } catch (err) { showToast(err.message || String(err), false); }
+    });
+    const bAbort = document.getElementById("btnProcAbort");
+    if (bAbort) bAbort.addEventListener("click", async function () {
+      try {
+        const r = await api("/api/v1/procedure/abort", { reason: "Aborted by technician from workbench" });
+        appState = r.state; renderAllStatic(); showToast("Procedure stopped via UDS 0x31 0x02.", false);
+      } catch (err) { showToast(err.message || String(err), false); }
+    });
+    const bClr = document.getElementById("btnProcClear");
+    if (bClr) bClr.addEventListener("click", async function () {
+      try {
+        const r = await api("/api/v1/procedure/clear", {});
+        appState = r.state; lastProcRenderSig = ""; renderAllStatic();
+      } catch (err) { showToast(err.message || String(err), false); }
+    });
+    const bRb = document.getElementById("btnProcRollback");
+    if (bRb) bRb.addEventListener("click", async function () {
+      try {
+        const r = await api("/api/v1/vault/rollback", { slot: Number(bRb.getAttribute("data-slot")) });
+        appState = r.state; renderAllStatic(); showToast(r.result.message, r.result.ok);
+      } catch (err) { showToast(err.message || String(err), false); }
     });
   }
 
@@ -712,10 +1456,12 @@
       listHost.innerHTML = '<div class="muted" style="padding:14px 6px;text-align:center;">No matching procedures.</div>';
     } else {
       listHost.innerHTML = filtered.map(function (it) {
-        const w = it.definition, ev = it.evaluation;
+        const w = it.definition;
+        const b = wfListBadge(it);
+        const guidedTxt = (w.procedure_steps && w.procedure_steps.length) ? (" · Guided (" + w.procedure_steps.length + " steps)") : "";
         return '<button class="wf-item ' + (w.id === selectedWfId ? "active" : "") + '" data-wf="' + esc(w.id) + '">' +
-          '<div class="wf-item-top"><span>' + esc(w.title) + '</span><span class="tag ' + (ev.allowed ? "ok" : "warn") + '">' + (ev.allowed ? "READY" : esc(fmtDeny(ev.deny_code))) + "</span></div>" +
-          '<div class="wf-item-sub">' + esc(w.category) + " · ECU " + esc(w.ecu_address) + " · " + esc(fmtGate(w.security_gate)) + "</div></button>";
+          '<div class="wf-item-top"><span>' + esc(w.title) + '</span><span class="tag ' + b.cls + '">' + esc(b.text) + "</span></div>" +
+          '<div class="wf-item-sub">' + esc(w.category) + " · ECU " + esc(w.ecu_address) + " · " + esc(fmtGate(w.security_gate)) + guidedTxt + "</div></button>";
       }).join("");
     }
     listHost.querySelectorAll("[data-wf]").forEach(function (b) {
@@ -727,16 +1473,20 @@
     if (!item) { detailHost.innerHTML = '<div class="muted">Select a procedure.</div>'; return; }
     const w = item.definition, ev = item.evaluation;
 
-    let h = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;"><div><h2>' + esc(w.title) + '</h2><p class="muted">' + esc(w.summary) + "</p></div>";
-    h += '<span class="tag ' + (w.security_gate === "OEM_SFD2_SERMI" ? "warn" : "cobalt") + '">' + esc(fmtGate(w.security_gate)) + "</span></div>";
-    h += '<div class="meta-grid mono"><div class="meta-cell"><label>Target Module</label><strong>' + esc(w.ecu_address) + '</strong></div><div class="meta-cell"><label>UDS Service &amp; Block</label><strong>0x' + w.uds_service.toString(16).toUpperCase() + " · " + esc(w.coding_block_id) + "</strong></div></div>";
-    if (w.provenance) {
-      h += '<div style="margin:6px 0 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;">' +
-        '<span class="tag ' + (w.provenance.confidence === "REQUIRES_BENCH_VERIFY" ? "warn" : "ok") + '">' + esc(w.provenance.confidence) + "</span>" +
-        '<span class="tag cobalt">' + esc(w.provenance.license) + "</span>" +
-        '<a href="' + esc(w.provenance.source_url) + '" target="_blank" rel="noopener">Source &nearr;</a></div>';
+    let h = "";
+    if (appState.procedure && appState.procedure.can_abort && appState.procedure.workflow_id !== w.id) {
+      h += '<div class="proc-banner"><span><strong>Active Guided Procedure:</strong> ' + esc(appState.procedure.workflow_title) + ' (' + esc(appState.procedure.phase) + ')</span><button id="btnJumpActiveProc" class="btn btn-primary" style="height:28px;padding:0 12px;">Return to Active Procedure</button></div>';
     }
+    h += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;"><div><h2>' + esc(w.title) + '</h2><p class="muted">' + esc(w.summary) + "</p></div>";
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">';
+    if (w.procedure_steps && w.procedure_steps.length) h += '<span class="tag ok">Guided · ' + w.procedure_steps.length + " steps</span>";
+    h += '<span class="tag ' + (w.security_gate === "OEM_SFD2_SERMI" ? "warn" : "off") + '">' + esc(fmtGate(w.security_gate)) + "</span></div></div>";
+    h += '<div class="meta-grid mono"><div class="meta-cell"><label>Target Module</label><strong>' + esc(w.ecu_address) + '</strong></div><div class="meta-cell"><label>UDS Service &amp; Block</label><strong>0x' + w.uds_service.toString(16).toUpperCase() + " · " + esc(w.coding_block_id) + "</strong></div></div>";
 
+    // Active guided procedure panel sits at the very top (above the fold) and hides stale pre-start preconditions!
+    h += '<div id="wfProcedureHost"></div>';
+
+    h += '<div id="wfPreStartWrap">';
     if (w.params && w.params.length) {
       h += "<h3>Calibration / Replacement Parameters</h3><div class='param-grid'>";
       w.params.forEach(function (p) {
@@ -748,7 +1498,8 @@
       h += '<h3>Steps</h3><ol style="margin:0 0 14px 18px;padding:0;line-height:1.7;">' + w.steps.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>";
     }
 
-    h += '<h3>Preconditions (Live)</h3><ul id="wfPrecondList" class="chk-list"></ul>';
+    h += '<div id="wfStepRail" class="step-rail"></div>';
+    h += '<h3>Pre-Start Preconditions (Live)</h3><ul id="wfPrecondList" class="chk-list"></ul>';
 
     const pt = appState.passthrough || { enabled: false, active_challenges: {}, unlocked_ecus: {} };
     if (w.security_gate === "OEM_SFD2_SERMI" && !pt.unlocked_ecus[w.ecu_address]) {
@@ -763,6 +1514,7 @@
     }
 
     h += '<div class="btn-row"><button id="btnExecSelectedWf" class="btn ' + (ev.allowed ? "btn-primary" : "btn-danger") + '" style="height:42px;padding:0 22px;"></button></div>';
+    h += "</div>";
 
     if (lastExecReceipt && lastExecReceipt.wfId === w.id) {
       const r = lastExecReceipt.result;
@@ -775,18 +1527,41 @@
       h += "</div>";
     }
 
+    h += renderProvenanceFooter(w.provenance);
     detailHost.innerHTML = h;
     renderWorkflowPreconditionsOnly();
+    renderActiveProcedureLive(true);
+
+    const bJump = document.getElementById("btnJumpActiveProc");
+    if (bJump) bJump.addEventListener("click", function () {
+      selectedWfCategory = "ALL"; wfSearchQuery = ""; document.getElementById("wfSearchInput").value = "";
+      selectedWfId = appState.procedure.workflow_id; renderWorkflows();
+    });
 
     document.getElementById("btnExecSelectedWf").addEventListener("click", async function () {
-      const params = {};
-      detailHost.querySelectorAll(".wf-param-in").forEach(function (inp) { params[inp.getAttribute("data-pkey")] = inp.value; });
-      const r = await api("/api/v1/workflow/execute", {
-        workflow_id: w.id, previous_odometer_km: 168450,
-        target_odometer_km: params.target_odometer_km ? Number(params.target_odometer_km) : 168450, params: params
-      });
-      appState = r.state; lastExecReceipt = { wfId: w.id, result: r.result };
-      renderAllStatic(); showToast(r.result.message, r.result.ok);
+      try {
+        const params = {};
+        detailHost.querySelectorAll(".wf-param-in").forEach(function (inp) { params[inp.getAttribute("data-pkey")] = inp.value; });
+        const payload = {
+          workflow_id: w.id, previous_odometer_km: 168450,
+          target_odometer_km: params.target_odometer_km ? Number(params.target_odometer_km) : 168450, params: params
+        };
+        if (w.procedure_steps && w.procedure_steps.length) {
+          const r = await api("/api/v1/procedure/start", payload);
+          appState = r.state; lastExecReceipt = null;
+          renderAllStatic();
+          const ph = document.getElementById("wfProcedureHost");
+          if (ph) ph.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          const okStart = r.procedure && r.procedure.phase !== "FAILED";
+          showToast(okStart ? ("Started guided procedure: " + w.title) : r.procedure.result_message, okStart);
+        } else {
+          const r = await api("/api/v1/workflow/execute", payload);
+          appState = r.state; lastExecReceipt = { wfId: w.id, result: r.result };
+          renderAllStatic(); showToast(r.result.message, r.result.ok);
+        }
+      } catch (err) {
+        showToast(err.message || String(err), false);
+      }
     });
     const qrb = document.getElementById("btnQuickRollback");
     if (qrb) qrb.addEventListener("click", async function () {
@@ -830,7 +1605,7 @@
     h += '<span class="tag ' + (info.hw_match ? "ok" : "warn") + '">' + (info.hw_match ? "✓ HW Part Matches" : "⚠ Different HW Part") + "</span>";
     h += '<span class="tag ' + (info.ecu_online ? "ok" : "bad") + '">' + (info.ecu_online ? "✓ ECU " + esc(info.ecu_address) + " Online" : "✗ ECU Offline") + "</span></div>";
     h += '<div class="diff-box mono"><div class="diff-pane"><label>Current ECU ' + esc(info.ecu_address) + " Coding</label><strong>" + esc(info.current_coding_hex) + '</strong></div><div class="diff-pane"><label>Backup File Coding (' + esc(info.block_id) + ")</label><strong>" + esc(info.backup_coding_hex) + "</strong></div></div>";
-    if (!info.vin_match) h += '<label class="switch-lbl" style="margin-bottom:10px;color:var(--warn);"><input type="checkbox" id="chkAllowVinMismatch" /> Confirm cross-VIN restore</label>';
+    if (!info.vin_match) h += '<label class="switch-lbl" style="margin-bottom:10px;color:var(--warn);"><input type="checkbox" id="chkAllowVinMismatch" /><span class="sw-track"></span><span>Confirm cross-VIN restore</span></label>';
     h += '<div class="btn-row"><button id="btnImportOnly" class="btn">Save to Backups List</button><button id="btnUploadRestore" class="btn btn-primary"' + (info.ecu_online ? "" : " disabled") + ">Backup Current &amp; Restore to ECU</button></div>";
     box.innerHTML = h;
     document.getElementById("btnCancelUpload").addEventListener("click", function () { pendingUploadDoc = null; renderUploadReview(null); });
@@ -1039,8 +1814,22 @@
         data.samples.forEach(function (s) { liveBuffer.push(s); lastSeq = Math.max(lastSeq, s.seq); });
         if (liveBuffer.length > 600) liveBuffer = liveBuffer.slice(-600);
       }
-      if (appState) { appState.telemetry = data.telemetry; appState.recording = data.recording; }
+      if (appState) {
+        const prevProcPhase = appState.procedure ? appState.procedure.phase : null;
+        appState.telemetry = data.telemetry;
+        appState.recording = data.recording;
+        appState.procedure = data.procedure;
+        renderActiveProcedureLive(false);
+        if (prevProcPhase && data.procedure && prevProcPhase !== data.procedure.phase &&
+            (data.procedure.phase === "COMPLETED" || data.procedure.phase === "FAILED" || data.procedure.phase === "ABORTED")) {
+          const freshDone = await api("/api/v1/state");
+          appState = freshDone;
+          renderAllStatic();
+          showToast(data.procedure.result_message, data.procedure.phase === "COMPLETED");
+        }
+      }
       renderHeader();
+      updateInspectorLivePids();
       if (sourceMode === "live") { renderChannelSidebar(); drawCharts(); }
 
       // Refresh Part Replacement preconditions live every ~600 ms without wiping inputs!
@@ -1051,7 +1840,7 @@
         appState = fresh;
         if (vehChanged) {
           channels = fresh.channels; liveBuffer = []; lastSeq = 0; customZoomRange = null;
-          selectedWfId = null; lastExecReceipt = null; renderAllStatic();
+          selectedWfId = null; lastExecReceipt = null; lastProcRenderSig = ""; renderAllStatic();
         } else {
           renderSessionDropdown();
           renderWorkflowPreconditionsOnly();
@@ -1144,12 +1933,24 @@
       });
     });
 
-    document.getElementById("btnTheme").addEventListener("click", function () {
+    function applyTheme(theme) {
       const root = document.documentElement;
-      const next = root.getAttribute("data-theme") === "daylight" ? "night" : "daylight";
-      root.setAttribute("data-theme", next);
-      document.getElementById("btnTheme").textContent = next === "daylight" ? "Night Bay" : "Daylight";
+      root.setAttribute("data-theme", theme);
+      try { localStorage.setItem("sb-theme", theme); } catch (_) {}
+      const btn = document.getElementById("btnTheme");
+      if (btn) {
+        btn.innerHTML = (theme === "night" ? ICO.sun + '<span class="nav-lbl">Daylight Bench</span>' : ICO.moon + '<span class="nav-lbl">Night Bay</span>');
+      }
       drawCharts();
+    }
+    try {
+      const savedTheme = localStorage.getItem("sb-theme");
+      if (savedTheme === "daylight" || savedTheme === "night") applyTheme(savedTheme);
+    } catch (_) {}
+
+    document.getElementById("btnTheme").addEventListener("click", function () {
+      const cur = document.documentElement.getAttribute("data-theme") || "night";
+      applyTheme(cur === "night" ? "daylight" : "night");
     });
 
     document.getElementById("btnLiveToggle").addEventListener("click", togglePlayPause);
@@ -1172,11 +1973,17 @@
     // Pack Search
     document.getElementById("packSearchInput").addEventListener("input", function (e) { packSearchQuery = e.target.value; renderSettingsAndPacks(); });
 
-    // Layout & Zoom controls
+    // Layout, Y-Scale & Zoom controls
     document.querySelectorAll("[data-layout]").forEach(function (b) {
       b.addEventListener("click", function () {
         document.querySelectorAll("[data-layout]").forEach(function (x) { x.classList.remove("active"); });
         b.classList.add("active"); layoutMode = b.dataset.layout; drawCharts();
+      });
+    });
+    document.querySelectorAll("[data-scale]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        document.querySelectorAll("[data-scale]").forEach(function (x) { x.classList.remove("active"); });
+        b.classList.add("active"); scaleMode = b.dataset.scale; drawCharts();
       });
     });
     const zoomSteps = [10, 30, 60, 0];
@@ -1263,7 +2070,7 @@
     function idxFromMouse(evt) {
       const rect = canvas.getBoundingClientRect(), samples = activeSamples();
       if (samples.length < 2) return null;
-      return Math.round(Math.max(0, Math.min(1, (evt.clientX - rect.left - 74) / Math.max(1, rect.width - 94))) * (samples.length - 1));
+      return Math.round(Math.max(0, Math.min(1, (evt.clientX - rect.left - lastPlotGeom.padL) / Math.max(1, lastPlotGeom.plotW))) * (samples.length - 1));
     }
     canvas.addEventListener("mousemove", function (evt) { hoverIdx = idxFromMouse(evt); if (dragStartIdx !== null) dragEndIdx = hoverIdx; drawCharts(); });
     canvas.addEventListener("mousedown", function (evt) { dragStartIdx = idxFromMouse(evt); dragEndIdx = dragStartIdx; });
@@ -1348,9 +2155,14 @@
     });
     window.addEventListener("mouseup", function () { overviewDrag = null; });
 
+    document.getElementById("canvasWrap").addEventListener("scroll", function () {
+      if (hoverIdx !== null) drawCharts();
+    });
+
     window.addEventListener("keydown", function (e) {
       if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
       if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
+      else if (e.code === "Escape" && focusedChKey) { focusedChKey = null; drawCharts(); }
       else if (e.code === "ArrowLeft") document.getElementById("btnStepBack").click();
       else if (e.code === "ArrowRight") document.getElementById("btnStepFwd").click();
     });

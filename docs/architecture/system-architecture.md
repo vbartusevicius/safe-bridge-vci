@@ -67,19 +67,11 @@ To guarantee deterministic automotive bus timing (eliminating USB/BLE jitter and
 2. **Wireless Companion & Offline Web-UI Host (`U2` — `ESP32-C6-MINI-1-N8`, 8 MB Flash; `-H8` alt):**
    - **Specs:** Pre-certified **CE RED `SN23C0148`** & **FCC `2AC7Z-ESPC6MINI1`**, Wi-Fi 6 (2.4 GHz AP+STA) + BLE 5.3.
    - **Role:** Serves the gzipped on-device offline Web-UI (`webui/`, 4.8 KB packed into `firmware/generated/WebAssets.hpp`), bridges wireless clients over `SPI2` (`SpiBridgeFrame`), and supports wireless recovery/OTA flashing of `U1` via `USART1` (`PA9`/`PA10`) using ST AN2606 ROM bootloader (`Stm32An2606Flasher`). Powered completely OFF (`0 µA` via `ESP_PWR_EN`) during wired USB-C flashing or EV deep sleep.
-3. **USB-C Wired Host Interface (`J2` — `TYPE-C-31-M-12`):**
-   - Wired directly to `U1` embedded USB OTG FS (`PA11`/`PA12`) with `USBLC6-2SC6` ESD protection, CC pull-downs, and strict power-OR isolation so USB 5 V never back-feeds Pin 16 `VBAT` (`< 0.1 V` verified in `ngspice`). DoIP Ethernet provides 1650 Vrms galvanic isolation via `T1` (`HX1188NLT`).
-4. **Bench Debug & Factory Flash Connectors (`J3` & `J4` on `B.Cu` — `JST-SH 1.0 mm 6P Horizontal`, `C2906272`, `2.95 mm` height):**
-
-   | Pin | `J3` — STM32H735 (`U1`) SWD `(15.5, 6.0)` | `J4` — ESP32-C6 (`U2`) UART0 `(13.0, 16.5)` |
-   | :---: | :--- | :--- |
-   | **1** | `P3V3_MCU` (3.3 V ref) | `ESP_UART_TX` (ESP RXD0) |
-   | **2** | `SWDIO` | `ESP_UART_RX` (ESP TXD0) |
-   | **3** | `MCU_NRST` | `ESP_BOOT_N` (IO9) |
-   | **4** | `SWCLK` | `ESP_EN` (Chip Enable) |
-   | **5** | `GND` | `GND` |
-   | **6** | `SWO` | `P3V3_ESP` (3.3 V) |
-   | **MP** | `GND` (2× mechanical tabs) | `GND` (2× mechanical tabs) |
+3. **USB-C Wired Host & 1-Cable Dual-MCU Flashing (`J2` + `U15` `FSUSB42MUX`, `C11355`):**
+   - `J2` (`TYPE-C-31-M-12`) feeds `USBLC6-2SC6` (`D8`) ESD + strict power-OR isolation (`D7`, `< 0.1 V` backfeed to `VBAT`) into **`U15` (`onsemi FSUSB42MUX`, 480 Mbps USB 2.0 2:1 switch, MSOP-10, `-40..+85 °C`)**:
+     - **`USB_MUX_SEL = 0` (default via `R47` `100 kΩ` pull-down when `U1` is blank/reset):** Routes `J2` directly to **`U2` (`ESP32-C6` native USB-Serial/JTAG Pin 17 `IO12/D-` & Pin 18 `IO13/D+`)** for 1-cable blank-board flashing, after which `U2` flashes `U1` via ST AN2606 over `USART1` (`PA9`/`PA10`).
+     - **`USB_MUX_SEL = 1` (driven by `U1` `PE1`):** Routes `J2` directly to **`U1` (`STM32H735` `PA11`/`PA12`)** for deterministic wired J2534 / D-PDU / DoIP pass-through (`U2` can be powered OFF at `0 µA`).
+   - DoIP Ethernet provides 1650 Vrms galvanic isolation via `T1` (`HX1188NLT`).
 
 ---
 

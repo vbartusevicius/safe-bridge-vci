@@ -193,7 +193,7 @@ def test_pre_evt_gate_fixes_relays_caps_esd_straps_and_0805_bom() -> None:
     assert "C25.1" in nets["ETH_BOB_SMITH"]
     # F6/F7: VBUS OR-ing + USB ESD + OBD PESD2CAN ESD + ADC clamps
     assert "D7.2" in nets["VBUS_5V"] and "D7.1" in nets["P5V_MAIN"]
-    assert "D8.1" in nets["USB_FS_DP"] and "D8.3" in nets["USB_FS_DM"]
+    assert "D8.1" in nets["USB_CONN_DP"] and "D8.3" in nets["USB_CONN_DM"]
     assert "D10.1" in nets["J1_CAN1_H"] if "J1_CAN1_H" in nets else any("D10.1" in s and "J1.6" in s for s in nets.values())
     assert "D9.3" in nets["ADC_VBAT_SENSE"] and "D14.3" in nets["ADC_DOIP_PIN8"] and "D15.3" in nets["ADC_PIN1_IGN"]
     # F9: Zero 0402 LCSC codes remaining in bom.csv

@@ -3,20 +3,25 @@
 namespace safebridge {
 
 bool WriteGuard::isMutatingUdsService(uint8_t sid) {
+  return isMutatingUdsService(sid, 0x01U);
+}
+
+bool WriteGuard::isMutatingUdsService(uint8_t sid, uint8_t subfunction) {
   switch (sid) {
     case 0x2EU:  // WriteDataByIdentifier
-    case 0x31U:  // RoutineControl
     case 0x34U:  // RequestDownload
     case 0x36U:  // TransferData
     case 0x3DU:  // WriteMemoryByAddress
       return true;
+    case 0x31U:  // RoutineControl: only startRoutine (0x01) mutates state; stop (0x02) & requestResults (0x03) are safe while driving
+      return subfunction != 0x02U && subfunction != 0x03U;
     default:
       return false;
   }
 }
 
 GuardDecision WriteGuard::evaluate(const WriteContext& ctx) const {
-  if (!isMutatingUdsService(ctx.uds_service_id)) {
+  if (!isMutatingUdsService(ctx.uds_service_id, ctx.uds_subfunction)) {
     return {WriteDenyReason::Allowed, UiAlertState::IdleReady, false};
   }
   // Distinguish illegal defeat/rollback from legitimate replacement (DPF/EGR/SCR reset & upward cluster match!)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -18,8 +18,11 @@ from safebridge.domain.models import (
     DtcSeverity,
     EcuDescriptor,
     FreezeFrame,
+    LiveCriterion,
     PidReading,
     PreconditionSpec,
+    ProcedureStepKind,
+    ProcedureStepSpec,
     Provenance,
     RelayMuxMode,
     SecurityGate,
@@ -169,6 +172,44 @@ class DataSourceRef:
     license: str = "CLEAN_ROOM"
 
 
+def _parse_procedure_steps(raw_steps: Any) -> tuple[ProcedureStepSpec, ...]:
+    if not raw_steps:
+        return ()
+    out: list[ProcedureStepSpec] = []
+    for st in raw_steps:
+        criteria = tuple(
+            LiveCriterion(
+                channel=str(c["channel"]),
+                label=str(c["label"]),
+                unit=str(c.get("unit", "")),
+                min_val=None if c.get("min_val") is None else float(c["min_val"]),
+                max_val=None if c.get("max_val") is None else float(c["max_val"]),
+                guidance_low=str(c.get("guidance_low", "")),
+                guidance_high=str(c.get("guidance_high", "")),
+                abort_on_violation=bool(c.get("abort_on_violation", False)),
+            )
+            for c in st.get("criteria", [])
+        )
+        out.append(
+            ProcedureStepSpec(
+                id=str(st["id"]),
+                kind=ProcedureStepKind(str(st["kind"])),
+                title=str(st["title"]),
+                instruction=str(st["instruction"]),
+                action_label=str(st.get("action_label", "Continue")),
+                safety_warning=str(st.get("safety_warning", "")),
+                routine_sub_id=str(st.get("routine_sub_id", "")),
+                duration_s=float(st.get("duration_s", 0.0)),
+                real_world_duration=str(st.get("real_world_duration", "")),
+                allow_while_moving=bool(st.get("allow_while_moving", False)),
+                require_tester_present=bool(st.get("require_tester_present", False)),
+                criteria=criteria,
+                trigger_mode=str(st.get("trigger_mode", "HOLD")),
+            )
+        )
+    return tuple(out)
+
+
 @dataclass(frozen=True)
 class WorkflowTemplate:
     template_id: str
@@ -187,6 +228,7 @@ class WorkflowTemplate:
     steps: tuple[str, ...]
     routine_id: str
     provenance: Provenance
+    procedure_steps: tuple[ProcedureStepSpec, ...] = ()
 
 
 class WorkflowTemplateCatalog:
@@ -241,6 +283,7 @@ class WorkflowTemplateCatalog:
                     license=DataLicense(str(pv["license"])),
                     notes=str(pv.get("notes", "")),
                 ),
+                procedure_steps=_parse_procedure_steps(item.get("procedure_steps")),
             )
             templates[tpl.template_id] = tpl
         return cls(templates)
@@ -303,14 +346,23 @@ class WorkflowTemplateCatalog:
             for role in infer_ecu_roles(ecu):
                 role_map.setdefault(role, ecu)
 
+        enriched_existing: list[WorkflowDefinition] = []
+        for w in existing_workflows:
+            if not w.procedure_steps:
+                tid = w.template_id or self._infer_explicit_template_id(w)
+                tpl_match = self._templates.get(tid) if tid else None
+                if tpl_match is not None and tpl_match.procedure_steps:
+                    w = replace(w, procedure_steps=tpl_match.procedure_steps)
+            enriched_existing.append(w)
+
         pt_set = {p.upper() for p in powertrains}
         used_tpl_ids = {
             tid
-            for w in existing_workflows
+            for w in enriched_existing
             for tid in (w.template_id or self._infer_explicit_template_id(w),)
             if tid
         }
-        existing_ids = {w.id for w in existing_workflows}
+        existing_ids = {w.id for w in enriched_existing}
         generated: list[WorkflowDefinition] = []
 
         for tid in requested_templates:
@@ -356,9 +408,10 @@ class WorkflowTemplateCatalog:
                     routine_id=tpl.routine_id,
                     template_id=tpl.template_id,
                     provenance=tpl.provenance,
+                    procedure_steps=tpl.procedure_steps,
                 )
             )
-        return existing_workflows + tuple(generated)
+        return tuple(enriched_existing) + tuple(generated)
 
 
 @dataclass(frozen=True)
@@ -695,6 +748,7 @@ class DeclarativeYamlPlugin(ManufacturerPlugin):
             routine_id=str(raw.get("routine_id", "")),
             template_id=str(raw.get("template_id", "")),
             provenance=cls._parse_provenance(raw.get("provenance")),
+            procedure_steps=_parse_procedure_steps(raw.get("procedure_steps")),
         )
 
 

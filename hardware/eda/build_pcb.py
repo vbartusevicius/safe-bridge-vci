@@ -537,6 +537,23 @@ def build_footprint(board: pcbnew.BOARD, ref: str, value: str, fp_name: str, pin
         board.Add(stock_fp)
         return stock_fp, 7.3, 5.5
 
+    if "MSOP-10" in fp_name:
+        stock_fp = pcbnew.FootprintLoad(
+            "/usr/share/kicad/footprints/Package_SO.pretty",
+            "MSOP-10_3x3mm_P0.5mm",
+        )
+        assert stock_fp is not None, "Missing KiCad 10 Package_SO.pretty/MSOP-10_3x3mm_P0.5mm"
+        stock_fp.SetReference(ref)
+        stock_fp.SetValue(value)
+        stock_fp.Reference().SetVisible(False)
+        stock_fp.Value().SetVisible(False)
+        for gi in list(stock_fp.GraphicalItems()):
+            if gi.GetLayer() in (pcbnew.F_SilkS, pcbnew.F_CrtYd, pcbnew.F_Fab):
+                stock_fp.Remove(gi)
+        _add_courtyard_and_silk(stock_fp, 5.8, 3.4)
+        board.Add(stock_fp)
+        return stock_fp, 6.2, 3.8
+
     if "JST_SH_SM06B" in fp_name:
         stock_fp = pcbnew.FootprintLoad(
             "/usr/share/kicad/footprints/Connector_JST.pretty",
@@ -980,6 +997,9 @@ def main() -> int:
                     if nname not in GLOBAL_NETS:
                         pref_sides.append(oside)
         pref_side = "bottom" if ref in ("C11", "C12") else (pref_sides[0] if pref_sides else "bottom")
+        # Enforce extra 60 V clearance halo for passives on VBAT_RAW/VBAT_FUSED/VBAT_PROT so adjacent pads stay >=0.35 mm apart
+        if any(pin_to_net.get((ref, p)) in ("VBAT_RAW", "VBAT_FUSED", "VBAT_PROT") for p in ref_pins.get(ref, [])):
+            fw, fh = fw + 0.40, fh + 0.40
         passive_specs.append(PassiveSpec(ref=ref, w_mm=fw, h_mm=fh, side=pref_side, targets=targets))
 
     cpsat_solution = solve_passive_placement_cpsat(
@@ -1188,6 +1208,19 @@ def main() -> int:
         clean_planar_tracks(cand_board)
         remove_dead_ends(cand_board)
         clean_planar_tracks(cand_board)
+        # Drop any orphaned floating GND stub whose removal strictly decreases unconnected count
+        cand_board.BuildConnectivity()
+        cur_unr = cand_board.GetConnectivity().GetUnconnectedCount(False)
+        if cur_unr > 0:
+            for tr in [t for t in cand_board.GetTracks() if t.GetNetname() == "GND" and t.Type() == pcbnew.PCB_TRACE_T]:
+                _DETACHED.append(tr)
+                cand_board.Remove(tr)
+                cand_board.BuildConnectivity()
+                nxt_unr = cand_board.GetConnectivity().GetUnconnectedCount(False)
+                if nxt_unr < cur_unr:
+                    cur_unr = nxt_unr
+                else:
+                    cand_board.Add(tr)
         pcbnew.ZONE_FILLER(cand_board).Fill(cand_board.Zones())
         cand_board.Save(str(cand_pcb))
 

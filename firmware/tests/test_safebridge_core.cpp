@@ -137,6 +137,27 @@ void test_write_guard_anti_brick_and_emissions_interlocks() {
   no_snap.snapshot_verified = false;
   assert(guard.evaluate(no_snap).reason == WriteDenyReason::SnapshotMissing);
 
+  // Interactive UDS 0x31 RoutineControl sub-function distinction for road calibrations:
+  // 0x31 0x01 (startRoutine) MUST still be blocked while moving, whereas 0x31 0x03 (requestResults poll)
+  // and 0x31 0x02 (stopRoutine safe abort) MUST be allowed at highway speed without sounding abort alarm.
+  WriteContext start_moving = ok_ctx;
+  start_moving.uds_service_id = UdsObdCodec::kSidRoutineControl;
+  start_moving.uds_subfunction = UdsObdCodec::kSubRoutineStart;
+  start_moving.vehicle_speed_kmh = 70U;
+  assert(guard.evaluate(start_moving).reason == WriteDenyReason::VehicleMoving);
+
+  WriteContext poll_moving = start_moving;
+  poll_moving.uds_subfunction = UdsObdCodec::kSubRoutineRequestResults;
+  poll_moving.snapshot_verified = false;
+  dec = guard.evaluate(poll_moving);
+  assert(dec.allowed() && !dec.buzzer_alarm);
+
+  WriteContext stop_moving = start_moving;
+  stop_moving.uds_subfunction = UdsObdCodec::kSubRoutineStop;
+  stop_moving.snapshot_verified = false;
+  dec = guard.evaluate(stop_moving);
+  assert(dec.allowed() && !dec.buzzer_alarm);
+
   std::printf("[PASS] test_write_guard_anti_brick_and_emissions_interlocks\n");
 }
 
@@ -227,6 +248,31 @@ void test_uds_obdonuds_zevonuds_and_doip_v4_codecs() {
   // Corrupt inverse version byte -> MUST reject
   frame[1] ^= 0x01U;
   assert(!DoipFrame::decodeHeader(frame, &hdr));
+
+  // Interactive calibration UDS codecs: 0x10 Extended Session, 0x3E TesterPresent, 0x31 RoutineControl & NRC 0x78
+  uint8_t sess[4]{};
+  assert(UdsObdCodec::encodeDiagnosticSessionControl(UdsObdCodec::kSubDiagSessionExtended, sess, sizeof(sess)) == 2U);
+  assert(sess[0] == 0x10U && sess[1] == 0x03U);
+
+  uint8_t tp[4]{};
+  assert(UdsObdCodec::encodeTesterPresent(true, tp, sizeof(tp)) == 2U);
+  assert(tp[0] == 0x3EU && tp[1] == 0x80U);
+
+  const uint8_t opts[2] = {0x01U, 0x02U};
+  uint8_t rc[8]{};
+  assert(UdsObdCodec::encodeRoutineControl(UdsObdCodec::kSubRoutineStart, 0xF001U, opts, 2U, rc, sizeof(rc)) == 6U);
+  assert(rc[0] == 0x31U && rc[1] == 0x01U && rc[2] == 0xF0U && rc[3] == 0x01U && rc[4] == 0x01U && rc[5] == 0x02U);
+  assert(UdsObdCodec::encodeRoutineControl(0x04U, 0xF001U, nullptr, 0U, rc, sizeof(rc)) == 0U);
+
+  const uint8_t rc_resp[6] = {0x71U, 0x03U, 0xF0U, 0x01U, 0x01U, 0x42U};  // IN_PROGRESS, 66%
+  RoutineControlResponse parsed{};
+  assert(UdsObdCodec::decodeRoutineControlResponse(rc_resp, sizeof(rc_resp), &parsed));
+  assert(parsed.subfunction == 0x03U && parsed.routine_id == 0xF001U && parsed.status_len == 2U &&
+         parsed.status_record[1] == 0x42U);
+
+  const uint8_t nrc78[3] = {0x7FU, 0x31U, 0x78U};
+  assert(UdsObdCodec::isResponsePending(nrc78, sizeof(nrc78), UdsObdCodec::kSidRoutineControl));
+  assert(!UdsObdCodec::isResponsePending(nrc78, sizeof(nrc78), UdsObdCodec::kSidWriteDid));
 
   std::printf("[PASS] test_uds_obdonuds_zevonuds_and_doip_v4_codecs\n");
 }
