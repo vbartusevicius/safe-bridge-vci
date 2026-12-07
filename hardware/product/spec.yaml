@@ -215,24 +215,24 @@ critical_bom:
     datasheet_ref: "TI SBVS171 (C181239 live in stock)"
   U13:
     role: "FDCAN3 Dual SPDT 2:1 Bus Switch (TX & RX between CAN-FD Ch3 and GM SW-CAN)"
-    mpn: "TS3A24157DRCR"
+    mpn: "TS3A24159DRCR"
     manufacturer: "Texas Instruments"
-    lcsc: "C130680"
+    lcsc: "C471870"
     jlc_class: "Extended"
-    dual_source: "TI TS3A24159DGSR | DigiKey 296-24372-1-ND"
+    dual_source: "TI TS3A24159DGSR (C129329) | DigiKey 296-24373-1-ND"
     package: "VSON-10_3x3mm_P0.5mm"
     height_mm: 1.00
-    datasheet_ref: "TI SCDS221"
+    datasheet_ref: "TI SCDS221H (VSON-10 DRC: 1=VCC,2=NO1,3=COM1,4=IN1,5=NC1,6=GND,7=NC2,8=IN2,9=COM2,10=NO2; 2,338 in stock @ JLCPCB C471870)"
   D1:
     role: "ISO 7637-2 Pulse 1 & 5a/5b Bidirectional Load-Dump TVS (6.6 kW, +/-24 Vrwm, 38.9 Vcl)"
     mpn: "SM8S24CA"
     manufacturer: "Vishay / Littelfuse / BORN"
-    lcsc: "C151946"
+    lcsc: "C2990549"
     jlc_class: "Extended"
-    dual_source: "Vishay SM8S24CAHE3_A/I (AEC-Q101, Mouser/DigiKey)"
+    dual_source: "SM8S24CA (C3720850 / C557518) | Vishay SM8S24CAHE3_A/I (Mouser/DigiKey)"
     package: "DO-218AB"
     height_mm: 4.80
-    datasheet_ref: "Vishay SM8S Bidirectional Series (survives -24V reverse battery without tripping F1)"
+    datasheet_ref: "SM8S24CA Bidirectional 24Vrwm/38.9Vcl (survives -24V reverse battery & 24V trucks; 656 in stock @ JLCPCB C2990549)"
   Q1:
     role: "Reverse-Polarity Protection P-MOSFET (-60 V, -12 A, 11.5 mOhm, SOP-8L)"
     mpn: "SP60P11P8"

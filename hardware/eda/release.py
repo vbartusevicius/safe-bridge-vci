@@ -189,6 +189,8 @@ def main() -> int:
         for r in sorted(hand_fit_rows, key=lambda x: x["Ref"]):
             if r["LCSC"].strip() == "PCB_PAD":
                 note = "Bare PCB pogo/Tag-Connect pad footprint — DO NOT POPULATE (zero BOM part)"
+            elif r["Ref"] in ("U1", "U2"):
+                note = f"Consign SMD part to JLCPCB or hot-air/hot-plate reflow after PCBA; dual-source: {r.get('Dual_Source', '')}"
             else:
                 note = f"Hand-soldered THT after JLCPCB PCBA; dual-source: {r.get('Dual_Source', '')}"
             w.writerow([r["Ref"], r["Value"], r["MPN"], note])

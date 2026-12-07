@@ -2,5 +2,5 @@ Designator,Value,Manufacturer part,Notes
 J1,OBD-M-PCB-16P,OBD-M-PCB-16P,Hand-soldered THT after JLCPCB PCBA; dual-source: OBD2-Shop 110169 | M4KEY J1962-M-90
 J3,SWD_TAG_CONNECT_6P,TC2030-NL-PAD,Bare PCB pogo/Tag-Connect pad footprint — DO NOT POPULATE (zero BOM part)
 J4,ESP_PROG_PADS_5P,PCB_TEST_PADS_5P,Bare PCB pogo/Tag-Connect pad footprint — DO NOT POPULATE (zero BOM part)
-U1,STM32H735VGT6,STM32H735VGT6,Hand-soldered THT after JLCPCB PCBA; dual-source: DigiKey 497-STM32H735VGT6-ND | Mouser 511-STM32H735VGT6
-U2,ESP32-C6-MINI-1-N8,ESP32-C6-MINI-1-N8,Hand-soldered THT after JLCPCB PCBA; dual-source: Mouser 492-ESP32-C6-MINI-1-N8 | DigiKey 1965-ESP32-C6-MINI-1-N8-ND
+U1,STM32H735VGT6,STM32H735VGT6,Consign SMD part to JLCPCB or hot-air/hot-plate reflow after PCBA; dual-source: DigiKey 497-STM32H735VGT6-ND | Mouser 511-STM32H735VGT6
+U2,ESP32-C6-MINI-1-N8,ESP32-C6-MINI-1-N8,Consign SMD part to JLCPCB or hot-air/hot-plate reflow after PCBA; dual-source: Mouser 492-ESP32-C6-MINI-1-N8 | DigiKey 1965-ESP32-C6-MINI-1-N8-ND

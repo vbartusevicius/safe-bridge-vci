@@ -94,21 +94,21 @@ LCSC_0603: dict[str, str] = {
     "1k": "C21190",
     "510": "C23193",
     "330": "C23138",
-    "75": "C23244",
-    "49.9_1%": "C23189",
-    "60.4_1%": "C25879",
+    "75": "C4275",         # UNI-ROYAL 0603WAF750JT5E 75R 1% 0603 (JLCPCB Basic, 1.8M in stock)
+    "49.9_1%": "C269902",  # RMC060349.91%N 49.9R 1% 0603 (6.7k in stock)
+    "60.4_1%": "C269376",  # RMC060360.41%N 60.4R 1% 0603 (2.7k in stock)
     "5.1k_1%": "C23186",
-    "9.1k": "C23261",
-    "12.1k_1%": "C25808",
-    "52.3k_1%": "C25893",
-    "165k": "C25818",
-    "100nF_50V": "C14663",  # Samsung CL10B104KB8NNNC 100nF 50V 0603 X7R (JLCPCB Basic)
+    "9.1k": "C23260",      # UNI-ROYAL 0603WAF9101T5E 9.1k 1% 0603 (JLCPCB Basic, 355k in stock)
+    "12.1k_1%": "C123417", # YAGEO RC0603FR-0712K1L 12.1k 1% 0603 (184k in stock)
+    "52.3k_1%": "C23198",  # UNI-ROYAL 0603WAF5232T5E 52.3k 1% 0603 (202k in stock)
+    "165k": "C22816",      # UNI-ROYAL 0603WAF1653T5E 165k 1% 0603 (8.2k in stock)
+    "100nF_50V": "C14663",  # YAGEO CC0603KRX7R9BB104 100nF 50V 0603 X7R (JLCPCB Basic)
     "100nF": "C14663",
-    "1uF_25V": "C15849",    # Samsung CL10A105KB8NNNC 1uF 0603 (JLCPCB Basic)
+    "1uF_25V": "C15849",    # Samsung CL10A105KB8NNNC 1uF 50V 0603 (JLCPCB Basic)
     "2.2uF_16V": "C23630",
     "22uF_16V": "C45783",
-    "4.7nF_50V": "C1618",
-    "4.7nF": "C1618",
+    "4.7nF_50V": "C53987",  # 0603B472K500NT 4.7nF 50V X7R 0603 (JLCPCB Basic, 1.2M in stock)
+    "4.7nF": "C53987",
     "22pF_50V": "C1653",
     "600R@100MHz": "C1017",
 }
@@ -116,7 +116,7 @@ LCSC_0603: dict[str, str] = {
 
 def _passive(ref: str, kind: str, value: str, fp: str, lcsc: str = "") -> Part:
     # Use hand-solderable 0603 Basic parts for general R/C signal passives (keep 0805+ for high-power/22uF/1206/1210/FB!)
-    if fp in ("R_0805", "C_0805") and value not in ("22uF_16V", "NCP15XH103F03RC"):
+    if fp in ("R_0805", "C_0805") and value not in ("22uF_16V", "HNTC0805-103F3380FB"):
         fp = "R_0603" if fp == "R_0805" else "C_0603"
         resolved_lcsc = lcsc if (lcsc and fp not in ("R_0603", "C_0603")) else LCSC_0603.get(value, "C25804")
     else:
@@ -197,8 +197,8 @@ def _bat54s_clamp(ref: str, sig_net: Net, vdd_net: Net, gnd_net: Net) -> Part:
         "SOT-23",
         [(1, "A1_GND", PinTypes.PASSIVE), (2, "K2_VDD", PinTypes.PASSIVE), (3, "MID_SIG", PinTypes.PASSIVE)],
         mpn="BAT54S",
-        manufacturer="Nexperia",
-        lcsc="C37705",
+        manufacturer="Changjiang Electronics",
+        lcsc="C181201",
         height_mm=1.1,
     )
     d["1"] += gnd_net
@@ -270,8 +270,8 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     j1["5"] += gnd
     j1["16"] += vbat_raw
 
-    # 2. Automotive Power Entry: PTC Fuse + Bidirectional Load-Dump TVS (SM8S24CA) + Genuine -60V P-MOSFET (SP60P11P8)
-    f1 = _passive("F1", "PTC_FUSE", "2A_60V", "Fuse_1812", lcsc="C70072")
+    # 2. Automotive Power Entry: 1812 33V/1.5A PTC Fuse (C883154) + Bidirectional Load-Dump TVS (SM8S24CA, C2990549) + Genuine -60V P-MOSFET (SP60P11P8)
+    f1 = _passive("F1", "PTC_FUSE", "1.5A_33V", "Fuse_1812", lcsc="C883154")
     f1[1] += vbat_raw
     f1[2] += vbat_fused
 
@@ -307,7 +307,7 @@ def build_circuit(spec: dict) -> dict[str, Net]:
         value="BZT52C12",
         mpn="BZT52C12",
         manufacturer="Changjiang Electronics",
-        lcsc="C8062",
+        lcsc="C43491",
         height_mm=1.2,
     )
     q1["4"] += n("Q1_GATE")
@@ -346,7 +346,7 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     c_boot = _passive("C1", "C", "100nF_50V", "C_0805")
     c_boot[1] += u11["1"]
     c_boot[2] += u11["8"]
-    l1 = _passive("L1", "L", "15uH_4A", "Inductor_7x7mm", lcsc="C167220")
+    l1 = _passive("L1", "L", "15uH_4A", "Inductor_7x7mm", lcsc="C177243")
     l1[1] += u11["8"]
     l1[2] += p5v
     d2 = _make_part(
@@ -357,7 +357,7 @@ def build_circuit(spec: dict) -> dict[str, Net]:
         value="SS56",
         mpn="SS56",
         manufacturer="MDD",
-        lcsc="C22452",
+        lcsc="C65009",
         height_mm=2.2,
     )
     d2["1"] += u11["8"]
@@ -789,7 +789,7 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     t1["14"] += n("DOIP_TX_N")
     r_bs1 = _passive("R33", "R", "75", "R_0805")
     r_bs2 = _passive("R34", "R", "75", "R_0805")
-    c_bs = _passive("C25", "C", "1nF_2kV", "C_1206", lcsc="C1849")
+    c_bs = _passive("C25", "C", "1nF_2kV", "C_1206", lcsc="C9196")
     r_bs1[1] += t1["10"]
     r_bs1[2] += n("ETH_BOB_SMITH")
     r_bs2[1] += t1["15"]
@@ -1018,7 +1018,7 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     r_boot1[1] += n("BOOT1_GND")
     r_boot1[2] += gnd
     r_ntc_pu = _passive("R27", "R", "10k_1%", "R_0805")
-    rt1 = _passive("RT1", "NTC_10K", "NCP15XH103F03RC", "R_0805", lcsc="C77131")
+    rt1 = _passive("RT1", "NTC_10K", "HNTC0805-103F3380FB", "R_0805", lcsc="C49247661")
     r_ntc_pu[1] += p3v3_mcu_a
     r_ntc_pu[2] += n("ADC_BOARD_TEMP")
     rt1[1] += n("ADC_BOARD_TEMP")
@@ -1107,7 +1107,7 @@ def build_circuit(spec: dict) -> dict[str, Net]:
         value="SS56",
         mpn="SS56",
         manufacturer="MDD",
-        lcsc="C22452",
+        lcsc="C65009",
         height_mm=2.2,
     )
     d_vbus["2"] += vbus_5v
@@ -1159,9 +1159,9 @@ def build_circuit(spec: dict) -> dict[str, Net]:
         value="SK6805-EC20",
         mpn="SK6805-EC20",
         manufacturer="OPSCO Optoelectronics",
-        lcsc="C2976072",
+        lcsc="C2890036",
         height_mm=0.90,
-        dual_source="Worldsemi WS2812B-2020 (C2976072 / Mouser)",
+        dual_source="OPSCO SK6805-EC20 (C2890036) | Worldsemi WS2812C-2020",
     )
     led2 = _make_part(
         "LED2",
@@ -1171,9 +1171,9 @@ def build_circuit(spec: dict) -> dict[str, Net]:
         value="SK6805-EC20",
         mpn="SK6805-EC20",
         manufacturer="OPSCO Optoelectronics",
-        lcsc="C2976072",
+        lcsc="C2890036",
         height_mm=0.90,
-        dual_source="Worldsemi WS2812B-2020 (C2976072 / Mouser)",
+        dual_source="OPSCO SK6805-EC20 (C2890036) | Worldsemi WS2812C-2020",
     )
     led1["1"] += p4v3_led
     led1["3"] += gnd
@@ -1186,7 +1186,7 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     c_rgb[1] += p4v3_led
     c_rgb[2] += gnd
 
-    bz1 = _passive("BZ1", "PIEZO_BUZZER", "4kHz_SMD", "Buzzer_5x5mm", lcsc="C95300")
+    bz1 = _passive("BZ1", "PIEZO_BUZZER", "MLT-5020_4kHz", "Buzzer_5x5mm", lcsc="C94598")
     bz1[1] += n("BUZZER_PWM")
     bz1[2] += gnd
 
