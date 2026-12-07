@@ -140,3 +140,55 @@ def test_klc_pin1_dots_ui_alignment_and_flush_usbc() -> None:
     # 3. Verify U2 uses full real 61-pad (53-pin) ESP32-C6-MINI-1 footprint so no vias can ever touch unused LGA pads
     u2_pads = list(fps["U2"].Pads())
     assert len(u2_pads) >= 53, f"U2 footprint missing physical LGA pads: only {len(u2_pads)} pads found"
+
+    # 4. Verify real datasheet footprints for SW1 (4-pad TS-1187A), D1 (SMC 5.0SMDJ24CA), and U10 (SOIC-8-208mil W25Q128)
+    assert len(list(fps["SW1"].Pads())) == 4, f"SW1 TS-1187A must have 4 corner pads, got {len(list(fps['SW1'].Pads()))}"
+    d1_xs = [pcbnew.ToMM(p.GetPosition().x) for p in fps["D1"].Pads()]
+    assert 6.5 <= (max(d1_xs) - min(d1_xs)) <= 7.2, f"D1 D_SMC pad span unexpected: {max(d1_xs) - min(d1_xs):.2f} mm"
+    u10_xs = [pcbnew.ToMM(p.GetPosition().x) for p in fps["U10"].Pads() if p.GetNumber() in ("1", "8")]
+    assert 6.8 <= (max(u10_xs) - min(u10_xs)) <= 7.6, f"U10 SOIC-8-208mil pad span unexpected: {max(u10_xs) - min(u10_xs):.2f} mm"
+
+
+def test_jlcpcb_cpl_rotations_and_usbc_centroid_regression() -> None:
+    """Verify JLCPCB CPL Bottom-layer transform, per-LCSC rotation offsets, and J2 pad-centroid offset."""
+    import csv
+    import sys
+
+    sys.path.insert(0, str(ROOT / "hardware" / "eda"))
+    from release import compute_jlc_cpl_pose
+
+    board = pcbnew.LoadBoard(str(PCB_PATH))
+    fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    with (ROOT / "hardware" / "build" / "bom.csv").open("r", encoding="utf-8") as fh:
+        lcsc_by_ref = {r["Ref"]: r["LCSC"].strip() for r in csv.DictReader(fh)}
+
+    expected_rot = {
+        "K1": "0", "K2": "0", "K3": "0",
+        "T1": "90",
+        "U6": "180",
+        "LED1": "180", "LED2": "180",
+        "Q1": "0", "U11": "0", "U12": "0", "BZ1": "0", "D1": "0",
+        "SW1": "90",
+        "U3": "0", "U4": "0", "U5": "0", "U7": "0", "U8": "0", "U9": "0", "U14": "0",
+        "U10": "270", "U13": "270",
+    }
+    for ref, want_rot in expected_rot.items():
+        _, _, _, got_rot = compute_jlc_cpl_pose(fps[ref], lcsc_by_ref[ref])
+        assert got_rot == want_rot, f"{ref} ({lcsc_by_ref[ref]}): expected JLC CPL rot={want_rot}, got {got_rot}"
+
+    # Verify every SOT-23 (Top & Bottom) obeys exact Bottom-flip + 270 deg JLC offset invariant
+    sot23_lcscs = {"C78284", "C8545", "C15127", "C37704", "C181201", "C75176"}
+    for ref, lcsc in lcsc_by_ref.items():
+        if lcsc not in sot23_lcscs:
+            continue
+        fp = fps[ref]
+        base = (180.0 - fp.GetOrientationDegrees()) % 360.0 if fp.IsFlipped() else (fp.GetOrientationDegrees() % 360.0)
+        want = str(int(round((base + 270.0) % 360.0)) % 360)
+        _, _, _, got_rot = compute_jlc_cpl_pose(fp, lcsc)
+        assert got_rot == want, f"SOT-23 {ref} ({lcsc}): expected JLC CPL rot={want}, got {got_rot}"
+
+    # Verify J2 USB-C centroid shifts -1.495 mm along -X to align 16 leads & 4 shield legs onto pads
+    j2_mx, j2_my, j2_layer, j2_rot = compute_jlc_cpl_pose(fps["J2"], lcsc_by_ref["J2"])
+    assert j2_layer == "Top" and j2_rot == "90"
+    assert abs(j2_mx - 124.255) < 0.05, f"J2 CPL Mid X expected ~124.255mm, got {j2_mx:.3f}mm"
+    assert abs(j2_my - (-109.000)) < 0.05, f"J2 CPL Mid Y expected -109.000mm, got {j2_my:.3f}mm"

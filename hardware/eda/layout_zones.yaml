@@ -33,7 +33,7 @@ mechanical_anchors:
   # LED1, LED2, and SW1 share exact X = +24.4 mm axis; J2 stock TYPE-C-31-M-12 front tongue flush at X = +30.8 mm outer wall!
   J1:   {x: -25.0, y:   0.0, rot_deg:  90, side: "top", note: "SAE J1962 16-pin edge-straddle on -X (0.55mm edge clearance)"}
   J2:   {x:  25.75, y:   9.0, rot_deg:  90, side: "top", note: "Real KiCad 10 16-pad flush USB-C (front lip at +29.92mm flush w/ 60.4mm enclosure; SH tabs 0.40mm inside edge!)"}
-  SW1:  {x:  24.4, y:   0.5, rot_deg:   0, side: "top", note: "Wake/Recovery tactile switch aligned at X=+24.4mm under C-spring tab (Y_cad=-0.5)"}
+  SW1:  {x:  24.4, y:   0.5, rot_deg:  90, side: "top", note: "XKB TS-1187A 4-pad tactile switch at X=+24.4mm under C-spring tab (rot=90 keeps 4 pads 1.35mm inside +X edge)"}
   LED1: {x:  24.4, y: -11.0, rot_deg:   0, side: "top", note: "RGB LED 1 (Power / VBAT Guard) aligned at X=+24.4mm right of U2 (Y_cad=+11.0)"}
   LED2: {x:  24.4, y:  -5.5, rot_deg:   0, side: "top", note: "RGB LED 2 (Bus / Write Armed) aligned at X=+24.4mm right of U2 (Y_cad=+5.5)"}
   BZ1:  {x:  13.0, y:   7.5, rot_deg:   0, side: "top", note: "4 kHz piezo buzzer beneath sealed 1.0mm blind roof acoustic diaphragm (Y_cad=-7.5)"}
@@ -41,13 +41,13 @@ mechanical_anchors:
 functional_zones:
   # Core ICs synced with mechanical/cad/enclosure.py component keepout envelope (zero courtyard overlaps)
   U1:  {x:   0.0, y:   0.0, rot_deg:   0, side: "top", zone: "mcu_core"}
-  U2:  {x:  15.3, y:  -8.2, rot_deg:   0, side: "top", zone: "wireless_rf"}
+  U2:  {x:  15.3, y:  -8.7, rot_deg:   0, side: "top", zone: "wireless_rf"}
   K1:  {x: -16.8, y:   9.2, rot_deg:  90, side: "top", zone: "relay_mux"}
   K2:  {x: -16.8, y:  -0.4, rot_deg:  90, side: "top", zone: "relay_mux"}
   K3:  {x: -16.8, y: -10.0, rot_deg:  90, side: "top", zone: "relay_mux"}
   T1:  {x:  -4.80, y: -14.10, rot_deg: 0, side: "top", zone: "doip_eth"}
   U6:  {x:   4.75, y: -13.25, rot_deg: 270, side: "top", zone: "doip_eth"}
-  D1:  {x: -14.5, y:  17.1, rot_deg:   0, side: "top", zone: "power_entry"}
+  D1:  {x: -14.5, y:  17.2, rot_deg:   0, side: "top", zone: "power_entry"}
   Q1:  {x:  -5.5, y:  16.0, rot_deg:   0, side: "top", zone: "power_entry"}
   U11: {x:   1.5, y:  15.6, rot_deg:   0, side: "top", zone: "power_buck"}
   L1:  {x:   9.5, y:  15.6, rot_deg:   0, side: "top", zone: "power_buck"}
@@ -62,6 +62,6 @@ functional_zones:
   U10: {x:  17.0, y:  -1.0, rot_deg:   0, side: "bottom", zone: "snapshot_vault"}
   U13: {x:  -1.0, y: -15.5, rot_deg:   0, side: "bottom", zone: "can_mux"}
   U14: {x:   6.0, y:  15.5, rot_deg:   0, side: "bottom", zone: "power_ldo"}
-  J3:  {x:  16.5, y:   6.5, rot_deg:   0, side: "bottom", zone: "swd_debug"}
-  J4:  {x:  11.5, y:  10.8, rot_deg:   0, side: "bottom", zone: "esp_prog_pads"}
+  J3:  {x:  15.5, y:   6.0, rot_deg:   0, side: "bottom", zone: "swd_debug"}
+  J4:  {x:  13.0, y:  16.5, rot_deg:   0, side: "bottom", zone: "esp_prog_pads"}
   Y1:  {x:  12.2, y:   0.5, rot_deg:   0, side: "top",    zone: "mcu_core"}

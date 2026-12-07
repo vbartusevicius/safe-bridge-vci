@@ -4,7 +4,7 @@
 **Product:** `SafeBridge VCI` (Option A — Universal Anti-Brick OBD-II VCI & Guided Part-Replacer)
 **Target Customers:** DIY automotive enthusiasts & independent automotive repair garages
 **Target OEMs (Advanced L2–L4):** VAG (VW/Audi/Škoda/SEAT/Porsche), BMW & Mercedes-Benz, Ford & GM, Kia & Hyundai
-**Target Vehicles (Classic L1 Read/Clear):** Maximum possible coverage across 1996–2026+ OBD-II/EOBD vehicles
+**Target Vehicles (Classic L1 Read/Clear):** Maximum possible coverage across 1996–2030+ OBD-II / EOBD / OBDonUDS / ZEVonUDS vehicles
 
 ---
 

@@ -95,13 +95,13 @@ LCSC_0603: dict[str, str] = {
     "510": "C23193",
     "330": "C23138",
     "75": "C4275",         # UNI-ROYAL 0603WAF750JT5E 75R 1% 0603 (JLCPCB Basic, 1.8M in stock)
-    "49.9_1%": "C269902",  # RMC060349.91%N 49.9R 1% 0603 (6.7k in stock)
+    "49.9_1%": "C23185",   # UNI-ROYAL 0603WAF499JT5E 49.9R 1% 0603 (JLCPCB Basic)
     "60.4_1%": "C269376",  # RMC060360.41%N 60.4R 1% 0603 (2.7k in stock)
     "5.1k_1%": "C23186",
     "9.1k": "C23260",      # UNI-ROYAL 0603WAF9101T5E 9.1k 1% 0603 (JLCPCB Basic, 355k in stock)
     "12.1k_1%": "C123417", # YAGEO RC0603FR-0712K1L 12.1k 1% 0603 (184k in stock)
-    "52.3k_1%": "C23198",  # UNI-ROYAL 0603WAF5232T5E 52.3k 1% 0603 (202k in stock)
-    "165k": "C22816",      # UNI-ROYAL 0603WAF1653T5E 165k 1% 0603 (8.2k in stock)
+    "47k_1%": "C25819",    # UNI-ROYAL 0603WAF4702T5E 47k 1% 0603 (JLCPCB Basic, 4.9M in stock)
+    "150k": "C22807",      # UNI-ROYAL 0603WAF1503T5E 150k 1% 0603 (JLCPCB Basic)
     "100nF_50V": "C14663",  # YAGEO CC0603KRX7R9BB104 100nF 50V 0603 X7R (JLCPCB Basic)
     "100nF": "C14663",
     "1uF_25V": "C15849",    # Samsung CL10A105KB8NNNC 1uF 50V 0603 (JLCPCB Basic)
@@ -166,12 +166,12 @@ def _net_registry():
 def _nmos_bss138(ref: str) -> Part:
     return _make_part(
         ref,
-        "BSS138",
+        "2N7002",
         "SOT-23",
         [(1, "G", PinTypes.INPUT), (2, "S", PinTypes.PASSIVE), (3, "D", PinTypes.PASSIVE)],
-        mpn="BSS138",
-        manufacturer="onsemi",
-        lcsc="C78284",
+        mpn="2N7002",
+        manufacturer="Changjiang Electronics",
+        lcsc="C8545",
         height_mm=1.1,
     )
 
@@ -183,8 +183,8 @@ def _diode_1n4148w(ref: str) -> Part:
         "SOD-123",
         [(1, "K", PinTypes.PASSIVE), (2, "A", PinTypes.PASSIVE)],
         mpn="1N4148W",
-        manufacturer="Changjiang Electronics",
-        lcsc="C2099",
+        manufacturer="ST(Semtech)",
+        lcsc="C81598",
         height_mm=1.15,
     )
 
@@ -270,7 +270,7 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     j1["5"] += gnd
     j1["16"] += vbat_raw
 
-    # 2. Automotive Power Entry: 1812 33V/1.5A PTC Fuse (C883154) + Bidirectional Load-Dump TVS (SM8S24CA, C2990549) + Genuine -60V P-MOSFET (SP60P11P8)
+    # 2. Automotive Power Entry: 1812 33V/1.5A PTC Fuse (C883154) + Bidirectional 5 kW Load-Dump TVS (5.0SMDJ24CA, C284111) + Genuine -60V P-MOSFET (SP60P11P8)
     f1 = _passive("F1", "PTC_FUSE", "1.5A_33V", "Fuse_1812", lcsc="C883154")
     f1[1] += vbat_raw
     f1[2] += vbat_fused
@@ -316,11 +316,11 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     dz_q1["1"] += vbat_prot
     dz_q1["2"] += n("Q1_GATE")
 
-    # 3. Primary 60V Buck Converter (TI TPS54360B -> P5V_MAIN) with 2x TDK 10uF/50V X7R 1210 (C694544) CIN & 2x 22uF/16V COUT
-    c_vin_cer = _passive("C11", "C", "10uF_50V", "C_1210", lcsc="C694544")
+    # 3. Primary 60V Buck Converter (TI TPS54360B -> P5V_MAIN) with 2x Samsung 10uF/50V 1206 Basic (C13585) CIN & 2x 22uF/16V COUT
+    c_vin_cer = _passive("C11", "C", "10uF_50V", "C_1206", lcsc="C13585")
     c_vin_cer[1] += vbat_prot
     c_vin_cer[2] += gnd
-    c_vin_bulk = _passive("C12", "C", "10uF_50V", "C_1210", lcsc="C694544")
+    c_vin_bulk = _passive("C12", "C", "10uF_50V", "C_1206", lcsc="C13585")
     c_vin_bulk[1] += vbat_prot
     c_vin_bulk[2] += gnd
 
@@ -367,11 +367,11 @@ def build_circuit(spec: dict) -> dict[str, Net]:
         co = _passive(cref, "C", "22uF_16V", "C_0805")
         co[1] += p5v
         co[2] += gnd
-    r_rt = _passive("R2", "R", "165k", "R_0805")
+    r_rt = _passive("R2", "R", "150k", "R_0805")
     r_rt[1] += u11["4"]
     r_rt[2] += gnd
-    r_fb_top = _passive("R3", "R", "52.3k_1%", "R_0805")
-    r_fb_bot = _passive("R4", "R", "10k_1%", "R_0805")
+    r_fb_top = _passive("R3", "R", "47k_1%", "R_0805")
+    r_fb_bot = _passive("R4", "R", "9.1k", "R_0805")
     r_fb_top[1] += p5v
     r_fb_top[2] += u11["5"]
     r_fb_bot[1] += u11["5"]
@@ -518,9 +518,9 @@ def build_circuit(spec: dict) -> dict[str, Net]:
         "25MHz_10ppm",
         "Crystal_SMD_3225-4Pin",
         [(1, "X1", PinTypes.PASSIVE), (2, "GND1", PinTypes.PWRIN), (3, "X2", PinTypes.PASSIVE), (4, "GND2", PinTypes.PWRIN)],
-        mpn="X322525MOB4SI",
+        mpn="X322525MRB4SI",
         manufacturer="YXC",
-        lcsc="C9006",
+        lcsc="C70593",
         height_mm=0.8,
     )
     y1["1"] += n("HSE_25M_IN")
@@ -534,7 +534,7 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     c_hse2[1] += n("HSE_25M_OUT")
     c_hse2[2] += gnd
 
-    # 6. Onboard Anti-Brick Snapshot Vault (Winbond W25Q256JVEIQ — 32 MB WSON-8 8x6mm + EP GND, LCSC C97522)
+    # 6. Onboard Anti-Brick Snapshot Vault (Winbond W25Q128JVSIQ — 16 MB SOIC-8-208mil, JLCPCB Basic C97521)
     u10 = _bom_part(
         spec,
         "U10",
@@ -547,7 +547,6 @@ def build_circuit(spec: dict) -> dict[str, Net]:
             (6, "CLK", PinTypes.INPUT),
             (7, "HOLD_IO3", PinTypes.BIDIR),
             (8, "VCC", PinTypes.PWRIN),
-            (9, "EP_GND", PinTypes.PWRIN),
         ],
     )
     u10["1"] += n("FLASH_NCS")
@@ -558,7 +557,6 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     u10["6"] += n("FLASH_SCK")
     u10["7"] += n("FLASH_HOLD_N")
     u10["8"] += p3v3_main
-    u10["9"] += gnd
 
     # 7. Wireless Co-Processor (ESP32-C6-MINI-1, official 53-pin LGA) + fail-safe power bias + factory test pads
     q_esp = _make_part(
@@ -615,28 +613,34 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     u2["30"] += n("ESP_UART_TX")
     u2["31"] += n("ESP_UART_RX")
 
-    # Factory ESP32 UART0/BOOT/EN programming pogo test pads (J4 bare PCB pads — zero BOM cost)
+    # ESP32-C6 UART0/BOOT/EN/3V3 programming connector (J4 JST-SH 1.0mm 6P Horizontal SMD, C2906272, H=2.95mm)
     j4 = _make_part(
         "J4",
-        "ESP_PROG_PADS_5P",
-        "TestPoint_Strip_5P",
+        "JST_SH_1x6_ESP32",
+        "JST_SH_SM06B-SRSS-TB_1x06-1MP_P1.00mm_Horizontal",
         [
             (1, "RXD0", PinTypes.PASSIVE),
             (2, "TXD0", PinTypes.PASSIVE),
             (3, "BOOT", PinTypes.PASSIVE),
             (4, "EN", PinTypes.PASSIVE),
             (5, "GND", PinTypes.PWRIN),
+            (6, "VCC", PinTypes.PWRIN),
+            ("MP", "MOUNT", PinTypes.PASSIVE),
         ],
-        mpn="PCB_TEST_PADS_5P",
-        manufacturer="PCB_PAD",
-        lcsc="PCB_PAD",
-        height_mm=0.0,
+        value="SH1.0-6P-WT",
+        mpn="1.0-6P WT",
+        manufacturer="SHOU HAN",
+        lcsc="C2906272",
+        height_mm=2.95,
+        dual_source="JST SM06B-SRSS-TB (C160405) | hanxia HX SH-1.0-6PWT (C22461261)",
     )
     j4["1"] += n("ESP_UART_TX")
     j4["2"] += n("ESP_UART_RX")
     j4["3"] += n("ESP_BOOT_N")
     j4["4"] += n("ESP_EN")
     j4["5"] += gnd
+    j4["6"] += p3v3_esp
+    j4["MP"] += gnd
 
     # 8. 3x CAN-FD SIC Transceivers (NXP TJA1462AT/0Z, 8 Mbps, SOIC-8) + PESD2CAN ESD Protection (D10-D12)
     can_pin_defs = [
@@ -1024,15 +1028,15 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     rt1[1] += n("ADC_BOARD_TEMP")
     rt1[2] += gnd
     r_btn = _passive("R28", "R", "10k", "R_0805")
-    sw1 = _passive("SW1", "TACT_SW", "TS-1187A", "SW_SMD_5x5mm", lcsc="C318884")
+    sw1 = _passive("SW1", "TACT_SW", "TS-1187A", "SW_Push_1P1T_XKB_TS-1187A", lcsc="C318884")
     r_btn[1] += p3v3_mcu
     r_btn[2] += n("BTN_WAKE_N")
     sw1[1] += n("BTN_WAKE_N")
     sw1[2] += gnd
     j3 = _make_part(
         "J3",
-        "SWD_TAG_CONNECT_6P",
-        "Tag-Connect_TC2030-IDC-NL",
+        "JST_SH_1x6_SWD",
+        "JST_SH_SM06B-SRSS-TB_1x06-1MP_P1.00mm_Horizontal",
         [
             (1, "VCC", PinTypes.PWRIN),
             (2, "SWDIO", PinTypes.BIDIR),
@@ -1040,11 +1044,14 @@ def build_circuit(spec: dict) -> dict[str, Net]:
             (4, "SWCLK", PinTypes.OUTPUT),
             (5, "GND", PinTypes.PWRIN),
             (6, "SWO", PinTypes.INPUT),
+            ("MP", "MOUNT", PinTypes.PASSIVE),
         ],
-        mpn="TC2030-NL-PAD",
-        manufacturer="Tag-Connect",
-        lcsc="PCB_PAD",
-        height_mm=0.0,
+        value="SH1.0-6P-WT",
+        mpn="1.0-6P WT",
+        manufacturer="SHOU HAN",
+        lcsc="C2906272",
+        height_mm=2.95,
+        dual_source="JST SM06B-SRSS-TB (C160405) | hanxia HX SH-1.0-6PWT (C22461261)",
     )
     j3["1"] += p3v3_mcu
     j3["2"] += n("SWDIO")
@@ -1052,6 +1059,7 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     j3["4"] += n("SWCLK")
     j3["5"] += gnd
     j3["6"] += n("SWO")
+    j3["MP"] += gnd
 
     # 13. Real 16-Pad Flush USB-C Receptacle (J2, KiCad 10 Stock TYPE-C-31-M-12) + VBUS OR-ing (D7) + USBLC6 ESD (D8)
     j2 = _bom_part(

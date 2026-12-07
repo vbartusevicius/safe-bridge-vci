@@ -226,7 +226,7 @@ def build_top_shell(p: dict[str, float]) -> cq.Workplane:
     btn_thick = 0.80
     tab_top_z = bh - 0.50          # 25.50 mm (0.5 mm anti-snag recess)
     tab_bot_z = tab_top_z - btn_thick  # 24.70 mm
-    sw_act_top = pcb_top + 1.20
+    sw_act_top = pcb_top + 1.50
 
     def _btn_outline(grow: float, z0: float, z1: float) -> cq.Workplane:
         pad = cq.Workplane("XY").workplane(offset=z0).center(sw_x, sw_y).circle(btn_pad_d / 2.0 + grow).extrude(z1 - z0)
@@ -338,14 +338,14 @@ def build_pcb_assembly(p: dict[str, float]) -> cq.Workplane:
     components = [
         # (x, y, dx, dy, h_mm)
         (0.0, 0.0, 14.0, 14.0, 1.60),       # U1 STM32H723VGT6 LQFP-100
-        (15.3, 11.2, 13.2, 16.6, 2.40),       # U2 ESP32-C6-MINI-1 (antenna along +Y)
+        (15.3, 11.7, 13.2, 16.6, 2.40),       # U2 ESP32-C6-MINI-1 (antenna along +Y)
         (-17.0, -9.8, 10.6, 9.4, 5.20),       # K1 Omron G6K-2F-Y (real KiCad 10 dimensions)
         (-17.0, 0.0, 10.6, 9.4, 5.20),        # K2 Omron G6K-2F-Y
         (-17.0, 9.8, 10.6, 9.4, 5.20),        # K3 Omron G6K-2F-Y
         (-4.9, 14.1, 12.7, 9.4, 5.97),        # T1 Pulse HX1188NLT DoIP Magnetics
-        (-15.5, -16.6, 10.0, 6.0, 4.80),      # D1 SM8S24CA ISO 7637-2 TVS
+        (-14.5, -17.1, 7.2, 6.3, 2.62),       # D1 5.0SMDJ24CA SMC/DO-214AB ISO 7637-2 TVS
         (-25.5, 0.0, 5.0, 28.0, 8.40),        # J1 SAE J1962 rear PCB pin-header block (Y:-14..+14, Z:7.6..16.0 << 24.0 ceiling!)
-        (24.4, -0.5, 5.0, 5.0, 1.20),         # SW1 Tactile switch aligned at X=24.4 mm under C-spring plunger
+        (24.4, -0.5, 5.1, 5.1, 1.50),         # SW1 XKB TS-1187A tactile switch aligned at X=24.4 mm under C-spring plunger
         (24.4, 11.0, 2.0, 2.0, 0.90),         # LED1 SK6805-EC20 RGB aligned at X=24.4 mm under light baffle
         (24.4, 5.5, 2.0, 2.0, 0.90),          # LED2 SK6805-EC20 RGB aligned at X=24.4 mm under light baffle
         (13.0, -7.5, 5.0, 5.0, 1.20),         # BZ1 4 kHz piezo buzzer under blind 1.0 mm acoustic diaphragm

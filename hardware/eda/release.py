@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import shutil
 import subprocess
 import tempfile
@@ -37,6 +38,50 @@ ENCL_DIR = REL_DIR / "enclosure"
 
 # Parts excluded from JLCPCB SMT assembly (hand-soldered THT, bare PCB pads, or mechanical holes)
 NON_JLC_LCSC = {"", "HAND_FIT", "PCB_PAD", "DNP"}
+
+# Empirically verified against JLCPCB 3D Component Placement Viewer (2026-12-07 captures).
+# Keyed by LCSC part number: (rot_offset_deg_ccw, local_dx_mm, local_dy_mm) in KiCad footprint frame.
+# Applied AFTER converting KiCad Bottom-layer angle via (180 - kicad_rot) % 360.
+JLC_CPL_CORRECTIONS: dict[str, tuple[float, float, float]] = {
+    "C2982926": (270.0, 0.0, 0.0),      # K1-K3 Omron G6K-2F-Y (KiCad stock 0=vertical vs JLC 0=horizontal, A1 BL)
+    "C9363":    (90.0, 0.0, 0.0),       # T1 Pulse HX1188NLT (JLC 0=vertical Pin1 TL -> +90 CCW=horizontal Pin1 BL)
+    "C621425":  (270.0, 0.0, 0.0),      # U6 LAN8742AI VQFN-24 (JLC Pin1 TL vs PCB Pad1 TR -> -90 CCW)
+    "C2890036": (180.0, 0.0, 0.0),      # LED1-2 SK6805-EC20 (JLC 0 has + BR / - TL -> +180 puts + TL Pad1)
+    "C97522":   (270.0, 0.0, 0.0),      # W25Q256JVEIQ KiCad stock WSON-8 8x6 (JLC 0=vert BL -> -90=horiz TL)
+    "C97521":   (270.0, 0.0, 0.0),      # U10 W25Q128JVSIQ KiCad stock SOIC-8-208mil (JLC 0=BL -> -90=TL)
+    "C471870":  (270.0, 0.0, 0.0),      # U13 TS3A24159DRCR VSON-10 (JLC 0=Pin1 BL -> -90=Pin1 TL pins L/R)
+    "C78284":   (270.0, 0.0, 0.0),      # BSS138 SOT-23 (JLC 0=2pins R Pin1 BR -> -90=2pins B Pin1 BL)
+    "C8545":    (270.0, 0.0, 0.0),      # Q2,Q4-Q6,Q8-Q11 2N7002 Basic SOT-23 (same JLC SOT-23 zero-angle)
+    "C15127":   (270.0, 0.0, 0.0),      # Q3,Q7 AO3401A SOT-23
+    "C37704":   (270.0, 0.0, 0.0),      # D3 BAT54C SOT-23
+    "C181201":  (270.0, 0.0, 0.0),      # D9,D14,D15,D17 BAT54S SOT-23
+    "C75176":   (270.0, 0.0, 0.0),      # D10-D12 PESD2CAN SOT-23
+    "C165948":  (0.0, 0.0, -1.495),     # J2 HRO TYPE-C-31-M-12 (KiCad origin at board edge; JLC centroid at pad mid Y=-1.495)
+    "C2906272": (180.0, 0.0, 0.0),      # J3,J4 SHOU HAN 1.0-6P WT JST-SH 6P Horizontal (KiCad pins -Y vs JLC pins +Y)
+}
+
+
+def compute_jlc_cpl_pose(fp: pcbnew.FOOTPRINT, lcsc: str) -> tuple[float, float, str, str]:
+    """Return (mid_x_mm, mid_y_mm, layer, rot_str) in JLCPCB Gerber/CPL coordinates."""
+    pos = fp.GetPosition()
+    wx = pcbnew.ToMM(pos.x)
+    wy = pcbnew.ToMM(pos.y)
+    flipped = fp.IsFlipped()
+    kicad_rot = fp.GetOrientationDegrees()
+    rot_off, ldx, ldy = JLC_CPL_CORRECTIONS.get(lcsc, (0.0, 0.0, 0.0))
+
+    if ldx != 0.0 or ldy != 0.0:
+        rad = math.radians(kicad_rot)
+        c, s = math.cos(rad), math.sin(rad)
+        eff_ldx = -ldx if flipped else ldx
+        wx += eff_ldx * c + ldy * s
+        wy += -eff_ldx * s + ldy * c
+
+    # KiCad 10 Flip() stores rot=(180 - user_rot) on B.Cu; JLCPCB mirrors Bottom X and rotates CCW from Bottom view.
+    base_rot = (180.0 - kicad_rot) % 360.0 if flipped else (kicad_rot % 360.0)
+    jlc_rot = (base_rot + rot_off) % 360.0
+    layer = "Bottom" if flipped else "Top"
+    return wx, -wy, layer, _norm_rot(jlc_rot)
 
 
 def _verify_board_gates(drc_out: Path) -> tuple[pcbnew.BOARD, dict]:
@@ -156,30 +201,33 @@ def main() -> int:
     jlc_refs = {r["Ref"] for r in jlc_rows}
 
     # 2a. board/safebridge_bom_jlc.csv — EXACT JLCPCB format: Comment,Designator,Footprint,LCSC Part #
-    grouped_jlc: dict[tuple[str, str, str], list[str]] = defaultdict(list)
+    # Group strictly by LCSC Part # (one BOM row per unique LCSC SKU to avoid JLCPCB duplicate-part warnings)
+    grouped_jlc: dict[str, list[dict[str, str]]] = defaultdict(list)
     for r in jlc_rows:
-        key = (r["Value"], r["Footprint"], r["LCSC"].strip())
-        grouped_jlc[key].append(r["Ref"])
+        grouped_jlc[r["LCSC"].strip()].append(r)
 
     with (BOARD_DIR / "safebridge_bom_jlc.csv").open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
-        for (val, fp, lcsc), refs in sorted(grouped_jlc.items(), key=lambda kv: (kv[0][0], kv[0][2])):
-            w.writerow([val, ",".join(sorted(refs)), fp, lcsc])
+        bom_out_rows: list[tuple[str, str, str, str]] = []
+        for lcsc, items in grouped_jlc.items():
+            # Pick shortest canonical comment (e.g. "100k" over "100k_0.1%", "AO3401A" over "AO3401A_LOAD_SW")
+            comment = min((it["Value"] for it in items), key=lambda s: (len(s), s))
+            footprint = items[0]["Footprint"]
+            refs = ",".join(sorted(it["Ref"] for it in items))
+            bom_out_rows.append((comment, refs, footprint, lcsc))
+        for row_out in sorted(bom_out_rows, key=lambda r: (r[0], r[3])):
+            w.writerow(row_out)
 
     # 2b. board/safebridge_cpl_jlc.csv — EXACT JLCPCB format: Designator,Mid X,Mid Y,Layer,Rotation
-    # Export coordinates matching KiCad absolute Gerber coordinates (Mid X = x_mm, Mid Y = -y_mm in standard Y-up Gerber space)
+    # Export coordinates matching KiCad absolute Gerber coordinates + empirically verified JLCPCB rotation/centroid offsets
     fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    lcsc_by_ref = {r["Ref"]: r["LCSC"].strip() for r in jlc_rows}
     with (BOARD_DIR / "safebridge_cpl_jlc.csv").open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
         for ref in sorted(jlc_refs):
-            fp = fps[ref]
-            pos = fp.GetPosition()
-            mx = pcbnew.ToMM(pos.x)
-            my = -pcbnew.ToMM(pos.y)
-            layer = "Bottom" if fp.IsFlipped() else "Top"
-            rot = _norm_rot(fp.GetOrientationDegrees())
+            mx, my, layer, rot = compute_jlc_cpl_pose(fps[ref], lcsc_by_ref[ref])
             w.writerow([ref, f"{mx:.3f}mm", f"{my:.3f}mm", layer, rot])
 
     # 2c. board/safebridge_hand_fit.csv — exact format: Designator,Value,Manufacturer part,Notes
@@ -248,13 +296,13 @@ def main() -> int:
             "TME / Accu / local fastener supplier",
         ],
         [
-            "Factory SWD programming cable (lab bench tool — 1 per workstation, NOT per unit)",
-            "1 (lab tool)",
-            "Tag-Connect TC2030-IDC-NL (6-pin no-legs spring-pin cable for J3)",
-            "977-TC2030-IDC-NL",
-            "TC2030-IDC-NL-ND",
+            "Bench debug/flashing cables for J3 (STM32 SWD) & J4 (ESP32 UART) (lab bench tool — NOT per unit)",
+            "2 (lab tool)",
+            "6-pin JST-SH 1.0 mm to female Dupont 2.54 mm jumper cable (for ST-Link & 3.3V USB-UART)",
             "",
-            "Tag-Connect / Digi-Key / Mouser",
+            "",
+            "",
+            "Amazon / AliExpress / Adafruit / Digi-Key (JST SH 1.0mm 6-pin)",
         ],
     ]
     with (REL_DIR / "order_elsewhere.csv").open("w", newline="", encoding="utf-8") as fh:
@@ -275,19 +323,32 @@ Generated automatically by `hardware/eda/release.py` inside Docker `eda` after p
 
 ## 1. JLCPCB PCB + SMT Assembly (`board/`)
 1. Upload **`board/safebridge_gerbers.zip`** — select **4 layers, `1.6 mm` thickness, FR4, ENIG (recommended for LGA `U2` & WSON-8 `U10`), Green Soldermask, White Silkscreen**.
-2. Enable **PCB Assembly → Both Sides (Standard PCBA)** *(required for `U10` W25Q256 WSON-8 & double-sided SMT)*.
+2. Enable **PCB Assembly → Both Sides (Standard PCBA)** *(required for double-sided SMT)*.
 3. Upload **`board/safebridge_bom_jlc.csv`** and **`board/safebridge_cpl_jlc.csv`** (**{len(jlc_rows)} SMT parts placed by JLCPCB across {len(by_lcsc)} unique LCSC lines**).
 4. Inspect JLCPCB's 3D Component Placement Viewer before checkout — verify Pin-1 orientation of `U6`, `U10`, `K1–K3`, `J2`, `LED1–LED2`, and diodes `D1–D17`.
 
 ## 2. Mandatory Parts Ordered Elsewhere (`order_elsewhere.csv` & `board/safebridge_hand_fit.csv`)
 These mandatory parts are **excluded from JLCPCB's BOM/CPL** (not stocked on LCSC) and must be ordered via `order_elsewhere.csv` (consigned to JLCPCB or hand-soldered/reflowed after PCBA delivery):
-- **`U1` (`STM32H735VGT6`):** Mandatory 550 MHz Cortex-M7 + HW Crypto MCU (Digi-Key `497-STM32H735VGT6-ND` / Mouser `511-STM32H735VGT6`).
-- **`U2` (`ESP32-C6-MINI-1-N8`):** Mandatory 8 MB Flash Wi-Fi 6 / BLE 5.3 Web-UI & OTA Host (Mouser `492-ESP32-C6-MINI-1-N8` / Digi-Key `1965-ESP32-C6-MINI-1-N8-ND`).
+- **`U1` (`STM32H735VGT6`):** Mandatory 550 MHz Cortex-M7 + HW Crypto MCU (RS Components `2102687` / Mouser `511-STM32H735VGT6` / Digi-Key `497-STM32H735VGT6-ND`; pin-compatible crypto alt `STM32H733VGT6`).
+- **`U2` (`ESP32-C6-MINI-1-N8`):** Mandatory 8 MB Flash Wi-Fi 6 / BLE 5.3 Web-UI & OTA Host (Mouser `492-ESP32-C6-MINI-1-N8` / Digi-Key `1965-ESP32-C6-MINI-1-N8-ND`; pin/8 MB-identical `-40..+105 °C` alt `ESP32-C6-MINI-1-H8`).
 - **`J1` (`OBD-M-PCB-16P`):** 16-pin SAE J1962 male OBD-II connector (hand-soldered THT).
 - **4× `M2.5 × 14 mm` screws:** Fasten `bottom_shell` through PCB `MH1–MH4` into `top_shell` blind bosses.
-- **`J3` (`TC2030-NL-PAD`) & `J4` (`ESP_PROG_PADS_5P`):** Bare PCB pogo/Tag-Connect footprints (DNP — zero BOM part).
+- **`J3` (STM32 SWD) & `J4` (ESP32 UART+3V3):** Populated by JLCPCB with low-profile `JST-SH 1.0 mm 6P` horizontal sockets (`C2906272`, `2.95 mm` tall — fits inside closed enclosure).
 
-## 3. Enclosure 3D Print (`enclosure/` — STEP Only, JLC3DP / MJF)
+## 3. Bench Debug & Programming Connector Pinouts (`B.Cu`, `JST-SH 1.0 mm 6P`, `C2906272`)
+Use standard 6-pin `JST-SH 1.0 mm` to female Dupont bench jumper cables (both sockets are `2.95 mm` tall and fit inside the closed `4.0 mm` bottom shell clearance):
+
+| Pin | `J3` — STM32H735 (`U1`) SWD | `J4` — ESP32-C6 (`U2`) UART0 |
+| :---: | :--- | :--- |
+| **1** | `P3V3_MCU` (3.3 V ref) | `ESP_UART_TX` (ESP RXD0) |
+| **2** | `SWDIO` | `ESP_UART_RX` (ESP TXD0) |
+| **3** | `MCU_NRST` | `ESP_BOOT_N` (IO9) |
+| **4** | `SWCLK` | `ESP_EN` (Chip Enable) |
+| **5** | `GND` | `GND` |
+| **6** | `SWO` | `P3V3_ESP` (3.3 V) |
+| **MP** | `GND` (2× anchor tabs) | `GND` (2× anchor tabs) |
+
+## 4. Enclosure 3D Print (`enclosure/` — STEP Only, JLC3DP / MJF)
 - Print **`enclosure/bottom_shell.step`** and **`enclosure/top_shell.step`** in **PA12-FR (UL94-V0 flame-retardant MJF nylon)** (`76.4 × 46.0 × 26.0 mm` assembled envelope).
 - Inspect exploded assembly stackup in **`enclosure/exploded_view.step`** (plus `enclosure/j1962_plug.step` reference snout).
 """

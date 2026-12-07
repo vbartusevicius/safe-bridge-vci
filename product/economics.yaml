@@ -23,9 +23,9 @@ bom_highlights_verified_eur_500u_est:
   g6k_2f_y_dc5_pinmux_relays_x3_lcsc_c2982926: 1.99
   tja1027t_kline_lline_x2_lcsc_c194371: 0.61
   ncv7356_swcan_lcsc_c235992: 1.14
-  w25q256jveiq_32mb_snapshot_flash_lcsc_c97522: 2.85
+  w25q128jvsiq_16mb_snapshot_flash_basic_lcsc_c97521: 0.92
   tps54360b_buck_lcsc_c524806: 0.40
-  sm8s24ca_load_dump_tvs_lcsc_c151946: 1.10
+  tvs_5_0smdj24ca_load_dump_smc_lcsc_c284111: 0.37
   doip_magnetics_j1850_ldo_passives_usbc_rgb_buzzer_est: 3.17
 
 tiers:

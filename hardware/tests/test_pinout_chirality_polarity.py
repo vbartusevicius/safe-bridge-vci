@@ -107,8 +107,8 @@ def test_netlist_polarity_chirality_and_protocol_wiring() -> None:
     assert "T1.11" in nets["DOIP_RX_P"] and "T1.9" in nets["DOIP_RX_N"]
     assert "T1.16" in nets["DOIP_TX_P"] and "T1.14" in nets["DOIP_TX_N"]
 
-    # Snapshot Vault W25Q256JVEIQ 32MB (U10 Pin 8=VCC, Pin 4/9=GND, Pin 6=CLK, Pin 1=NCS)
-    assert "U10.8" in nets["P3V3_MAIN"] and "U10.4" in nets["GND"] and "U10.9" in nets["GND"]
+    # Snapshot Vault W25Q128JVSIQ 16MB Basic SOIC-8-208mil (U10 Pin 8=VCC, Pin 4=GND, Pin 6=CLK, Pin 1=NCS)
+    assert "U10.8" in nets["P3V3_MAIN"] and "U10.4" in nets["GND"]
     assert "U10.6" in nets["FLASH_SCK"] and "U10.1" in nets["FLASH_NCS"]
 
     # FDCAN3 Dual SPDT switch U13 (TS3A24157) must route BOTH RX and TX

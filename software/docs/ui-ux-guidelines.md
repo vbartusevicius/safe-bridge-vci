@@ -15,8 +15,9 @@ Grounded in real-world cross-industry precision instruments — **MoTeC i2 Pro**
 ---
 
 ## 2. Real-Time Sensor Telemetry, Recording & Replay (MoTeC i2 + PicoScope 7 + Foxglove)
-1. **Top Capture & Transport Strip (Saleae Logic 2 / Foxglove Studio):**
-   - Integrated single-row workbench header (`44 px`): Mode Tabs (`Telemetry & Replay`, `ECU Topology`, `Part Replacement`, `Snapshot Vault`, `Manufacturers DB`) + Central Capture Lozenge (`● REC / ■ STOP`, `LIVE / REPLAY` mode indicator, Drive Scenario injector) + Vehicle/VIN Switcher + Live VBAT & Write-Guard pill.
+1. **Top Navigation & Safety Guard Strip (`software/webui/`):**
+   - Clean single-row workbench header: Mode Tabs (**`Vehicle & Topology`**, **`Live Telemetry`**, **`Part Replacement`**, **`Backups`**, **`Settings`**) + Connected Vehicle VIN/Platform pill + Live VBAT & Speed pill + **`WRITE ARMED` / `WRITE LOCKED`** guard badge + **`Night Bay` / `Daylight`** theme toggle.
+   - Simulation, fault injection, and driving scenario controls live strictly in the separate **HIL Vehicle & OBD-II Bench Simulator** (`software/simulator-ui/` at `/simulator`) so the Workshop User UI stays 100% clean.
 2. **Left Channel Inspector Sidebar (`320 px`, AiM Race Studio 3 / MoTeC i2):**
    - Shows **ALL live vehicle sensors** (universal OBD-II + active OEM plugin sensors) grouped cleanly by subsystem (`Power / Guard`, `Powertrain / Air`, `OEM / EV / Emissions`).
    - Every row displays: color toggle swatch, sensor name, **Cursor Value** (live or at replay playhead), **Min / Avg / Max** statistics, and an inline micro-sparkline.

@@ -42,7 +42,7 @@ safety_contracts:
 
 power_rails:
   VBAT_RAW: "J1962 Pin 16 raw vehicle battery (6-32 V nom, +/- transients)"
-  VBAT_PROT: "Post reverse-polarity P-MOSFET + SM8S24A ISO 7637-2 TVS + polyfuse"
+  VBAT_PROT: "Post reverse-polarity P-MOSFET + 5.0SMDJ24CA ISO 7637-2 TVS + polyfuse"
   P5V_MAIN: "TPS54360BDDAR 5.0 V 3.5 A buck (shutdown by MAIN_5V_BUCK_EN in EV sleep)"
   P3V3_AON: "Always-on 60 V ultra-low-Iq LDO (TPS7A1633, <5 uA Iq) feeding P3V3_MCU in sleep"
   P3V3_MCU: "Always-coherent MCU domain (ideal-diode OR of P3V3_AON in sleep & P3V3_MAIN when active; guarantees |VDD-VDDA|<0.05V)"
@@ -184,15 +184,15 @@ critical_bom:
     height_mm: 1.75
     datasheet_ref: "onsemi NCV7356/D"
   U10:
-    role: "Onboard Anti-Brick Snapshot Vault (32 MB / 256 Mbit SPI NOR Flash, SPI4)"
-    mpn: "W25Q256JVEIQ"
+    role: "Onboard Anti-Brick Snapshot Vault (16 MB / 128 Mbit SPI NOR Flash, SPI4)"
+    mpn: "W25Q128JVSIQ"
     manufacturer: "Winbond Electronics"
-    lcsc: "C97522"
-    jlc_class: "Extended"
-    dual_source: "DigiKey 256-W25Q256JVEIQ-TUBE-ND (41,202 in stock) | Infineon S25FL256LAGNFI010"
-    package: "WSON-8-1EP_8x6mm_P1.27mm"
-    height_mm: 0.80
-    datasheet_ref: "Winbond W25Q256JV Rev G (2.7-3.6V, 133MHz, 6,813 in stock @ LCSC C97522)"
+    lcsc: "C97521"
+    jlc_class: "Basic"
+    dual_source: "DigiKey W25Q128JVSIQ-ND (59,212 in stock) | GigaDevice GD25Q128ESIG"
+    package: "SOIC-8_5.3x5.3mm_P1.27mm"
+    height_mm: 2.16
+    datasheet_ref: "Winbond W25Q128JV Rev J (2.7-3.6V, 133MHz, 1uA standby, JLCPCB Basic C97521, 89k+ in stock)"
   U11:
     role: "Primary 60 V Automotive Buck Converter (VBAT_PROT -> P5V_MAIN, 3.5 A)"
     mpn: "TPS54360BDDAR"
@@ -224,15 +224,15 @@ critical_bom:
     height_mm: 1.00
     datasheet_ref: "TI SCDS221H (VSON-10 DRC: 1=VCC,2=NO1,3=COM1,4=IN1,5=NC1,6=GND,7=NC2,8=IN2,9=COM2,10=NO2; 2,338 in stock @ JLCPCB C471870)"
   D1:
-    role: "ISO 7637-2 Pulse 1 & 5a/5b Bidirectional Load-Dump TVS (6.6 kW, +/-24 Vrwm, 38.9 Vcl)"
-    mpn: "SM8S24CA"
-    manufacturer: "Vishay / Littelfuse / BORN"
-    lcsc: "C2990549"
+    role: "ISO 7637-2 Pulse 1 & 5b Bidirectional Load-Dump TVS (5.0 kW, +/-24 Vrwm, 38.9 Vcl, SMC/DO-214AB)"
+    mpn: "5.0SMDJ24CA"
+    manufacturer: "DOWO / Littelfuse"
+    lcsc: "C284111"
     jlc_class: "Extended"
-    dual_source: "SM8S24CA (C3720850 / C557518) | Vishay SM8S24CAHE3_A/I (Mouser/DigiKey)"
-    package: "DO-218AB"
-    height_mm: 4.80
-    datasheet_ref: "SM8S24CA Bidirectional 24Vrwm/38.9Vcl (survives -24V reverse battery & 24V trucks; 656 in stock @ JLCPCB C2990549)"
+    dual_source: "Littelfuse 5.0SMDJ24CA (C3720939) | PAKER 5.0SMDJ24CA (C3012614)"
+    package: "D_SMC"
+    height_mm: 2.62
+    datasheet_ref: "DOWO/Littelfuse 5.0SMDJ24CA Bidirectional 24Vrwm/38.9Vcl/129A SMC DO-214AB (4,595 in stock @ LCSC C284111)"
   Q1:
     role: "Reverse-Polarity Protection P-MOSFET (-60 V, -12 A, 11.5 mOhm, SOP-8L)"
     mpn: "SP60P11P8"
@@ -378,3 +378,10 @@ derived:
     98: {port: "PE1",  net: "TEST_LOOPBACK_EN", af: "GPIO_OUT",         dir: "OUT"}
     99: {port: "VSS",  net: "GND",              af: "GND",              dir: "PWR"}
     100: {port: "VDD",  net: "P3V3_MCU",         af: "PWR",              dir: "PWR"}
+  debug_connectors:
+    J3:
+      role: "STM32H735 (U1) SWD Debug & Flash (B.Cu, JST-SH 1.0mm 6P Horizontal, C2906272)"
+      pins: {1: "P3V3_MCU", 2: "SWDIO", 3: "MCU_NRST", 4: "SWCLK", 5: "GND", 6: "SWO", MP: "GND"}
+    J4:
+      role: "ESP32-C6 (U2) UART0 Factory Flash & Console (B.Cu, JST-SH 1.0mm 6P Horizontal, C2906272)"
+      pins: {1: "ESP_UART_TX (ESP RXD0)", 2: "ESP_UART_RX (ESP TXD0)", 3: "ESP_BOOT_N (IO9)", 4: "ESP_EN", 5: "GND", 6: "P3V3_ESP", MP: "GND"}

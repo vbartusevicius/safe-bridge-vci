@@ -263,12 +263,15 @@ def _finalize_silkscreen_klc(board: pcbnew.BOARD, footprints: dict[str, pcbnew.F
         for gi in to_remove:
             fp.Remove(gi)
 
-    # 2. Compact, tight Pin-1 orientation dots (dia 0.30 mm, r = 0.15 mm) strictly hugging Pad 1 / A1
+    # 2. Compact, tight orientation dots (dia 0.30 mm, r = 0.15 mm) strictly hugging the physical package index mark
+    #    (Pad 1 / A1 by default; Pad 3 GND chamfer for SK6805/WS2812 RGB LEDs so silkscreen matches physical notch 1:1!)
     polarized_prefixes = ("U", "T", "K", "J", "Q", "D", "LED")
     for ref, fp in sorted(footprints.items()):
         if not ref.startswith(polarized_prefixes):
             continue
-        pad1 = next((p for p in fp.Pads() if p.GetNumber() in ("1", "A1")), None)
+        val_u = fp.GetValue().upper()
+        index_pads = ("3",) if ("SK6805" in val_u or "WS2812" in val_u) else ("1", "A1")
+        pad1 = next((p for p in fp.Pads() if p.GetNumber() in index_pads), None)
         if pad1 is None:
             continue
         side = "bottom" if fp.IsFlipped() else "top"
@@ -499,9 +502,91 @@ def build_footprint(board: pcbnew.BOARD, ref: str, value: str, fp_name: str, pin
         for gi in list(stock_fp.GraphicalItems()):
             if gi.GetLayer() in (pcbnew.F_SilkS, pcbnew.F_CrtYd, pcbnew.F_Fab):
                 stock_fp.Remove(gi)
-        _add_courtyard_and_silk(stock_fp, 9.6, 8.2)
+        _add_courtyard_and_silk(stock_fp, 9.04, 8.2)
         board.Add(stock_fp)
-        return stock_fp, 10.0, 8.6
+        return stock_fp, 9.44, 8.6
+
+    if "D_SMC" in fp_name:
+        stock_fp = pcbnew.FootprintLoad("/usr/share/kicad/footprints/Diode_SMD.pretty", "D_SMC")
+        assert stock_fp is not None, "Missing KiCad 10 Diode_SMD.pretty/D_SMC"
+        stock_fp.SetReference(ref)
+        stock_fp.SetValue(value)
+        stock_fp.Reference().SetVisible(False)
+        stock_fp.Value().SetVisible(False)
+        for gi in list(stock_fp.GraphicalItems()):
+            if gi.GetLayer() in (pcbnew.F_SilkS, pcbnew.F_CrtYd, pcbnew.F_Fab):
+                stock_fp.Remove(gi)
+        _add_courtyard_and_silk(stock_fp, 7.2, 6.2)
+        board.Add(stock_fp)
+        return stock_fp, 10.6, 6.6
+
+    if "TS-1187A" in fp_name:
+        stock_fp = pcbnew.FootprintLoad(
+            "/usr/share/kicad/footprints/Button_Switch_SMD.pretty",
+            "SW_Push_1P1T_XKB_TS-1187A",
+        )
+        assert stock_fp is not None, "Missing KiCad 10 Button_Switch_SMD.pretty/SW_Push_1P1T_XKB_TS-1187A"
+        stock_fp.SetReference(ref)
+        stock_fp.SetValue(value)
+        stock_fp.Reference().SetVisible(False)
+        stock_fp.Value().SetVisible(False)
+        for gi in list(stock_fp.GraphicalItems()):
+            if gi.GetLayer() in (pcbnew.F_SilkS, pcbnew.F_CrtYd, pcbnew.F_Fab):
+                stock_fp.Remove(gi)
+        _add_courtyard_and_silk(stock_fp, 6.9, 5.1)
+        board.Add(stock_fp)
+        return stock_fp, 7.3, 5.5
+
+    if "JST_SH_SM06B" in fp_name:
+        stock_fp = pcbnew.FootprintLoad(
+            "/usr/share/kicad/footprints/Connector_JST.pretty",
+            "JST_SH_SM06B-SRSS-TB_1x06-1MP_P1.00mm_Horizontal",
+        )
+        assert stock_fp is not None, "Missing KiCad 10 Connector_JST.pretty/JST_SH_SM06B-SRSS-TB_1x06-1MP_P1.00mm_Horizontal"
+        stock_fp.SetReference(ref)
+        stock_fp.SetValue(value)
+        stock_fp.Reference().SetVisible(False)
+        stock_fp.Value().SetVisible(False)
+        for gi in list(stock_fp.GraphicalItems()):
+            if gi.GetLayer() in (pcbnew.F_SilkS, pcbnew.F_CrtYd, pcbnew.F_Fab):
+                stock_fp.Remove(gi)
+        _add_courtyard_and_silk(stock_fp, 8.6, 5.2)
+        board.Add(stock_fp)
+        return stock_fp, 9.0, 5.6
+
+    if "SOIC-8_5.3x5.3mm" in fp_name:
+        stock_fp = pcbnew.FootprintLoad(
+            "/usr/share/kicad/footprints/Package_SO.pretty",
+            "SOIC-8_5.3x5.3mm_P1.27mm",
+        )
+        assert stock_fp is not None, "Missing KiCad 10 Package_SO.pretty/SOIC-8_5.3x5.3mm_P1.27mm"
+        stock_fp.SetReference(ref)
+        stock_fp.SetValue(value)
+        stock_fp.Reference().SetVisible(False)
+        stock_fp.Value().SetVisible(False)
+        for gi in list(stock_fp.GraphicalItems()):
+            if gi.GetLayer() in (pcbnew.F_SilkS, pcbnew.F_CrtYd, pcbnew.F_Fab):
+                stock_fp.Remove(gi)
+        _add_courtyard_and_silk(stock_fp, 8.6, 5.6)
+        board.Add(stock_fp)
+        return stock_fp, 9.0, 6.0
+
+    if "WSON-8" in fp_name:
+        stock_fp = pcbnew.FootprintLoad(
+            "/usr/share/kicad/footprints/Package_SON.pretty",
+            "WSON-8-1EP_8x6mm_P1.27mm_EP3.4x4.3mm",
+        )
+        assert stock_fp is not None, "Missing KiCad 10 Package_SON.pretty/WSON-8-1EP_8x6mm_P1.27mm_EP3.4x4.3mm"
+        stock_fp.SetReference(ref)
+        stock_fp.SetValue(value)
+        stock_fp.Reference().SetVisible(False)
+        stock_fp.Value().SetVisible(False)
+        for gi in list(stock_fp.GraphicalItems()):
+            if gi.GetLayer() in (pcbnew.F_SilkS, pcbnew.F_CrtYd, pcbnew.F_Fab):
+                stock_fp.Remove(gi)
+        _add_courtyard_and_silk(stock_fp, 8.4, 6.4)
+        board.Add(stock_fp)
+        return stock_fp, 8.8, 6.8
 
     if "LQFP-100" in fp_name:
         w, h = 16.4, 16.4
@@ -894,7 +979,7 @@ def main() -> int:
                     targets.append((ox, oy, wt))
                     if nname not in GLOBAL_NETS:
                         pref_sides.append(oside)
-        pref_side = pref_sides[0] if pref_sides else "bottom"
+        pref_side = "bottom" if ref in ("C11", "C12") else (pref_sides[0] if pref_sides else "bottom")
         passive_specs.append(PassiveSpec(ref=ref, w_mm=fw, h_mm=fh, side=pref_side, targets=targets))
 
     cpsat_solution = solve_passive_placement_cpsat(
@@ -1030,7 +1115,8 @@ def main() -> int:
         subprocess.run(
             [
                 "fastroute",
-                "--max-time=150",
+                "--max-time=240",
+                "--multi-start=6",
                 "--router.fanout.enabled=false",
                 "--router.min_trace_width_um=127",
                 "--router.neck_width_um=127",

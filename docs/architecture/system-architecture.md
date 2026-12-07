@@ -1,112 +1,112 @@
-# System Architecture Specification (Stage 0)
+# System Architecture Specification (Rev A)
 
 **Product:** `SafeBridge VCI` — Universal Anti-Brick OBD-II VCI & Guided Part-Replacer
-**Form Factor:** Direct-plug J1962 OBD-II dongle with recessed USB-C + Wi-Fi/BLE
-**Date:** 2026-12-05
-**Status:** Stage-0 Baseline (awaiting Stage-1 silicon lock & mechanical envelope sign-off)
+**Form Factor:** Direct-plug J1962 OBD-II dongle (`76.4 × 46.0 × 26.0 mm`) with flush USB-C + Wi-Fi 6 / BLE 5.3
+**Last Updated:** 2026-12-07
+**Status:** Stage-1 Locked & Gate-Reviewed (`GO` for unbranded EVT-5) → Stage-2 EVT Procurement & Bench Bring-Up *(SSOT: `hardware/product/spec.yaml`)*
 
 ---
 
 ## 1. Architectural Mandates
 
-1. **Direct-Plug Compact Mechanical Form Factor with Recessed USB-C:**
-   - Integrates a ruggedized automotive-grade **16-pin SAE J1962 male connector** directly onto the main PCB assembly (with mechanical strain-relief ribs transferring extraction/knee-bump loads to the PC/ABS housing, never solely to solder joints).
-   - **Recessed / guarded USB-C receptacle** on the rear face (right-angle or low-profile plug clearance) providing high-speed wired host transport for **J2534 / D-PDU flashing**, SocketCAN, firmware updates, and debug.
+1. **Direct-Plug Compact Mechanical Form Factor with Flush USB-C:**
+   - Integrates a ruggedized automotive-grade **16-pin SAE J1962 male connector (`OBD-M-PCB-16P`)** directly onto the main PCB assembly, with enclosure capture grooves and strain-relief ribs transferring extraction/knee-bump loads to the **PA12-FR (EVT) / PC-ABS UL94-V0 (PVT)** housing rather than solder joints.
+   - **Flush rounded pill USB-C receptacle (`TYPE-C-31-M-12`)** on the rear face providing wired host transport for **J2534 / D-PDU flashing**, SocketCAN, firmware updates, and debug.
    - Optional short low-profile J1962 extension cable offered as an accessory for deeply recessed dash OBD ports.
 2. **Maximum Classic + Next-Gen OBD-II Read/Clear Compatibility (1996–2030+):**
-   - Must physically and logically support **every legislated legacy AND newest 2025–2027+ OBD/EV standard** so L1 read/clear diagnostics work across the entire vehicle fleet:
+   - Physically and logically covers **legislated legacy AND newest 2025–2027+ OBD/EV standards** so L1 read/clear diagnostics work across the entire vehicle fleet:
      - **ISO 15765-4 / CAN 2.0A/B & CAN-FD SIC** (Signal Improvement Capability per **ISO 11898-2:2024**, up to **8 Mbps**, pin-compatible drop-in upgrade path toward CAN XL SIC)
      - **ISO 13400-2:2025 (DoIP Edition 3, protocol version `0x04`) + TLS 1.2/1.3 (port 3496 & 13400)** over 100BASE-TX Ethernet supporting **BOTH ISO 13400-3/-4 Option 1** (`Pins 3/11 RX, 12/13 TX`) **AND Option 2** (`Pins 1/9 RX, 12/13 TX`) with automatic **Pin 8-to-Pin 5 resistance sensing** & switched activation line
-     - **SAE J1979-2 (`OBDonUDS`)** and **SAE J1979-3 (`ZEVonUDS` — mandated for 40% of MY2026 and 100% of MY2027+ EVs/PHEVs under CARB CCR §1962.5)** over **both CAN/CAN-FD AND DoIP** (critical because MY2026+ EVs may expose legislated diagnostics over DoIP *only*, without CAN OBD!)
+     - **SAE J1979-2 (`OBDonUDS`)** and **SAE J1979-3 (`ZEVonUDS` — mandated for 40% of MY2026 and 100% of MY2027+ EVs/PHEVs under CARB CCR §1962.5)** over **both CAN/CAN-FD AND DoIP** (critical because MY2026+ EVs may expose legislated diagnostics over DoIP *only*, without CAN OBD)
      - **UDS Service `0x29` (Certificate-Based PKI Authentication)** alongside legacy `0x27` SecurityAccess to support 2024–2027+ UNECE R155 gateways (SFD/SFD2, MB ZenZefi, BMW, Hyundai/Kia SGW, GM Global B/VIP) via legal user/shop credentials
      - **ISO 9141-2 & ISO 14230-4 (KWP2000)** K-Line (Pin 7) & L-Line (Pin 15)
-     - **SAE J1850 PWM** (Pins 2 & 10 — legacy Ford 1996–2007) & **SAE J1850 VPW** (Pin 2 — legacy GM/Chrysler 1996–2007)
+     - **SAE J1850 PWM** (Pins 2 & 10 — legacy Ford 1996–2007) & **SAE J1850 VPW** (Pin 2 — legacy GM/Chrysler 1996–2007) *(Rev A EVT note: pull-down/RX-only validation path; full 8 V high-side VPW TX deferred to Rev B if required)*
      - **Single-Wire CAN (GMLAN / SW-CAN, Pin 1)** — legacy GM body/chassis
 3. **Hardware-Enforced Anti-Brick, Stationary-Write & EV-Safe Guarantees:**
-   - **Real-Time VBAT & Ripple Monitor:** Precision voltage divider + high-speed ADC + hardware comparator sampling Pin 16 (`VBAT`, 6 V–32 V rated for 12 V and 24 V vehicles).
-   - **Write-Interlock & Stationary-Only Policy:** Firmware refuses ECU coding/flashing/actuation commands if `VBAT < 12.4 V`, if voltage sag exceeds `> 0.3 V / 100 ms`, OR if vehicle speed `> 0 km/h` (hard legal/safety guard for EU PLD 2024/2853 & stationary-use compliance).
-   - **Physical User Feedback:** Tri-color high-visibility status LEDs (Power/VBAT health, Bus Activity, Armed/Writing) + miniature piezo buzzer alerting immediately to voltage sag during active flashing.
-   - **Onboard Snapshot Vault:** Dedicated **16–32 MB QSPI NOR Flash** (non-volatile, immune to host PC/phone crash) storing pre-write ECU coding / As-Built / adaptation snapshots indexed by VIN + ECU address + UTC timestamp + SHA-256 checksum.
-   - **EV-Safe Ultra-Low Sleep (`< 0.5 mA` at 12.6 V):** Load-switched protocol front-end rails + wireless radio shutdown on ignition-off / bus-inactivity timeout so leaving the unit plugged into an EV (e.g., Kia EV6 / Ioniq 5) never depletes the 12 V auxiliary battery.
+   - **Real-Time VBAT & Ripple Monitor:** Load-switched precision voltage divider + 16-bit ADC sampling Pin 16 (`VBAT`, 6 V–32 V rated for 12 V and 24 V vehicles).
+   - **Write-Interlock & Stationary-Only Policy:** Firmware refuses ECU coding/flashing/actuation commands if `VBAT < 12.4 V`, if voltage sag exceeds `> 0.3 V / 100 ms`, OR if vehicle speed `> 0 km/h` (hard safety guard for EU PLD 2024/2853 & stationary-use compliance).
+   - **Physical User Feedback:** 2× addressable RGB status LEDs (`LED1`, `LED2` behind opaque light-baffle tubes and `0.40 mm` diffuser skin) + 4 kHz miniature piezo buzzer (`BZ1` under sealed `1.0 mm` blind diaphragm) alerting immediately to voltage sag during active flashing.
+   - **Onboard Snapshot Vault:** Dedicated **16 MB SPI NOR Flash (`W25Q128JVSIQ` Basic on `SPI4`)** (non-volatile, immune to host PC/phone crash) storing pre-write ECU coding / As-Built / adaptation snapshots indexed by VIN + ECU address + UTC timestamp + CRC-32 / SHA-256 checksum.
+   - **EV-Safe Ultra-Low Sleep (`< 0.50 mA` hard limit, `< 0.20 mA` design target at 12.6 V):** Load-switched protocol front-end rails + wireless radio shutdown (`P3V3_ESP = 0 µA`) on ignition-off / bus-inactivity timeout so leaving the unit plugged into an EV (e.g., Kia EV6 / Ioniq 5) never depletes the 12 V auxiliary battery.
 
 ---
 
 ## 2. J1962 16-Pin Electrical Mapping & Dynamic Pin-Mux
 
-| J1962 Pin | Standard / OEM Function | Hardware Interface Requirement |
+| J1962 Pin | Standard / OEM Function | Locked Rev A Hardware Interface (`spec.yaml`) |
 | :--- | :--- | :--- |
-| **1** | GM SW-CAN (GMLAN) / **DoIP Option 2 ETH_RX+** / OEM vendor-specific (VAG/BMW IGN sense) | **Programmable Pin-Mux** routing to SW-CAN transceiver (NCV7356/TH8056 class) OR DoIP Option 2 RX+ + analog IGN sense tap |
-| **2** | SAE J1850 Bus+ (PWM / VPW) | J1850 PWM/VPW transceiver circuit (5 V / 8 V VPW TX/RX with bus arbitration) |
-| **3** | Ford MS-CAN+ / **DoIP Option 1 ETH_RX+** / Vendor CAN+ | **Programmable Analog Crosspoint / Pin-Mux** routing to CAN-FD SIC Ch2 OR DoIP Option 1 Ethernet PHY magnetics |
-| **4** | Chassis Ground | Star-grounded chassis return with reverse-polarity protection |
+| **1** | GM SW-CAN (GMLAN) / **DoIP Option 2 ETH_RX+** / OEM IGN sense | **Relay K2 (`G6K-2F-Y`)**: NC → GM SW-CAN (`NCV7356D1R2G` via `TS3A24159` FDCAN3 mux) + analog IGN sense tap (`PA5`); NO → DoIP Option 2 RX+ (`HX1188NLT`) |
+| **2** | SAE J1850 Bus+ (PWM / VPW) | Discrete automotive J1850 circuit driven/captured by STM32H735 TIM1 (`PE9`/`PE11`/`PE12`) *(EVT Rev A: pull-down/RX-only)* |
+| **3** | Ford MS-CAN+ / **DoIP Option 1 ETH_RX+** / Vendor CAN+ | **Relay K1 (`G6K-2F-Y`)**: NC → CAN-FD SIC Ch2 (`TJA1462AT/0Z`, `U4`); NO → DoIP Option 1 RX+ (`HX1188NLT`) |
+| **4** | Chassis Ground | Star-grounded chassis return with `-60 V` P-MOSFET (`SP60P11P8`) reverse-polarity protection |
 | **5** | Signal Ground | Clean signal reference ground (Kelvin-tied to Pin 4 at power entry) |
-| **6** | ISO 15765 / Primary HS-CAN+ / CAN-FD SIC Ch1+ | Primary **CAN-FD SIC transceiver** (ISO 11898-2:2024, **up to 8 Mbps**, ±58 V bus fault protected, e.g., **NXP `TJA1462A`/`TJA1463A`** or **TI `TCAN1462`**) + software-switchable 120 Ω termination |
-| **7** | ISO 9141-2 / ISO 14230-4 K-Line | Automotive K-Line transceiver (e.g. L9637D / MC33660 class, short-to-VBAT protected) |
-| **8** | DoIP Activation Line (Ethernet wake) / OEM Ignition | Switched 5 V / 12 V activation driver + **Pin 8-to-Pin 5 resistance sensing** (auto-detects DoIP Option 1 vs Option 2 per ISO 13400-3) |
-| **9** | **DoIP Option 2 ETH_RX-** / Vendor CAN or K-Line | **Programmable Pin-Mux** routing to DoIP Option 2 RX- OR CAN-FD SIC Ch2/Ch3 OR K-Line |
-| **10** | SAE J1850 Bus- (PWM) | J1850 PWM differential driver/receiver |
-| **11** | Ford MS-CAN- / **DoIP Option 1 ETH_RX-** / Vendor CAN- | **Programmable Analog Crosspoint / Pin-Mux** routing to CAN-FD SIC Ch2 OR DoIP Option 1 Ethernet PHY magnetics |
-| **12** | DoIP ETH_TX+ (Option 1 & 2) / Vendor CAN+ | **Programmable Pin-Mux** routing to DoIP Ethernet PHY magnetics OR CAN-FD SIC Ch3 |
-| **13** | DoIP ETH_TX- (Option 1 & 2) / Pre-2011 Ford 18 V FEPS | **Programmable Pin-Mux** routing to DoIP Ethernet PHY magnetics OR CAN-FD SIC Ch3 *(Stage-1 trade-off: optional 18 V FEPS boost on Pin 13)* |
-| **14** | ISO 15765 / Primary HS-CAN- / CAN-FD SIC Ch1- | Primary CAN-FD SIC transceiver Ch1- |
-| **15** | ISO 9141-2 / ISO 14230-4 L-Line | Automotive L-Line driver/receiver (paired with K-Line) |
-| **16** | Battery Power (`VBAT`, 9 V–32 V nominal) | Reverse-polarity MOSFET + **ISO 7637-2 Pulse 5a/5b load-dump TVS** + polyfuse + precision VBAT/ripple ADC + high-efficiency automotive buck (e.g. TPS54302 / LMR36506 class) |
+| **6** | ISO 15765 / Primary HS-CAN+ / CAN-FD SIC Ch1+ | Primary **CAN-FD SIC transceiver** (`TJA1462AT/0Z`, `U3`, ISO 11898-2:2024, **up to 8 Mbps**, ±40 V bus fault) *(EVT A/B test: depopulate `R8/R9` 120 Ω on 2 of 5 boards)* |
+| **7** | ISO 9141-2 / ISO 14230-4 K-Line | Automotive LIN/K-Line transceiver **`NXP TJA1027T/20/1J`** (`U7`, **no TXD dominant timeout** for reliable 5-baud init) |
+| **8** | DoIP Activation Line (Ethernet wake) / OEM Ignition | Switched 5 V activation driver (`Q11`/`Q7`) + **Pin 8-to-Pin 5 resistance sensing** (`PA4`) auto-detecting DoIP Option 1 vs Option 2 per ISO 13400-3 |
+| **9** | **DoIP Option 2 ETH_RX-** / Vendor CAN or K-Line | **Relay K2 (`G6K-2F-Y`)**: NC → Vendor tap; NO → DoIP Option 2 RX- (`HX1188NLT`) |
+| **10** | SAE J1850 Bus- (PWM) | Discrete J1850 PWM bus- interface |
+| **11** | Ford MS-CAN- / **DoIP Option 1 ETH_RX-** / Vendor CAN- | **Relay K1 (`G6K-2F-Y`)**: NC → CAN-FD SIC Ch2 (`U4`); NO → DoIP Option 1 RX- (`HX1188NLT`) |
+| **12** | DoIP ETH_TX+ (Option 1 & 2) / Vendor CAN+ | **Relay K3 (`G6K-2F-Y`)**: NC → CAN-FD SIC Ch3 (`U5`, shared w/ SW-CAN via `U13` `TS3A24159`); NO → DoIP TX+ (`HX1188NLT`) |
+| **13** | DoIP ETH_TX- (Option 1 & 2) / Pre-2011 Ford FEPS tap | **Relay K3 (`G6K-2F-Y`)**: NC → CAN-FD SIC Ch3 (`U5`); NO → DoIP TX- (`HX1188NLT`) |
+| **14** | ISO 15765 / Primary HS-CAN- / CAN-FD SIC Ch1- | Primary CAN-FD SIC transceiver Ch1- (`U3`) |
+| **15** | ISO 9141-2 / ISO 14230-4 L-Line | Automotive LIN/L-Line transceiver **`NXP TJA1027T/20/1J`** (`U8`, paired with K-Line) |
+| **16** | Battery Power (`VBAT`, 6 V–32 V rated) | Reverse-polarity P-MOSFET (`SP60P11P8`, `Q1`) + **ISO 7637-2 bidirectional 5 kW load-dump TVS (`5.0SMDJ24CA`, `D1`, SMC)** + polyfuse (`F1`) + precision VBAT/ripple ADC (`PA0`/`PA3`) + `TI TPS54360BDDAR` (`U11`) 60 V buck + `TI TPS7A1633DGNR` (`U12`) always-on sleep LDO |
 
-> **Critical Stage-1 EE Constraint (DoIP vs. CAN-FD on Pins 3/11/12/13):** Standard 100BASE-TX Ethernet (DoIP) demands tightly matched 100 Ω differential impedance and low parasitic capacitance (`< 3 pF`). High-voltage automotive analog muxes add capacitance and must be carefully selected (e.g., high-bandwidth DPST/DPDT signal relays or ultra-low-capacitance automotive high-speed switches isolated behind DoIP magnetics) and verified via SPICE + TDR/S-parameter checks in Stage 1.
+> **DoIP vs. CAN-FD Signal Integrity:** Using 3× Omron `G6K-2F-Y DC5` miniature DPDT relays (`< 1 pF` contact capacitance, Telcordia 2500 V) cleanly isolates 100BASE-TX DoIP magnetics (`Pulse HX1188NLT`, 1650 Vrms) from CAN-FD / SW-CAN with `0 mA` coil draw in default CAN mode. Live `50 MHz` `REFCLKO` and 100BASE-TX DoIP eye diagram verification are tracked as Stage-2 bench bring-up tests (`bench/results/`).
 
 ---
 
-## 3. Compute & Radio Architecture (Dual-Domain Split)
+## 3. Compute & Radio Architecture (Locked Rev A Dual-Domain Split)
 
-To guarantee deterministic automotive bus timing (killing the USB/BLE jitter and mid-flash bricking seen on cheap dongles) while fitting a direct-plug OBD-II envelope, the Stage-0 baseline recommends a **two-chip real-time + connectivity split** (to be finalized in Stage 1):
+To guarantee deterministic automotive bus timing (eliminating USB/BLE jitter and mid-flash bricking seen on cheap dongles) while fitting a `76.4 × 46.0 × 26.0 mm` direct-plug envelope, Rev A implements a **two-chip real-time + wireless split**:
 
-1. **Real-Time Automotive Protocol MCU (Primary):**
-   - **Candidate Class:** `STM32H7` (`STM32H723`/`H743`/`H735` with hardware crypto CRYP/HASH/PKA for **DoIP TLS 1.3** & **EU CRA secure boot**) or `STM32H563`/`H573` — requiring **2–3× native FDCAN peripherals (up to 8 Mbps)**, **10/100 Ethernet RMII MAC** for DoIP, **USB HS/FS**, hardware crypto engine for **TLS 1.3 (ISO 13400-2:2025)** & **UDS `0x29` PKI**, multi-UART for K/L-Line, and **16–32 MB QSPI Snapshot Vault**.
-   - **Role:** Owns 100% of vehicle bus timing (ISO-TP, CAN-FD SIC up to 8 Mbps, DoIP v2/v3/v4 TCP/UDP + TLS 1.3 stack via lwIP + mbedTLS, J1850, KWP2000), VBAT + `0 km/h` safety interlock, pin-mux control, and onboard snapshot vault.
+1. **Real-Time Automotive Protocol MCU (`U1` — `STM32H735VGT6`, LQFP-100):**
+   - **Specs:** 550 MHz Cortex-M7, 1 MB Flash, 564 KB SRAM, **hardware crypto (`CRYP` AES-GCM / `HASH` / `PKA`)** for DoIP TLS 1.3 & EU CRA secure boot, **3× native FDCAN (up to 8 Mbps)**, **10/100 RMII Ethernet MAC** (paired with `LAN8742AI-CZ-TR` industrial PHY), embedded USB OTG FS, multi-UART for K/L-Line & AN2606 OTA, and **16 MB SPI4 Snapshot Vault (`W25Q128JVSIQ`)**.
+   - **Role:** Owns 100% of vehicle bus timing (ISO-TP, CAN-FD SIC, DoIP v2/v3/v4 TCP/UDP + TLS 1.3, KWP2000, J1850), VBAT + `0 km/h` safety interlock, relay pin-mux mutual exclusion, and onboard Snapshot Vault.
    - **Why dedicated RT-MCU:** Immune to Wi-Fi/BLE radio interrupt latency, OS scheduling jitter, or host app crashes.
-2. **Wireless Companion SoC (Secondary):**
-   - **Candidate Class:** `ESP32-C6` or `ESP32-S3` module (pre-certified FCC/CE RED modular approval dramatically lowers EMC/RED certification risk and cost!).
-   - **Role:** Provides **Wi-Fi 2.4 GHz (AP + STA) & BLE 5.0** transport to smartphones/tablets/laptops via high-speed SPI/UART bridge to the RT-MCU. Powered down completely (`0 mA`) during USB-C wired J2534 flashing or EV deep sleep.
-3. **USB-C Wired Host Interface:**
-   - Connected directly to the Real-Time Protocol MCU (with ESD protection + USB-C CC resistors + isolated ground/power management so USB 5 V never back-feeds Pin 16 `VBAT` or creates hazardous ground loops with a mains-grounded shop laptop!).
-   - **Safety Note:** Consider digital USB isolation (e.g. ADuM3165/ISOUSB211 class) in Stage 1 to prevent shop laptop ground-loop faults during 100 A battery-maintainer flashing sessions.
+2. **Wireless Companion & Offline Web-UI Host (`U2` — `ESP32-C6-MINI-1-N8`, 8 MB Flash; `-H8` alt):**
+   - **Specs:** Pre-certified **CE RED `SN23C0148`** & **FCC `2AC7Z-ESPC6MINI1`**, Wi-Fi 6 (2.4 GHz AP+STA) + BLE 5.3.
+   - **Role:** Serves the gzipped on-device offline Web-UI (`webui/`, 4.8 KB packed into `firmware/generated/WebAssets.hpp`), bridges wireless clients over `SPI2` (`SpiBridgeFrame`), and supports wireless recovery/OTA flashing of `U1` via `USART1` (`PA9`/`PA10`) using ST AN2606 ROM bootloader (`Stm32An2606Flasher`). Powered completely OFF (`0 µA` via `ESP_PWR_EN`) during wired USB-C flashing or EV deep sleep.
+3. **USB-C Wired Host Interface (`J2` — `TYPE-C-31-M-12`):**
+   - Wired directly to `U1` embedded USB OTG FS (`PA11`/`PA12`) with `USBLC6-2SC6` ESD protection, CC pull-downs, and strict power-OR isolation so USB 5 V never back-feeds Pin 16 `VBAT` (`< 0.1 V` verified in `ngspice`). DoIP Ethernet provides 1650 Vrms galvanic isolation via `T1` (`HX1188NLT`).
+4. **Bench Debug & Factory Flash Connectors (`J3` & `J4` on `B.Cu` — `JST-SH 1.0 mm 6P Horizontal`, `C2906272`, `2.95 mm` height):**
+
+   | Pin | `J3` — STM32H735 (`U1`) SWD `(15.5, 6.0)` | `J4` — ESP32-C6 (`U2`) UART0 `(13.0, 16.5)` |
+   | :---: | :--- | :--- |
+   | **1** | `P3V3_MCU` (3.3 V ref) | `ESP_UART_TX` (ESP RXD0) |
+   | **2** | `SWDIO` | `ESP_UART_RX` (ESP TXD0) |
+   | **3** | `MCU_NRST` | `ESP_BOOT_N` (IO9) |
+   | **4** | `SWCLK` | `ESP_EN` (Chip Enable) |
+   | **5** | `GND` | `GND` |
+   | **6** | `SWO` | `P3V3_ESP` (3.3 V) |
+   | **MP** | `GND` (2× mechanical tabs) | `GND` (2× mechanical tabs) |
 
 ---
 
-## 4. Firmware & Host Software Protocol Stack
+## 4. Firmware & Host Software Stack
 
-### Firmware v1.0 (Universal Open Core — Ships on Day 1)
-- **Classic + Next-Gen OBD/EV Read Engine:**
-  - Full legacy **ISO 15031 / SAE J1979** (Modes `0x01–0x0A`) across CAN, K-Line, and J1850.
-  - Native **SAE J1979-2 (`OBDonUDS`)** and **SAE J1979-3 (`ZEVonUDS`)** over **both CAN/CAN-FD AND DoIP** — enabling full unauthenticated EV traction battery SoH, charging/thermal, and propulsion DTC reading on **MY2026–2030+ EVs & PHEVs** (BMW Neue Klasse, MB MB.OS, VAG MEB/PPE, GM Ultium, Ford EV, Hyundai/Kia E-GMP).
-- **ISO 13400-2:2025 (DoIP Edition 3) Engine:**
-  - Supports protocol versions `0x02`, `0x03`, and **`0x04` (2025)**, UDP/TCP port `13400` + **TLS 1.2/1.3 port `3496`**, auto-discovery of Option 1 vs Option 2 pinouts via Pin 8 sensing.
-- **Open Standard Emulation & Drivers:**
-  - **SAE J2534-1 (v04.04) & J2534-2** (CAN-FD, Pin-Switched CAN, SW-CAN, ISO 15765, ISO 9141, ISO 14230, J1850, DoIP) — EV-code-signed Windows DLL.
-  - **ISO 22900-2 (D-PDU API)** — required by modern VAG ODIS, BMW ISTA, and MB XENTRY.
-  - **UDS Service `0x29` (PKI Auth)** pass-through support for legal OEM/AutoAuth/SERMI credential sessions.
-  - **SocketCAN / gs_usb / slcan** — native Linux & SavvyCAN support.
-  - **ELM327 v2.3 / STN2120-compatible AT/ST command set** — Day-1 plug-and-play with FORScan, BimmerCode, BimmerLink, Car Scanner, Torque, and Home Assistant.
-- **Anti-Brick Firmware Services:**
-  - Continuous VBAT + ripple telemetry stream; hard write-interlock `< 12.4 V`.
-  - Onboard Snapshot Vault API (`SNAPSHOT_READ`, `SNAPSHOT_VERIFY`, `SNAPSHOT_RESTORE`).
-  - Built-in self-test / loopback verification mode (verifies all CAN-FD channels, pin-mux relays/switches, K-Line, and DoIP PHY without a car).
+### Embedded Firmware Core (`firmware/` & `webui/`)
+- **8 C++17 Zero-Exception/Zero-RTTI Modules (`safebridge_core`):** `WriteGuard`, `RelayPinMux`, `SnapshotVault`, `UdsObdCodec`, `DoipFrame`, `PowerSleepManager`, `SpiBridgeFrame`, `Stm32An2606Flasher` — verified with `9/9` ASan+UBSan suites and `-Werror` Cortex-M7 cross-compilation (`2,793 B .text / 0 B .bss`).
+- **Auto-Generated Hardware & OEM Bindings:** `BoardPins.hpp` (from `spec.yaml`), `OemCatalog.hpp` (from `software/safebridge/oem/packs/`), and `WebAssets.hpp` (gzipped offline console from `webui/src/`).
+- **Planned Firmware v1.0 Protocol Coverage (on EVT Silicon Bring-Up):**
+  - Classic OBD-II (ISO 15031 / SAE J1979 Modes `0x01–0x0A`), **SAE J1979-2 (`OBDonUDS`)**, and **SAE J1979-3 (`ZEVonUDS`)** over CAN/CAN-FD & DoIP.
+  - **ISO 13400-2:2025 (DoIP v2/v3/v4)** over ports `13400` & TLS `3496`, auto Option 1/2 detection via Pin 8.
+  - **SAE J2534-1/-2** & **ISO 22900-2 (D-PDU)**, **UDS `0x29` PKI pass-through**, **SocketCAN / gs_usb / slcan**, and **ELM327 / STN** AT/ST compatibility.
 
-### Companion App Roadmap (100% Offline-First, Zero Subscription Brick)
-- **Wave 1 (Launch):**
-  - Universal Classic OBD-II reader/cleaner/live-grapher/freeze-frame/I/M readiness (all 1996–2026+ vehicles).
-  - Precondition-checked Guided Part-Replacement & Recalibration workflows (top 8 jobs: **BMS Battery Registration, EPB Rear Brake Service, SAS Calibration, DPF/GPF Regen & Reset, Throttle Body Relearn, ABS Bleed, Injector IMA Coding, Oil/Service Reset**) + **Hyundai/Kia DCT Clutch Relearn & E-GMP ICCU/12 V Diagnostics**, targeting **VAG + Kia/Hyundai** first.
-  - One-click **Pre-Write Backup & Diff Viewer** backed by the hardware Snapshot Vault.
-- **Wave 2 (Expansion):**
-  - Deep native guided part-replacement & safe coding workflows for **BMW/Mercedes-Benz** and **Ford/GM** (including As-Built diff/rollback guardian).
+### Companion Diagnostic Workbench & HIL Simulator (`software/`)
+- **Pro Diagnostic & Telemetry Workbench (`software/webui/`):** Offline-first browser instrument with Dual Calibrated Themes (Swiss Daylight Bench + Graphite Night Bay), interactive physical-wire ECU Topology map, 10 Hz multi-channel `<canvas>` telemetry + recording/replay/CSV export, Precondition-Aware Part Replacement, Backups & 1-Click Restore, and OEM Pass-Through workflow.
+- **OEM Plugin Database (`software/safebridge/oem/packs/`):** **37 declarative platform packs** across **20 OEM brand groups** (+ `generic_obd2` universal fallback) and **63 shared maintenance/part-replacement workflow templates** with explicit per-item provenance (`VERIFIED_STANDARD`, `COMMUNITY_VERIFIED`, `OEM_DOC_REF`, `REQUIRES_BENCH_VERIFY`).
+- **HIL Vehicle & OBD-II Bench Simulator (`software/simulator-ui/` at `/simulator`):** Independent hardware-in-the-loop simulator with virtual gauges, 5 road scenarios, electrical fault sliders/presets (weak battery, crank dip, bad diode ripple, moving speed), per-ECU DTC injection, and mock OEM/EU SERMI token signer.
 
 ---
 
-## 5. Stage-1 Engineering Open Decisions (Next Gate)
+## 5. Resolved Stage-1 Decisions & Stage-2 EVT Bench Gates
 
-Before drafting SKiDL schematics and CadQuery mechanical enclosures, resolve these 4 Stage-1 architecture choices:
+All Stage-1 EE, CAD, and firmware digital gates passed (`product/reviews/gate-stage1-2026-12-06-final.md`, `GO` for 5× unbranded EVT prototypes). The following physical proof items must be measured on real EVT Rev A boards and committed under `bench/results/`:
 
-1. **RT-MCU + DoIP PHY Selection:** Confirm exact automotive/industrial MCU with `>= 2× FDCAN` + `RMII Ethernet MAC` + `USB HS/FS` (e.g., `STM32H723/H743` vs `STM32H563` + `LAN8742A` / `DP83848` PHY) vs. LCSC/JLCPCB live stock & Extended-part fee impact.
-2. **Legacy J1850 PWM/VPW Strategy:** Dedicated legacy IC (e.g., STN2120/STN2255 hybrid co-processor, noting licensing/cost) vs. discrete J1850 transceiver + RT-MCU timer state machine (zero third-party royalty, full open-source firmware ownership).
-3. **18 V FEPS on Pin 13 (Pre-2011 Ford):** Include compact 18 V current-limited boost on Pin 13 (~€0.80 BOM, est.) or defer?
-4. **USB Galvanic Isolation & Mechanical Envelope:** Target outer dimensions (e.g., `~62 × 46 × 26 mm` direct-plug envelope) balancing knee clearance, 4-layer PCB area for pin-mux + DoIP magnetics + J1850 + ESP32-C6 antenna keepout, and thermal budget (`< 2.5 W` worst-case continuous load).
+1. **EV Deep Sleep Current:** Measure `< 0.50 mA` across `Q1`, `D1`, `F1`, `U12`, `U1` STOP/STANDBY, and load-switched VBAT divider.
+2. **DoIP 100BASE-TX & `50 MHz` `REFCLKO`:** Verify `LAN8742AI` (`U6.14`) → `PA1` clock integrity and 100BASE-TX eye diagram through `G6K-2F-Y` relay contacts.
+3. **ISO 7637-2 & Thermal Rise:** Verify Pulse 5b clamping and steady-state enclosure ΔT under simultaneous DoIP + CAN-FD load.
+4. **Wireless Dual-MCU OTA:** Verify `ESP32-C6` → `STM32H735` AN2606 flashing over `USART1` (`PA9`/`PA10`) + `TC2030` SWD access.
+5. **Physical PA12-FR Enclosure Fit:** Verify `J1962` snout retention, flush USB-C insertion, `SW1` C-spring click life, `LED1`/`LED2` visibility through `0.40 mm` skin, `BZ1` 4 kHz SPL through `1.0 mm` diaphragm, and M2.5 blind boss torque.
+6. **CAN1 Termination A/B Test:** Compare real-vehicle HS-CAN loading with `R8/R9` 120 Ω populated vs. depopulated on 2 of 5 EVT boards.
