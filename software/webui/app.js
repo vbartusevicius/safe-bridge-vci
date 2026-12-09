@@ -1487,25 +1487,21 @@
     h += '<div id="wfProcedureHost"></div>';
 
     h += '<div id="wfPreStartWrap">';
+    h += '<div id="wfStepRail" class="step-rail"></div>';
     if (w.params && w.params.length) {
-      h += "<h3>Calibration / Replacement Parameters</h3><div class='param-grid'>";
+      h += "<h3>Parameters</h3><div class='param-grid'>";
       w.params.forEach(function (p) {
         h += '<label class="param-field">' + esc(p.label) + '<input class="ctrl-input mono wf-param-in" data-pkey="' + esc(p.key) + '" type="' + esc(p.input_type) + '" value="' + esc(p.default_value) + '" placeholder="' + esc(p.placeholder) + '" /></label>';
       });
       h += "</div>";
     }
-    if (w.steps && w.steps.length) {
-      h += '<h3>Steps</h3><ol style="margin:0 0 14px 18px;padding:0;line-height:1.7;">' + w.steps.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>";
-    }
-
-    h += '<div id="wfStepRail" class="step-rail"></div>';
-    h += '<h3>Pre-Start Preconditions (Live)</h3><ul id="wfPrecondList" class="chk-list"></ul>';
+    h += '<h3>Live Preconditions</h3><ul id="wfPrecondList" class="chk-list"></ul>';
 
     const pt = appState.passthrough || { enabled: false, active_challenges: {}, unlocked_ecus: {} };
     if (w.security_gate === "OEM_SFD2_SERMI" && !pt.unlocked_ecus[w.ecu_address]) {
       const ch = pt.active_challenges[w.ecu_address] || "";
       h += '<div class="pt-box"><strong>Authorized OEM / EU SERMI Access Required</strong><div class="pt-split">';
-      h += '<div class="pt-col"><h3>Option 1 · Official OEM Software (Pass-Through)</h3><p class="muted">Connect SafeBridge VCI directly to ' + esc(pt.portal_name) + ' via J2534 / DoIP while keeping the 12.4 V battery guard active.</p>';
+      h += '<div class="pt-col"><h3>Option 1 · Official OEM Software (Pass-Through)</h3><p class="muted">Bridge SafeBridge VCI to ' + esc(pt.portal_name) + ' via J2534 / DoIP with 12.4 V battery guard active.</p>';
       h += '<div class="btn-row"><button id="btnWfPtToggle" class="btn ' + (pt.enabled ? "btn-danger" : "btn-primary") + '">' + (pt.enabled ? "Exit Pass-Through Mode" : "Enable Pass-Through Mode") + "</button>";
       h += '<a class="btn" href="' + esc(pt.portal_url) + '" target="_blank" rel="noopener">' + esc(pt.portal_name) + " &nearr;</a></div></div>";
       h += '<div class="pt-col"><h3>Option 2 · Signed Challenge / Unlock Token</h3><div class="btn-row"><button id="btnReadChallenge" class="btn">1. Read ECU Challenge</button></div>';
@@ -1514,6 +1510,9 @@
     }
 
     h += '<div class="btn-row"><button id="btnExecSelectedWf" class="btn ' + (ev.allowed ? "btn-primary" : "btn-danger") + '" style="height:42px;padding:0 22px;"></button></div>';
+    if (w.steps && w.steps.length) {
+      h += '<details class="steps-disclosure"><summary>Preview procedure steps (' + w.steps.length + ')</summary><ol>' + w.steps.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol></details>";
+    }
     h += "</div>";
 
     if (lastExecReceipt && lastExecReceipt.wfId === w.id) {
@@ -1542,10 +1541,10 @@
       try {
         const params = {};
         detailHost.querySelectorAll(".wf-param-in").forEach(function (inp) { params[inp.getAttribute("data-pkey")] = inp.value; });
-        const payload = {
-          workflow_id: w.id, previous_odometer_km: 168450,
-          target_odometer_km: params.target_odometer_km ? Number(params.target_odometer_km) : 168450, params: params
-        };
+        const payload = { workflow_id: w.id, params: params };
+        if (params.target_odometer_km) {
+          payload.target_odometer_km = Number(params.target_odometer_km);
+        }
         if (w.procedure_steps && w.procedure_steps.length) {
           const r = await api("/api/v1/procedure/start", payload);
           appState = r.state; lastExecReceipt = null;
@@ -1735,7 +1734,18 @@
       });
     });
 
-    // Vehicle Packs, Make/VIN Coverage Finder & Verified Sources table
+    // Vehicle Packs: VIN Auto-Detect status + Manual Override table
+    const isManualOverride = Boolean(appState.manual_pack_override);
+    const detBadge = document.getElementById("packDetectBadge");
+    const detBtn = document.getElementById("btnPackAutodetect");
+    if (detBadge) {
+      detBadge.className = "tag mono " + (isManualOverride ? "warn" : "ok");
+      detBadge.textContent = isManualOverride ? "MANUAL OVERRIDE" : "AUTO-DETECTED BY VIN";
+    }
+    if (detBtn) {
+      detBtn.className = "btn " + (isManualOverride ? "btn-primary" : "");
+      detBtn.textContent = isManualOverride ? "Return to Auto-Detect" : "Re-Detect VIN";
+    }
     const pq = packSearchQuery.trim().toLowerCase();
     const tbody = document.getElementById("oemTableBody");
     const covEl = document.getElementById("coverageBanner");
@@ -1751,21 +1761,28 @@
         appState.manufacturers.forEach(function (m) {
           (m.metadata.supported_makes || []).forEach(function (mk) { if (allMakes.indexOf(mk) === -1) allMakes.push(mk); });
         });
-        covEl.innerHTML = '<strong>' + appState.manufacturers.length + " Platform Packs Covering " + allMakes.length + ' Named Makes + Universal OBD-II Fallback:</strong> ' +
-          '<span class="muted">Includes shared-architecture coverage for Jaguar (JLR), Infiniti (Renault–Nissan), Lexus (Toyota), MINI (BMW), Polestar (Volvo), Acura (Honda), Genesis (HMG), Lincoln (Ford), Skoda/SEAT/Cupra (VAG), and universal 1996–2030+ OBD-II / OBDonUDS / ZEVonUDS fallback for every other vehicle.</span>';
-      } else if (rows.length) {
-        const names = rows.slice(0, 3).map(function (r) { return esc(r.metadata.name) + " (" + r.ecu_count + " ECUs · " + r.workflow_count + " procedures)"; }).join("; ");
-        covEl.innerHTML = '<span class="tag ok">COVERED</span> <strong>' + esc(packSearchQuery.trim()) + "</strong> matched " + rows.length + " platform pack(s): " + names;
+        covEl.innerHTML = '<strong>' + appState.manufacturers.length + " platform packs · " + allMakes.length + ' makes</strong> <span class="muted">&mdash; plus Universal 1996&ndash;2030+ OBD-II / OBDonUDS / ZEVonUDS for all other vehicles.</span>';
       } else {
-        const fb = appState.manufacturers.find(function (m) { return m.metadata.id === "generic_obd2"; });
-        covEl.innerHTML = '<span class="tag cobalt">UNIVERSAL OBD-II FALLBACK</span> No dedicated pack for <strong>' + esc(packSearchQuery.trim()) +
-          "</strong> — SafeBridge still connects automatically via <strong>Universal OBD-II / OBDonUDS / ZEVonUDS</strong> (" +
-          (fb ? fb.ecu_count + " standard ECUs · " + fb.workflow_count + " baseline service procedures" : "Mode 01–0A + ZEVonUDS") + ").";
+        covEl.innerHTML = '<span class="muted">Checking coverage via backend API…</span>';
+        api("/api/v1/coverage?q=" + encodeURIComponent(packSearchQuery.trim())).then(function (cov) {
+          if (packSearchQuery.trim().toLowerCase() !== pq) return;
+          if (cov.matches && cov.matches.length && cov.coverage_tier === "PLATFORM_PACK") {
+            const names = cov.matches.slice(0, 3).map(function (p) { return esc(p.name) + " (" + p.ecu_count + " ECUs · " + p.workflow_count + " procedures)"; }).join("; ");
+            covEl.innerHTML = '<span class="tag ok">COVERED</span> <strong>' + esc(cov.query) + "</strong> matched " + cov.matches.length + " pack(s): " + names;
+          } else {
+            covEl.innerHTML = '<span class="tag cobalt">UNIVERSAL OBD-II</span> <strong>' + esc(cov.query) + "</strong> connects automatically via Universal OBD-II / OBDonUDS / ZEVonUDS.";
+          }
+        }).catch(function () { /* keep table filter */ });
       }
     }
-    const displayRows = rows.length ? rows : appState.manufacturers.filter(function (m) { return m.metadata.id === "generic_obd2"; });
+    const activePackId = appState.scan.manufacturer_id;
+    const displayRows = (rows.length ? rows : appState.manufacturers.filter(function (m) { return m.metadata.id === "generic_obd2"; })).slice().sort(function (a, b) {
+      if (a.metadata.id === activePackId) return -1;
+      if (b.metadata.id === activePackId) return 1;
+      return 0;
+    });
     tbody.innerHTML = displayRows.map(function (m) {
-      const md = m.metadata, isAct = md.id === appState.scan.manufacturer_id;
+      const md = m.metadata, isAct = md.id === activePackId;
       const yrs = md.model_years ? (md.model_years[0] + "–" + md.model_years[1]) : "1996–2030";
       const makesHtml = (md.supported_makes && md.supported_makes.length)
         ? md.supported_makes.map(function (mk) { return '<span class="tag cobalt" style="margin:1px 2px 1px 0;">' + esc(mk) + "</span>"; }).join(" ")
@@ -1773,22 +1790,23 @@
       const srcs = (md.sources || []).map(function (s) {
         return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + "</a>";
       }).join(" &middot; ");
-      return '<tr><td><strong>' + esc(md.name) + '</strong> ' + (isAct ? '<span class="tag ok">ACTIVE</span>' : "") +
+      const actLbl = isAct ? (isManualOverride ? "Override Active" : "Auto-Detected") : "Override";
+      return '<tr><td><strong>' + esc(md.name) + '</strong> ' + (isAct ? ('<span class="tag ' + (isManualOverride ? "warn" : "ok") + '">' + (isManualOverride ? "OVERRIDE" : "AUTO") + "</span>") : "") +
         '<div class="muted" style="font-size:11px;">' + esc(md.generation || md.platform_code || "") + "</div>" +
         "</td><td>" + makesHtml +
         '</td><td class="mono">' + esc(yrs) +
         '</td><td class="mono">' + esc(md.wmi_prefixes.join(", ") || "ALL") +
         '</td><td class="mono">' + m.ecu_count + '</td><td class="mono">' + m.workflow_count +
         '</td><td>' + esc(fmtMux(md.default_mux_mode)) + '</td><td class="src-cell">' + srcs +
-        '</td><td><button class="btn sel-pack-btn" style="height:28px;padding:0 10px;" data-pid="' + esc(md.id) + '"' + (isAct ? " disabled" : "") + ">" + (isAct ? "Active" : "Load") + "</button></td></tr>";
+        '</td><td><button class="btn sel-pack-btn" style="height:28px;padding:0 10px;" title="Manual override for bench or VIN-less ECUs" data-pid="' + esc(md.id) + '"' + (isAct ? " disabled" : "") + ">" + actLbl + "</button></td></tr>";
     }).join("");
     tbody.querySelectorAll(".sel-pack-btn").forEach(function (b) {
       b.addEventListener("click", async function () {
         const pid = b.getAttribute("data-pid");
-        const r = await api("/api/v1/vehicle/select", { plugin_id: pid, explicit_platform: true });
+        const r = await api("/api/v1/vehicle/select", { plugin_id: pid, explicit_platform: true, manual_override: true });
         appState = r.state; channels = r.state.channels; liveBuffer = []; lastSeq = 0;
         selectedWfId = null; lastExecReceipt = null; renderAllStatic();
-        showToast("Loaded platform pack '" + pid + "'.", true);
+        showToast("Manual platform override active: " + pid + " (VIN preserved).", true);
       });
     });
   }
@@ -1872,42 +1890,47 @@
   }
 
   async function runUnifiedFirmwareInstall() {
+    if (!selectedFwFile) {
+      showToast("Choose a .sbfw or .bin firmware bundle first.", false);
+      return;
+    }
     const wrap = document.getElementById("fwProgressWrap");
     const fill = document.getElementById("fwProgFill");
     const stage = document.getElementById("fwProgStage");
     const pct = document.getElementById("fwProgPct");
     const list = document.getElementById("fwProgSteps");
     const btn = document.getElementById("btnOtaRun");
-    const fname = selectedFwFile ? selectedFwFile.name : "safebridge-bundle-v1.1.0.sbfw";
-    const fsize = selectedFwFile ? selectedFwFile.size : 524288;
+    const fname = selectedFwFile.name;
+    const fsize = selectedFwFile.size;
 
-    const steps = [
-      { p: 20, label: "1. Verifying bundle signature (" + fname + ")" },
-      { p: 50, label: "2. Flashing Wi-Fi Host (ESP32-C6) & unpacking bundled core" },
-      { p: 82, label: "3. Flashing Diagnostic Core (STM32H735 via AN2606 ROM)" },
-      { p: 100, label: "4. Readback verified & rebooted (ECU backups intact)" }
-    ];
     btn.disabled = true;
     wrap.classList.remove("hidden");
+    stage.textContent = "Uploading " + fname + " to adapter…";
+    pct.textContent = "10%";
+    fill.style.width = "10%";
+    list.innerHTML = '<li class="active">Sending bundle to backend installer…</li>';
 
-    for (let i = 0; i < steps.length; i++) {
-      stage.textContent = steps[i].label;
-      pct.textContent = steps[i].p + "%";
-      fill.style.width = steps[i].p + "%";
-      list.innerHTML = steps.map(function (s, idx) {
-        const cls = idx < i ? "done" : (idx === i ? "active" : "");
-        const mark = idx < i ? "✓ " : (idx === i ? "▶ " : "○ ");
-        return '<li class="' + cls + '">' + mark + esc(s.label) + "</li>";
-      }).join("");
-      await new Promise(function (res) { setTimeout(res, 380); });
+    try {
+      const r = await api("/api/v1/ota/install", { filename: fname, size_bytes: fsize });
+      if (!r.ok) {
+        stage.textContent = "Install Failed";
+        showToast(r.error || "Firmware install rejected.", false);
+        return;
+      }
+      const steps = r.steps || [];
+      appState = r.state;
+      list.innerHTML = steps.map(function (s) { return '<li class="done">✓ ' + esc(s.label) + "</li>"; }).join("");
+      stage.textContent = "Update Complete";
+      pct.textContent = "100%";
+      fill.style.width = "100%";
+      renderSettingsAndPacks();
+      showToast("Installed firmware bundle '" + fname + "' (Wi-Fi Host + Diagnostic Core updated).", true);
+    } catch (err) {
+      stage.textContent = "Install Error";
+      showToast(err.message || String(err), false);
+    } finally {
+      btn.disabled = false;
     }
-    const r = await api("/api/v1/ota/simulate", { filename: fname, size_bytes: fsize });
-    appState = r.state;
-    list.innerHTML = steps.map(function (s) { return '<li class="done">✓ ' + esc(s.label) + "</li>"; }).join("");
-    stage.textContent = "Update Complete";
-    btn.disabled = false;
-    renderSettingsAndPacks();
-    showToast("Installed firmware bundle '" + fname + "' (Wi-Fi Host + Diagnostic Core updated).", true);
   }
 
   function bindEvents() {
@@ -2210,6 +2233,12 @@
     document.getElementById("btnOtaRun").addEventListener("click", runUnifiedFirmwareInstall);
 
     // Global actions
+    document.getElementById("btnPackAutodetect").addEventListener("click", async function () {
+      const r = await api("/api/v1/vehicle/autodetect", {});
+      appState = r.state; channels = r.state.channels; liveBuffer = []; lastSeq = 0;
+      selectedWfId = null; lastExecReceipt = null; renderAllStatic();
+      showToast("Auto-detected platform '" + appState.scan.manufacturer_id + "' from VIN " + appState.scan.vin + ".", true);
+    });
     document.getElementById("btnRescan").addEventListener("click", async function () {
       appState = await api("/api/v1/state"); renderAllStatic(); showToast("Rescanned all vehicle ECUs.", true);
     });

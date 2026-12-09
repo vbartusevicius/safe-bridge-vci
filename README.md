@@ -8,7 +8,7 @@ SafeBridge VCI is a direct-plug SAE J1962 diagnostic interface and 100% offline 
 | :--- | :--- |
 | **Program Stage** | `STAGE_2_EVT_PROCUREMENT_AND_BRINGUP` (`0` physical units built — pre-EVT Gate Review: **`GO`**) |
 | **Hardware Platform** | `STM32H735VGT6` (550 MHz M7) + `ESP32-C6-MINI-1-N8` (Wi-Fi 6 / BLE 5.3) · `56.0 × 41.0 mm` 4-Layer PCB (`137` parts, `162` nets, `DRC = 0`) |
-| **Enclosure** | `76.4 × 46.0 × 26.0 mm` direct-plug PA12-FR (EVT) / PC-ABS UL94-V0 (PVT) clamshell (`Solids = 1`, `0.0 mm³` interference) |
+| **Enclosure** | `78.9 × 46.8 × 21.4 mm` 3-part Wide-Top Exo-Visor: Night Graphite base + Matte White flush optical core + glued `1.05 mm` Signal Orange U-Visor (`Solids = 1`, `0.0 mm³` interference) |
 | **Vehicle Coverage** | `37` OEM platform packs across `20` brand groups + `63` shared maintenance templates + universal `1996–2030+` OBD-II / OBDonUDS / ZEVonUDS |
 | **Offline Sovereignty** | Zero cloud serial activation, zero forced subscriptions — core OBD-II, J2534/D-PDU, SocketCAN, raw UDS & local workflows run offline |
 
@@ -59,8 +59,8 @@ Generated reproducibly from a single source of truth ([`hardware/product/spec.ya
 
 ![SafeBridge VCI Rev A 4-Layer PCB Top and Bottom Layout](docs/assets/pcb-rev-a-layout.png)
 
-### Parametric Direct-Plug Enclosure (`76.4 × 46.0 × 26.0 mm`)
-Parametric CadQuery clamshell ([`mechanical/cad/enclosure.py`](mechanical/cad/enclosure.py)) featuring 6-DOF PCB capture (`4× M2.5` blind bosses), J1962 strain-relief cradle ribs, flush rounded USB-C bezel, C-spring living-hinge cantilever button (`SW1`), opaque RGB LED baffles behind a `0.40 mm` diffuser skin, and a sealed `1.0 mm` acoustic diaphragm over the `4 kHz` buzzer (`Solids = 1`, `0.0 mm³` interference).
+### Parametric 3-Part Wide-Top Exo-Visor Enclosure (`78.9 × 46.8 × 21.4 mm`)
+Parametric CadQuery 3-part direct-plug enclosure ([`mechanical/cad/enclosure.py`](mechanical/cad/enclosure.py)) matching the authentic wide-top trapezoidal `OBD2-Shop 110169` SAE J1962 connector with **360° corpus crevice capture** (`1.56 mm` collar locked into the connector's `1.70 mm` retention groove — zero gap, zero pin load). Pairs a **Night Graphite** base chassis, a **Matte White** flush optical core (`0.45 mm` zero-epoxy white shine-through RGB diffuser skin, C-spring `SW1`, sealed `1.0 mm` `BZ1` diaphragm + Braun 3×3 dots, `4× M2.5` blind bosses), and a thin `1.05 mm` glued **Signal Orange (`#F05A1A`)** U-Visor (`Solids = 1`, `0.0 mm³` interference, flush top & rear wall).
 
 ![SafeBridge VCI Rev A Direct-Plug Enclosure Assembled and Exploded CAD](docs/assets/enclosure-rev-a-cad.png)
 

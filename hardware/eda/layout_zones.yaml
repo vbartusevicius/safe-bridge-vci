@@ -32,7 +32,7 @@ mechanical_anchors:
   # Fixed mechanical connectors & UI elements locked 1:1 to mechanical/cad/enclosure.py (Y_cad = -Y_kicad)
   # LED1, LED2, and SW1 share exact X = +24.4 mm axis; J2 stock TYPE-C-31-M-12 front tongue flush at X = +30.8 mm outer wall!
   J1:   {x: -25.0, y:   0.0, rot_deg:  90, side: "top", note: "SAE J1962 16-pin edge-straddle on -X (0.55mm edge clearance)"}
-  J2:   {x:  25.75, y:   9.0, rot_deg:  90, side: "top", note: "Real KiCad 10 16-pad flush USB-C (front lip at +29.92mm flush w/ 60.4mm enclosure; SH tabs 0.40mm inside edge!)"}
+  J2:   {x:  25.75, y:   9.0, rot_deg:  90, side: "top", note: "Real KiCad 10 16-pad flush USB-C (front lip at +30.10mm flush w/ 62.7mm Wide-Top Exo-Visor rear wall at +30.20mm)"}
   SW1:  {x:  24.4, y:   0.5, rot_deg:  90, side: "top", note: "XKB TS-1187A 4-pad tactile switch at X=+24.4mm under C-spring tab (rot=90 keeps 4 pads 1.35mm inside +X edge)"}
   LED1: {x:  24.4, y: -11.0, rot_deg:   0, side: "top", note: "RGB LED 1 (Power / VBAT Guard) aligned at X=+24.4mm right of U2 (Y_cad=+11.0)"}
   LED2: {x:  24.4, y:  -5.5, rot_deg:   0, side: "top", note: "RGB LED 2 (Bus / Write Armed) aligned at X=+24.4mm right of U2 (Y_cad=+5.5)"}

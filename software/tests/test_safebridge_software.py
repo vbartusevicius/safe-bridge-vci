@@ -406,3 +406,87 @@ def test_emissions_disable_operation_class_always_blocked() -> None:
     )
     ev = WriteGuard().evaluate_workflow(bad_wf, emu.read_telemetry())
     assert not ev.allowed and ev.deny_code == "EMISSIONS_DEFEAT_BLOCKED"
+
+
+def test_embedded_console_api_endpoints_and_strict_ota_install_validation() -> None:
+    """Verify embedded console endpoints (/telemetry, /workflows, /vault, /scan) and strict /ota/install."""
+    server, state = create_server("127.0.0.1", 0)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{port}"
+
+    def _get(path: str) -> dict:
+        with urllib.request.urlopen(f"{base}{path}") as r:
+            return json.loads(r.read().decode("utf-8"))
+
+    def _post(path: str, payload: dict) -> tuple[int, dict]:
+        req = urllib.request.Request(
+            f"{base}{path}",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as err:
+            return err.code, json.loads(err.read().decode("utf-8"))
+
+    try:
+        tel = _get("/api/v1/telemetry")
+        assert tel["vbat_mv"] >= 12400 and isinstance(tel["write_allowed"], bool)
+
+        wfs = _get("/api/v1/workflows")["workflows"]
+        assert len(wfs) >= 10 and all("checks" in w and "allowed" in w for w in wfs)
+
+        st_scan, scan = _post("/api/v1/scan", {})
+        assert st_scan == 200 and scan["ok"] and isinstance(scan["dtcs"], list)
+
+        vault = _get("/api/v1/vault")
+        assert isinstance(vault["snapshots"], list)
+
+        # /api/v1/ota/install must reject empty/missing firmware bundle (no fabricated mock filename!)
+        st_bad, bad = _post("/api/v1/ota/install", {"filename": "", "size_bytes": 0})
+        assert st_bad == 400 and not bad["ok"]
+
+        st_ok, ok = _post("/api/v1/ota/install", {"filename": "safebridge-v1.1.0.sbfw", "size_bytes": 262144})
+        assert st_ok == 200 and ok["ok"] and len(ok["steps"]) == 4 and ok["steps"][-1]["pct"] == 100
+
+        # Auto-detect first vs manual pack override (must preserve connected VIN & restore on /vehicle/autodetect)
+        st0 = _get("/api/v1/state")
+        orig_vin = st0["scan"]["vin"]
+        orig_pack = st0["scan"]["manufacturer_id"]
+        assert st0["manual_pack_override"] is False
+        alt_pack = next(m["metadata"]["id"] for m in st0["manufacturers"] if m["metadata"]["id"] != orig_pack)
+
+        st_ov, ov = _post(
+            "/api/v1/vehicle/select",
+            {"plugin_id": alt_pack, "explicit_platform": True, "manual_override": True},
+        )
+        assert st_ov == 200 and ov["state"]["manual_pack_override"] is True
+        assert ov["state"]["scan"]["manufacturer_id"] == alt_pack
+        assert ov["state"]["scan"]["vin"] == orig_vin
+
+        st_auto, auto = _post("/api/v1/vehicle/autodetect", {})
+        assert st_auto == 200 and auto["state"]["manual_pack_override"] is False
+        assert auto["state"]["scan"]["manufacturer_id"] == orig_pack
+        assert auto["state"]["scan"]["vin"] == orig_vin
+    finally:
+        state.stop()
+        server.shutdown()
+        server.server_close()
+
+
+def test_frontends_contain_zero_hardcoded_mocks() -> None:
+    """Guard against hardcoded workflow arrays, DEMO fallback banners, or client-side fake OTA loops."""
+    repo_root = Path(__file__).resolve().parents[2]
+    emb_js = (repo_root / "webui" / "src" / "app.js").read_text(encoding="utf-8")
+    assert "const WORKFLOWS" not in emb_js, "webui/src/app.js must fetch workflows from /api/v1/workflows"
+    assert "OFFLINE / DEMO" not in emb_js, "webui/src/app.js must not show fake DEMO label"
+    assert "/api/v1/workflows" in emb_js and "/api/v1/vault" in emb_js
+
+    comp_js = (repo_root / "software" / "webui" / "app.js").read_text(encoding="utf-8")
+    assert "/api/v1/ota/simulate" not in comp_js, "Companion UI must call /api/v1/ota/install, not simulate"
+    assert "/api/v1/ota/install" in comp_js
+    assert "/api/v1/coverage" in comp_js

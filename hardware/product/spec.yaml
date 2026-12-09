@@ -7,14 +7,15 @@ product:
 
 mechanical:
   enclosure_mm:
-    length_incl_shroud: 76.4
-    body_length: 60.4
-    j1962_shroud_protrusion: 16.0
-    width: 46.0
-    height: 26.0
+    length_incl_shroud: 78.9
+    body_length: 62.7
+    j1962_shroud_protrusion: 16.2
+    width: 46.8
+    height: 21.4
     wall_thickness: 2.0
+    floor_thickness: 1.4
     pcb_x_clearance_per_side: 0.2
-    material: "PA12-FR (MJF EVT, UL94-V0) / PC-ABS UL94-V0 (PVT)"
+    material: "3-Part Multi-Color: Night Graphite Base (PA12-FR/PETG-CF) + Matte White Optical Core (0.45 mm RGB diffuser) + 1.05 mm Glued Signal Orange U-Visor (#F05A1A)"
     pcb_mounting_hole_dia: 2.7
     pcb_mounting_pitch_x: 49.0
     pcb_mounting_pitch_y: 34.0

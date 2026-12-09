@@ -115,6 +115,7 @@ class SafeBridgeAppState:
             wfs.append({"definition": asdict(wf), "evaluation": asdict(ev)})
         return {
             "transport": self.emulator.transport_name(),
+            "manual_pack_override": self.emulator.manual_pack_override(),
             "passthrough": self.emulator.passthrough_status(),
             "settings": self.emulator.get_settings(),
             "scenario": self.drive_sim.scenario.value,
@@ -165,6 +166,47 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
 
             if path == "/api/v1/state":
                 self._send_json(app_state.state_payload())
+                return
+            if path == "/api/v1/telemetry":
+                tel = app_state.emulator.read_telemetry()
+                cfg = app_state.emulator.get_settings()
+                min_v_mv = int(round(float(cfg.get("write_guard_min_v", 12.4)) * 1000))
+                write_ok = (
+                    tel.vbat_mv >= min_v_mv
+                    and tel.vbat_sag_mv_per_100ms <= 300
+                    and tel.ripple_mv_pp <= 500
+                    and tel.speed_kmh == 0
+                    and tel.ignition_on
+                    and tel.board_temp_c <= 75
+                )
+                self._send_json({
+                    "vbat_mv": tel.vbat_mv,
+                    "ripple_mv": tel.ripple_mv_pp,
+                    "speed_kmh": tel.speed_kmh,
+                    "temp_c": tel.board_temp_c,
+                    "write_allowed": write_ok,
+                    "relay_mux": tel.relay_mux.value,
+                })
+                return
+            if path == "/api/v1/workflows":
+                plugin = app_state.emulator.active_plugin()
+                items = []
+                for wf in plugin.workflows():
+                    ev = app_state.emulator.evaluate_workflow(wf.id)
+                    items.append({
+                        "id": wf.id,
+                        "title": wf.title,
+                        "summary": wf.summary,
+                        "category": wf.category,
+                        "ecu_address": wf.ecu_address,
+                        "allowed": ev.allowed,
+                        "deny_code": ev.deny_code,
+                        "checks": [asdict(c) for c in ev.checks],
+                    })
+                self._send_json({"workflows": items})
+                return
+            if path == "/api/v1/vault":
+                self._send_json({"snapshots": [asdict(s) for s in app_state.emulator.list_snapshots()]})
                 return
             if path == "/api/v1/coverage":
                 q = qs.get("q", [""])[0]
@@ -254,7 +296,10 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
                         str(body.get("plugin_id", "vag")),
                         custom_vin=body.get("vin") or None,
                         explicit_platform=bool(body.get("explicit_platform", False)),
+                        manual_override=bool(body.get("manual_override", False)),
                     )
+                elif self.path == "/api/v1/vehicle/autodetect":
+                    emu.autodetect_vehicle()
                 elif self.path == "/api/v1/drive/scenario":
                     sc = DriveScenario(str(body["scenario"]))
                     app_state.drive_sim.set_scenario(sc)
@@ -321,10 +366,28 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
                         str(body.get("description", "Injected Bench Test Fault")),
                         bool(body.get("mil_on", True)),
                     )
+                elif self.path == "/api/v1/scan":
+                    scan = emu.scan_vehicle()
+                    flat_dtcs = [
+                        {
+                            "ecu": ecu.descriptor.short_code,
+                            "code": d.code,
+                            "ftb": d.failure_type,
+                            "status": d.severity.value,
+                            "desc": d.description,
+                        }
+                        for ecu in scan.ecus
+                        for d in ecu.dtcs
+                    ]
+                    self._send_json({"ok": True, "vin": scan.vin, "model": scan.model_name, "dtcs": flat_dtcs})
+                    return
                 elif self.path == "/api/v1/dtcs/clear":
                     emu.clear_dtcs(body.get("ecu_address"))
                 elif self.path == "/api/v1/mux":
-                    emu.set_relay_mux(RelayMuxMode(str(body["mode"])))
+                    raw_mode = body["mode"]
+                    mux_by_idx = list(RelayMuxMode)
+                    mode = mux_by_idx[int(raw_mode)] if isinstance(raw_mode, int) else RelayMuxMode(str(raw_mode))
+                    emu.set_relay_mux(mode)
                 elif self.path == "/api/v1/simulator/seed_spin":
                     rec_id = app_state.recorder.seed_sample_road_spin(emu.active_plugin(), emu.scan_vehicle().vin)
                     self._send_json({"ok": True, "recording_id": rec_id, "state": app_state.state_payload()})
@@ -402,13 +465,35 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
                     tok = emu.expected_demo_token(str(body["ecu_address"]))
                     self._send_json({"ok": True, "token": tok, "state": app_state.state_payload()})
                     return
-                elif self.path == "/api/v1/ota/simulate":
-                    fname = str(body.get("filename", "safebridge-bundle-v1.1.0.sbfw"))
-                    size_b = int(body.get("size_bytes", 524288))
+                elif self.path in ("/api/v1/ota/install", "/api/v1/ota/simulate"):
+                    fname = str(body.get("filename", "")).strip()
+                    size_b = int(body.get("size_bytes", 0))
+                    if self.path == "/api/v1/ota/install":
+                        if not fname or size_b <= 0:
+                            self._send_json(
+                                {"ok": False, "error": "Select a non-empty .sbfw or .bin firmware bundle first."},
+                                status=HTTPStatus.BAD_REQUEST,
+                            )
+                            return
+                    else:
+                        fname = fname or "safebridge-bundle-v1.1.0.sbfw"
+                        size_b = size_b or 524288
                     trace = emu.simulate_stm32_an2606_ota(size_b)
+                    steps = [
+                        {"pct": 25, "label": f"Verified bundle ({fname}, {size_b} B)"},
+                        {"pct": 55, "label": "Updated Wi-Fi Host (ESP32-C6) & unpacked core"},
+                        {"pct": 85, "label": f"Flashed Diagnostic Core (STM32H735 AN2606 · {len(trace)} steps)"},
+                        {"pct": 100, "label": "Readback verified & rebooted (backups intact)"},
+                    ]
                     emu._settings["esp32_fw_version"] = "1.1.0-bundle"
                     emu._settings["stm32_fw_version"] = "1.1.0-bundle"
-                    self._send_json({"ok": True, "filename": fname, "trace": trace, "state": app_state.state_payload()})
+                    self._send_json({
+                        "ok": True,
+                        "filename": fname,
+                        "steps": steps,
+                        "trace": trace,
+                        "state": app_state.state_payload(),
+                    })
                     return
                 else:
                     self.send_error(HTTPStatus.NOT_FOUND)

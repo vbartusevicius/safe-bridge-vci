@@ -1,7 +1,7 @@
 # System Architecture Specification (Rev A)
 
 **Product:** `SafeBridge VCI` — Universal Anti-Brick OBD-II VCI & Guided Part-Replacer
-**Form Factor:** Direct-plug J1962 OBD-II dongle (`76.4 × 46.0 × 26.0 mm`) with flush USB-C + Wi-Fi 6 / BLE 5.3
+**Form Factor:** Ultra-slim 3-part Wide-Top Exo-Visor direct-plug J1962 OBD-II VCI (`78.9 × 46.8 × 21.4 mm`) with flush USB-C + Wi-Fi 6 / BLE 5.3
 **Last Updated:** 2026-12-07
 **Status:** Stage-1 Locked & Gate-Reviewed (`GO` for unbranded EVT-5) → Stage-2 EVT Procurement & Bench Bring-Up *(SSOT: `hardware/product/spec.yaml`)*
 
@@ -25,7 +25,7 @@
 3. **Hardware-Enforced Anti-Brick, Stationary-Write & EV-Safe Guarantees:**
    - **Real-Time VBAT & Ripple Monitor:** Load-switched precision voltage divider + 16-bit ADC sampling Pin 16 (`VBAT`, 6 V–32 V rated for 12 V and 24 V vehicles).
    - **Write-Interlock & Stationary-Only Policy:** Firmware refuses ECU coding/flashing/actuation commands if `VBAT < 12.4 V`, if voltage sag exceeds `> 0.3 V / 100 ms`, OR if vehicle speed `> 0 km/h` (hard safety guard for EU PLD 2024/2853 & stationary-use compliance).
-   - **Physical User Feedback:** 2× addressable RGB status LEDs (`LED1`, `LED2` behind opaque light-baffle tubes and `0.40 mm` diffuser skin) + 4 kHz miniature piezo buzzer (`BZ1` under sealed `1.0 mm` blind diaphragm) alerting immediately to voltage sag during active flashing.
+   - **Physical User Feedback:** 2× addressable RGB status LEDs (`LED1`, `LED2` behind Matte White light-baffle tubes and `0.45 mm` sealed white shine-through diffuser skin — zero epoxy) + 4 kHz miniature piezo buzzer (`BZ1` under sealed `1.0 mm` blind diaphragm + Braun 3×3 cosmetic dots) alerting immediately to voltage sag during active flashing.
    - **Onboard Snapshot Vault:** Dedicated **16 MB SPI NOR Flash (`W25Q128JVSIQ` Basic on `SPI4`)** (non-volatile, immune to host PC/phone crash) storing pre-write ECU coding / As-Built / adaptation snapshots indexed by VIN + ECU address + UTC timestamp + CRC-32 / SHA-256 checksum.
    - **EV-Safe Ultra-Low Sleep (`< 0.50 mA` hard limit, `< 0.20 mA` design target at 12.6 V):** Load-switched protocol front-end rails + wireless radio shutdown (`P3V3_ESP = 0 µA`) on ignition-off / bus-inactivity timeout so leaving the unit plugged into an EV (e.g., Kia EV6 / Ioniq 5) never depletes the 12 V auxiliary battery.
 
@@ -58,7 +58,7 @@
 
 ## 3. Compute & Radio Architecture (Locked Rev A Dual-Domain Split)
 
-To guarantee deterministic automotive bus timing (eliminating USB/BLE jitter and mid-flash bricking seen on cheap dongles) while fitting a `76.4 × 46.0 × 26.0 mm` direct-plug envelope, Rev A implements a **two-chip real-time + wireless split**:
+To guarantee deterministic automotive bus timing (eliminating USB/BLE jitter and mid-flash bricking seen on cheap dongles) while fitting an ultra-slim `78.9 × 46.8 × 21.4 mm` direct-plug envelope, Rev A implements a **two-chip real-time + wireless split**:
 
 1. **Real-Time Automotive Protocol MCU (`U1` — `STM32H735VGT6`, LQFP-100):**
    - **Specs:** 550 MHz Cortex-M7, 1 MB Flash, 564 KB SRAM, **hardware crypto (`CRYP` AES-GCM / `HASH` / `PKA`)** for DoIP TLS 1.3 & EU CRA secure boot, **3× native FDCAN (up to 8 Mbps)**, **10/100 RMII Ethernet MAC** (paired with `LAN8742AI-CZ-TR` industrial PHY), embedded USB OTG FS, multi-UART for K/L-Line & AN2606 OTA, and **16 MB SPI4 Snapshot Vault (`W25Q128JVSIQ`)**.
@@ -100,5 +100,5 @@ All Stage-1 EE, CAD, and firmware digital gates passed (`product/reviews/gate-st
 2. **DoIP 100BASE-TX & `50 MHz` `REFCLKO`:** Verify `LAN8742AI` (`U6.14`) → `PA1` clock integrity and 100BASE-TX eye diagram through `G6K-2F-Y` relay contacts.
 3. **ISO 7637-2 & Thermal Rise:** Verify Pulse 5b clamping and steady-state enclosure ΔT under simultaneous DoIP + CAN-FD load.
 4. **Wireless Dual-MCU OTA:** Verify `ESP32-C6` → `STM32H735` AN2606 flashing over `USART1` (`PA9`/`PA10`) + `TC2030` SWD access.
-5. **Physical PA12-FR Enclosure Fit:** Verify `J1962` snout retention, flush USB-C insertion, `SW1` C-spring click life, `LED1`/`LED2` visibility through `0.40 mm` skin, `BZ1` 4 kHz SPL through `1.0 mm` diaphragm, and M2.5 blind boss torque.
+5. **Physical 3-Part Wide-Top Exo-Visor Fit:** Verify `OBD2-Shop 110169` 360° `1.70 mm` crevice retention, flush USB-C insertion, `SW1` C-spring click life, `LED1`/`LED2` visibility through the `0.45 mm` Matte White diffuser skin, `BZ1` 4 kHz SPL through `1.0 mm` diaphragm, `1.05 mm` Signal Orange U-Visor bonding, and M2.5 blind boss torque.
 6. **CAN1 Termination A/B Test:** Compare real-vehicle HS-CAN loading with `R8/R9` 120 Ω populated vs. depopulated on 2 of 5 EVT boards.

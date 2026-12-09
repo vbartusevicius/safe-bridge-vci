@@ -60,17 +60,17 @@ Using 3 miniature SMD DPDT signal relays (`10.0 × 6.5 × 5.2 mm` each) cleanly 
 | Operating State | Active Rails / Blocks | Est. Current @ 12.6 V | Power Dissipation | Compliance vs. Target |
 | :--- | :--- | :--- | :--- | :--- |
 | **EV Deep Sleep** (IGN off / bus idle) | `U12` Always-on LDO (`5 µA`) + `STM32H735` STOP/STANDBY (`35 µA`) + `TJA1462A` ×3 Standby (`6 µA`) + `TPS54360B` Shutdown (`2 µA`) + load-switched VBAT divider (`0 µA` off) + TVS leakage | **`< 0.20 mA`** design target (`< 0.50 mA` hard limit, **to be proven on EVT bench**) | `< 2.5 mW` | **Target PASS** (Stage-2 `bench/results/` gate) |
-| **Wireless Scan** (CAN-FD + Wi-Fi/BLE) | `STM32H735` + `ESP32-C6-MINI-1-N8` + 1× CAN-FD + RGB LEDs | `~140–220 mA` (est.) | `~1.8–2.8 W` | Acceptable (`ΔT < 22 °C` est. inside 76.4×46×26 mm shell) |
+| **Wireless Scan** (CAN-FD + Wi-Fi/BLE) | `STM32H735` + `ESP32-C6-MINI-1-N8` + 1× CAN-FD + RGB LEDs | `~140–220 mA` (est.) | `~1.8–2.8 W` | Acceptable (`ΔT < 22 °C` est. inside 78.9×46.8×21.4 mm shell) |
 | **Wired J2534 DoIP Flash** (Worst-Case Continuous) | `STM32H735` 550 MHz + `LAN8742AI` + 2× `G6K-2F-Y` coils (`40 mA`) + `W25Q256` + USB (`ESP32-C6` powered OFF = `0 µA`) | `~160–210 mA` (est.) | `~2.0–2.6 W` | **Target PASS** (`< 2.8 W` worst-case; verify thermal rise on EVT bench) |
 
 ---
 
 ## 4. Direct-Plug Mechanical Envelope (Locked Rev A CAD)
 
-- **Outer Housing Dimensions:** **`76.4 mm (L: 60.4 mm main body + 16.0 mm SAE J1962 shroud) × 46.0 mm (W) × 26.0 mm (H)`** (`2.0 mm` wall, PA12-FR UL94-V0 MJF for EVT / PC-ABS UL94-V0 injection mold for PVT), housing the **4-layer FR4 PCB (`56.0 × 41.0 × 1.6 mm`, `1.8 mm` corner fillets)** with clean RF keepout for the `ESP32-C6-MINI-1` PCB antenna along the `+Y` edge away from vehicle sheet metal.
-- **USB-C Placement:** Flush rounded pill/stadium cutout (`10.0 × 4.0 mm`) on the `+X` rear wall aligned 1:1 with overhanging `J2` (`TYPE-C-31-M-12`), allowing short-barrel USB-C cables to mate cleanly.
-- **PCB Retention & Strain Relief:** 6-DOF clamshell boss capture + 4× `M2.5 × 14 mm` screws entering `bottom_shell` counterbores through PCB `MH1–MH4` into `top_shell` blind bosses + dual internal cradle ribs bracing the J1962 connector body directly against the housing.
-- **Enclosed User Interface on Top Shell (`+Z`):**
-  - **2× addressable RGB status LEDs (`LED1`, `LED2` — `SK6805-EC20`)** behind opaque cylindrical light-baffle tubes terminating at a `0.40 mm` translucent diffuser skin (zero dust openings).
+- **Outer Housing Dimensions:** **`78.9 mm (L: 62.7 mm main body + 16.2 mm SAE J1962 wide-top snout) × 46.8 mm (W) × 21.4 mm (H)`** — 3-part Wide-Top Exo-Visor (`Night Graphite` lower chassis + `Matte White` flush optical core + `1.05 mm` glued `Signal Orange #F05A1A` U-Visor), housing the **4-layer FR4 PCB (`56.0 × 41.0 × 1.6 mm`, `1.8 mm` corner fillets)** with clean RF keepout for the `ESP32-C6-MINI-1` PCB antenna along the `+Y` edge away from vehicle sheet metal.
+- **USB-C Placement:** Flush rounded pill/stadium cutout (`10.0 × 4.0 mm` with `0.65 mm` blind-mate bevel) on the `+X` rear wall aligned 1:1 with overhanging `J2` (`TYPE-C-31-M-12`), allowing short-barrel USB-C cables to mate cleanly.
+- **PCB Retention & 360° J1962 Corpus Capture:** 6-DOF boss capture (`4× M2.5` screws entering `bottom_shell` counterbores through PCB `MH1–MH4` into `top_shell` blind bosses) + **`1.56 mm` 360° enclosure collar clamping directly into `OBD2-Shop 110169`'s `1.70 mm` corpus retention crevice** (`34.0 × 14.5 mm` floor, `2.60 mm` rear flange) so 100% of plug/unplug loads transfer into the corpus with zero load on solder pins.
+- **Enclosed User Interface on Flush Matte White Top (`+Z = 21.40 mm`):**
+  - **2× addressable RGB status LEDs (`LED1`, `LED2` — `SK6805-EC20`)** behind Matte White cylindrical light-baffle tubes terminating at a **`0.45 mm` sealed white shine-through diffuser skin** (true-color RGB, zero epoxy, zero dust openings).
   - **1× recessed tactile Wake/Recovery button (`SW1`)** actuated via an integrated C-shaped living-hinge cantilever spring tab (`0.80 mm` flexure, `<= 2.5%` peak strain, `0.5 mm` anti-snag recess).
   - **1× 4 kHz piezo buzzer (`BZ1`)** beneath a sealed internal `1.0 mm` blind acoustic diaphragm (zero dust/moisture slots).

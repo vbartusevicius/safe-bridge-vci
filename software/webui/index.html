@@ -244,7 +244,7 @@
         <div class="page-head">
           <div>
             <h1>Part Replacement &amp; Calibration</h1>
-            <p class="muted">Select a procedure, enter replacement values if required, verify live preconditions, and run with automatic pre-write backup.</p>
+            <p class="muted">Verify preconditions, auto-backup current coding, and run guided calibrations.</p>
           </div>
         </div>
         <div class="replace-split">
@@ -266,7 +266,7 @@
         <div class="page-head">
           <div>
             <h1>ECU Backups</h1>
-            <p class="muted">Integrity-checked (CRC-32 + SHA-256) ECU coding backups with VIN &amp; hardware-part verification.</p>
+            <p class="muted">CRC-32 &amp; SHA-256 verified coding backups with 1-click restore.</p>
           </div>
           <div class="btn-row">
             <input type="file" id="backupFileInput" accept=".json,.sbbak,.sbbak.json" class="hidden" />
@@ -275,7 +275,7 @@
         </div>
 
         <div id="backupDropzone" class="dropzone">
-          <span>Drop a <code>.sbbak.json</code> backup file here to verify checksum, VIN match, and coding diff &mdash; or click <strong>Upload Backup File</strong>.</span>
+          <span>Drop a <code>.sbbak.json</code> backup here to verify &amp; restore &mdash; or click <strong>Upload Backup File</strong>.</span>
         </div>
 
         <div id="uploadReviewCard" class="card hidden"></div>
@@ -293,7 +293,7 @@
         <div class="page-head">
           <div>
             <h1>Settings</h1>
-            <p class="muted">Configure wireless connectivity, USB-C pass-through, safety thresholds, unified firmware updates, and inspect installed vehicle packs.</p>
+            <p class="muted">Wireless links, USB-C pass-through, safety guards, firmware, and vehicle packs.</p>
           </div>
           <div class="seg-group" role="tablist" aria-label="Settings sections">
             <button class="seg-btn active" data-settab="adapter">Adapter Configuration</button>
@@ -308,7 +308,7 @@
                 <h2>Wi-Fi</h2>
                 <label class="switch-lbl"><input type="checkbox" id="cfgWifiOn" checked /><span class="sw-track"></span><span>Enabled</span></label>
               </div>
-              <p class="muted">Direct hotspot in the car, or join your garage Wi-Fi router in Client mode.</p>
+              <p class="muted">In-car hotspot or workshop Wi-Fi client.</p>
               <div class="set-form">
                 <label>Mode
                   <select id="cfgWifiMode" class="ctrl-select">
@@ -367,7 +367,7 @@
                 <h2>Bluetooth (BLE 5.3)</h2>
                 <label class="switch-lbl"><input type="checkbox" id="cfgBleOn" checked /><span class="sw-track"></span><span>Enabled</span></label>
               </div>
-              <p class="muted">Used for 1-tap phone discovery &amp; Wi-Fi handoff, quick DTC notifications, and ultra-low-power battery alerts while Wi-Fi is off. Disable if using USB-C/Wi-Fi only.</p>
+              <p class="muted">1-tap discovery and low-power battery alerts.</p>
               <div class="set-form">
                 <label>Advertised Name
                   <input id="cfgBleName" class="ctrl-input" value="SafeBridge VCI" />
@@ -386,7 +386,7 @@
                 <h2>USB-C &amp; Pass-Through</h2>
                 <span class="tag ok" id="cfgUsbStatus">USB-C Ready</span>
               </div>
-              <p class="muted">Switch USB-C between standalone diagnostics and transparent J2534 / DoIP OEM dealer software.</p>
+              <p class="muted">Standalone diagnostics or OEM J2534 / DoIP pass-through.</p>
               <div class="set-form">
                 <label>USB-C Operating Mode
                   <select id="cfgUsbMode" class="ctrl-select">
@@ -432,7 +432,7 @@
                 <h2>Firmware Update</h2>
                 <span class="tag ok mono" id="cfgFwVer">v1.0.0-evt</span>
               </div>
-              <p class="muted">Upload a single <code>.sbfw</code> firmware bundle &mdash; updates the Wi-Fi host and automatically flashes the bundled diagnostic core (ECU backups are untouched).</p>
+              <p class="muted">Upload a <code>.sbfw</code> bundle to update both cores (backups stay intact).</p>
               <div class="meta-grid mono">
                 <div class="meta-cell"><label>Wi-Fi Host (ESP32-C6)</label><strong id="cfgEspVer">1.0.0-evt</strong></div>
                 <div class="meta-cell"><label>Diagnostic Core (STM32H735)</label><strong id="cfgStmVer">1.0.0-evt</strong></div>
@@ -456,7 +456,7 @@
                 <h2>OBD-II Bus Routing</h2>
                 <label class="switch-lbl"><input type="checkbox" id="cfgBusAuto" checked /><span class="sw-track"></span><span>Auto-Detect</span></label>
               </div>
-              <p class="muted">Auto-Detect probes CAN-FD, DoIP Pin 8, and SW-CAN automatically on plug-in &mdash; no manual pre-check needed. Uncheck only for custom bench harnesses.</p>
+              <p class="muted">Automatically probes CAN-FD, DoIP Pin 8, and SW-CAN on plug-in.</p>
               <div id="muxAutoNote" class="code-box mono" style="margin-top:10px;">Auto-Detect Active &middot; Currently using: CAN-FD (Standard)</div>
               <div id="muxManualWrap" class="hidden" style="margin-top:10px;">
                 <div id="muxGrid" class="mux-grid"></div>
@@ -474,15 +474,19 @@
           <div class="card">
             <div class="page-head" style="margin-bottom:12px;">
               <div>
-                <h2>Installed Manufacturer Packs &amp; Coverage Finder</h2>
-                <p class="muted">Type any car make (e.g. Jaguar, Infiniti, Lexus, MINI, Skoda, Polestar, Opel) or a 17-char VIN to check platform or Universal OBD-II fallback coverage.</p>
+                <h2>Vehicle Packs &amp; Manual Override</h2>
+                <p class="muted">Auto-detected from VIN on plug-in. Use Manual Override only for bench or VIN-less ECUs.</p>
               </div>
-              <input id="packSearchInput" class="ctrl-input" type="search" placeholder="Search make (Jaguar, Infiniti, Lexus...) or 17-char VIN..." style="width:340px;" />
+              <div class="btn-row">
+                <span id="packDetectBadge" class="tag ok mono">AUTO-DETECTED BY VIN</span>
+                <button id="btnPackAutodetect" class="btn">Re-Detect VIN</button>
+                <input id="packSearchInput" class="ctrl-input" type="search" placeholder="Search make or 17-char VIN..." style="width:260px;" />
+              </div>
             </div>
             <div id="coverageBanner" class="code-box" style="margin-bottom:12px;"></div>
             <div style="overflow-x:auto;">
               <table class="data-tbl">
-                <thead><tr><th>Manufacturer &amp; Platform</th><th>Covered Makes</th><th>Model Years</th><th>VIN Prefixes</th><th>ECUs</th><th>Procedures</th><th>Default Bus</th><th>Verified Engineering Sources</th><th>Action</th></tr></thead>
+                <thead><tr><th>Manufacturer &amp; Platform</th><th>Covered Makes</th><th>Model Years</th><th>VIN Prefixes</th><th>ECUs</th><th>Procedures</th><th>Default Bus</th><th>Verified Engineering Sources</th><th>Override</th></tr></thead>
                 <tbody id="oemTableBody"></tbody>
               </table>
             </div>

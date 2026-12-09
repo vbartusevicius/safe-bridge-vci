@@ -302,7 +302,7 @@ def main() -> int:
         w.writerows(elsewhere_rows)
 
     # 5. Copy verified enclosure STEP files ONLY (single CAD format + exploded_view.step — no duplicate STLs!)
-    for fname in ("bottom_shell.step", "top_shell.step", "j1962_plug.step", "exploded_view.step"):
+    for fname in ("bottom_shell.step", "top_shell.step", "orange_visor.step", "j1962_plug.step", "exploded_view.step"):
         src = MECH_BUILD / fname
         if src.is_file():
             shutil.copy2(src, ENCL_DIR / fname)
@@ -331,9 +331,9 @@ No external debug cables or pogo tools are required for bring-up:
 - **`USB_MUX_SEL = 1` (Driven by `U1` `PE1`):** `J2` USB-C switches directly to **`U1` (`STM32H735` `PA11`/`PA12`)** for deterministic wired J2534 / D-PDU / DoIP pass-through (`U2` can be powered OFF at `0 µA`).
 - **Recovery back to `U2`:** Hold `SW1` on USB-C plug-in (or command `U1` to pull `PE1 = LOW`) to switch USB-C back to `U2`.
 
-## 4. Enclosure 3D Print (`enclosure/` — STEP Only, JLC3DP / MJF)
-- Print **`enclosure/bottom_shell.step`** and **`enclosure/top_shell.step`** in **PA12-FR (UL94-V0 flame-retardant MJF nylon)** (`76.4 × 46.0 × 26.0 mm` assembled envelope).
-- Inspect exploded assembly stackup in **`enclosure/exploded_view.step`** (plus `enclosure/j1962_plug.step` reference snout).
+## 4. Enclosure 3D Print (`enclosure/` — STEP Only, 3-Part Wide-Top Exo-Visor)
+- Print **`enclosure/bottom_shell.step`** (**Night Graphite** PA12-FR / PETG-CF), **`enclosure/top_shell.step`** (**Matte White** optical core with `0.45 mm` zero-epoxy RGB diffuser skin), and **`enclosure/orange_visor.step`** (**Signal Orange `#F05A1A`** thin `1.05 mm` glued U-Visor; run `mechanical/cad/enclosure.py --unbranded` for LEG-7 unbranded commercial EVT prints) — ultra-slim **`78.9 × 46.8 × 21.4 mm`** assembled envelope with 360° `OBD2-Shop 110169` corpus crevice lock (`1.70 mm` groove).
+- Inspect exploded assembly stackup in **`enclosure/exploded_view.step`** (plus `enclosure/j1962_plug.step` reference OBD2-Shop 110169 wide-top corpus).
 """
     (REL_DIR / "README.md").write_text(readme, encoding="utf-8")
 

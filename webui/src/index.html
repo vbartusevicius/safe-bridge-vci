@@ -54,20 +54,17 @@
       <div class="row">
         <div>
           <h2>Vehicle Fault Scan</h2>
-          <p class="muted">OBD-II, UDS, OBDonUDS &amp; ZEVonUDS across CAN-FD, DoIP, K/L-Line, J1850 &amp; SW-CAN.</p>
+          <p class="muted">Read and clear active DTCs over CAN-FD, DoIP, K/L-Line, J1850 &amp; SW-CAN.</p>
         </div>
         <div class="actions">
-          <button id="btnScan" class="primary">Full System Scan</button>
+          <button id="btnScan" class="primary">Scan Vehicle</button>
           <button id="btnClearDtc" class="danger">Clear DTCs</button>
         </div>
-      </div>
-      <div class="info-well" id="covSummary">
-        <strong>37 Platform Packs + Universal OBD-II Fallback:</strong> Volvo/Polestar, VW/Audi/Skoda/SEAT/Cupra, Porsche, BMW/MINI, Mercedes-Benz, Ford/Lincoln, GM/Opel, Hyundai/Kia/Genesis, Toyota/Lexus, Jeep/Fiat/Alfa/Peugeot/Citro&euml;n/DS, Jaguar/Land Rover, Honda/Acura, Subaru, Mazda, Renault/Dacia/Nissan/Infiniti, Tesla, BYD, MG, Suzuki, Mitsubishi &mdash; plus universal 1996&ndash;2030+ OBD-II / ZEVonUDS for all other makes.
       </div>
       <div class="tbl-wrap">
         <table class="data-table">
           <thead><tr><th>ECU</th><th>Code</th><th>FTB</th><th>Status</th><th>Description</th></tr></thead>
-          <tbody id="dtcBody"><tr><td colspan="5" class="muted">No scan run yet. Plug into J1962 DLC and press Full System Scan.</td></tr></tbody>
+          <tbody id="dtcBody"><tr><td colspan="5" class="muted">Plug into OBD-II port and click Scan Vehicle.</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -75,26 +72,26 @@
     <section id="tab-replace" class="panel">
       <div class="row">
         <div>
-          <h2>Guided Part Replacement</h2>
-          <p class="muted">Every write enforces VBAT &ge; 12.4 V, 0 km/h stationary lock, and automatic pre-write ECU backup.</p>
+          <h2>Part Replacement</h2>
+          <p class="muted">Enforces &ge; 12.4 V, 0 km/h stationary lock, and automatic ECU backup before writing.</p>
         </div>
       </div>
-      <div class="precond-box" id="precondBox">Select a guided procedure below to verify live vehicle preconditions.</div>
+      <div class="precond-box" id="precondBox">Select a procedure below to check live preconditions and execute.</div>
       <div class="grid" id="workflowGrid"></div>
     </section>
 
     <section id="tab-vault" class="panel">
       <div class="row">
         <div>
-          <h2>Onboard ECU Backups</h2>
-          <p class="muted">CRC-32 verified pre-write backups stored locally on the adapter.</p>
+          <h2>ECU Backups</h2>
+          <p class="muted">CRC-32 verified pre-write snapshots stored on the adapter.</p>
         </div>
-        <button id="btnRefreshVault">Refresh Backups</button>
+        <button id="btnRefreshVault">Refresh</button>
       </div>
       <div class="tbl-wrap">
         <table class="data-table">
-          <thead><tr><th>Slot</th><th>VIN</th><th>ECU</th><th>Block</th><th>Bytes</th><th>CRC-32</th><th>Actions</th></tr></thead>
-          <tbody id="vaultBody"><tr><td colspan="7" class="muted">Loading backup index over SPI2...</td></tr></tbody>
+          <thead><tr><th>Slot</th><th>VIN</th><th>ECU</th><th>Block</th><th>Payload</th><th>CRC-32</th><th>Action</th></tr></thead>
+          <tbody id="vaultBody"><tr><td colspan="7" class="muted">Loading backups...</td></tr></tbody>
         </table>
       </div>
     </section>
@@ -103,18 +100,18 @@
       <div class="grid-2">
         <div class="card">
           <h3>OBD-II Bus Routing</h3>
-          <p class="muted">Relay-isolated pin multiplexer with hardware mutual-exclusion protection.</p>
+          <p class="muted">Relay-isolated pin multiplexer with mutual-exclusion interlock.</p>
           <div class="mux-buttons">
-            <button class="mux-btn active" data-mux="0">Default 3&times; CAN-FD (0 mA)</button>
+            <button class="mux-btn active" data-mux="0">3&times; CAN-FD (Default)</button>
             <button class="mux-btn" data-mux="1">GM SW-CAN</button>
-            <button class="mux-btn" data-mux="2">DoIP Option 1 (Pins 3/11 + 12/13)</button>
-            <button class="mux-btn" data-mux="3">DoIP Option 2 (Pins 1/9 + 12/13)</button>
+            <button class="mux-btn" data-mux="2">DoIP Option 1</button>
+            <button class="mux-btn" data-mux="3">DoIP Option 2</button>
           </div>
-          <div id="muxStatus" class="info-well mono" style="margin-top:12px;margin-bottom:0;">Active mode: Default 3&times; CAN-FD</div>
+          <div id="muxStatus" class="info-well mono" style="margin-top:12px;margin-bottom:0;">Active: 3&times; CAN-FD</div>
         </div>
         <div class="card">
-          <h3>Update Adapter Firmware</h3>
-          <p class="muted">Flashes the diagnostic core over internal ROM recovery and verifies readback without touching backups.</p>
+          <h3>Adapter Firmware</h3>
+          <p class="muted">Flashes the diagnostic core with readback verification (backups stay intact).</p>
           <div class="file-row">
             <label class="file-pick" for="stm32Bin">
               <span id="binName" class="mono">Choose firmware image (.bin)...</span>

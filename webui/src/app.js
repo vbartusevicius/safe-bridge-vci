@@ -1,39 +1,36 @@
 (function () {
   "use strict";
 
-  const WORKFLOWS = [
-    { id: "oil_reset", title: "Oil & Inspection Service Reset", desc: "Reset oil-life, periodic inspection & brake fluid CBS counters after garage service.", opClass: 0 },
-    { id: "epb_service", title: "EPB Brake Pad Service & ABS Bleed", desc: "Retract rear calipers (incl. Porsche 4-stage air-gap/cal), bleed ABS & zero brake sensors.", opClass: 0 },
-    { id: "bms_reg", title: "12 V BMS Battery Registration", desc: "Register replacement AGM/EFB/LiFePO4 battery capacity & reset aging counters.", opClass: 0 },
-    { id: "dpf_replace", title: "DPF / GPF / EGR / SCR Service", desc: "Reset replacement DPF ash/G450, run stationary regen, or prime replacement AdBlue/NOx (no deletes).", opClass: 0 },
-    { id: "injector_ima", title: "Injector IMA & Fuel/Throttle Learn", desc: "Code injector IMA/QR trims, prime diesel lift pump, relearn throttle/CKP/Valvetronic.", opClass: 0 },
-    { id: "gearbox_awd", title: "Gearbox (PDK/DSG/ZF/Aisin/CVT) & AWD", desc: "Calibrate clutch kiss-points, ATF shift adaptations, Haldex/VTG/Q4 pumps & shift-by-wire.", opClass: 0 },
-    { id: "steer_susp", title: "Steering (SAS/EPS) & Air Suspension", desc: "Zero steering angle/torque sensors, calibrate 4-corner ride heights & rear-axle steering.", opClass: 0 },
-    { id: "ev_hv", title: "EV / Hybrid HV-BMS & Thermal Bleed", desc: "Read ZEVonUDS SOH/cell delta, bleed HV/Octovalve coolant & calibrate ICCU/OBC.", opClass: 0 },
-    { id: "adas_body", title: "ADAS Camera/Radar, HVAC & Body", desc: "Aim front camera/radar/360° mats, level LED headlamps, normalize windows/sunroof/HVAC flaps.", opClass: 0 },
-    { id: "cluster_sync", title: "Cluster Mileage Sync (Upward Only)", desc: "Match replaced virgin cluster upward to true mileage (rollback blocked; SFD2/SERMI via pass-through).", opClass: 1 }
-  ];
-
   let telemetry = { vbat_mv: null, ripple_mv: null, speed_kmh: null, temp_c: null, write_allowed: false };
+  let workflows = [];
+  let selectedWfId = null;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
 
   function logErr(ctx, err) {
     const el = document.getElementById("otaLog");
     if (el) el.textContent += "\n[ERR " + ctx + "] " + (err && err.message ? err.message : String(err));
   }
 
+  async function apiJson(url, opts) {
+    const r = await fetch(url, opts);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }
+
   function renderGuardian() {
-    const vEl = document.getElementById("vbatVal");
-    const rEl = document.getElementById("rippleVal");
-    const sEl = document.getElementById("speedVal");
-    const tEl = document.getElementById("tempVal");
+    document.getElementById("vbatVal").textContent = telemetry.vbat_mv === null ? "--.- V" : (telemetry.vbat_mv / 1000).toFixed(2) + " V";
+    document.getElementById("rippleVal").textContent = telemetry.ripple_mv === null ? "--- mV" : telemetry.ripple_mv + " mV";
+    document.getElementById("speedVal").textContent = telemetry.speed_kmh === null ? "-- km/h" : telemetry.speed_kmh + " km/h";
+    document.getElementById("tempVal").textContent = telemetry.temp_c === null ? "-- °C" : telemetry.temp_c + " °C";
     const gEl = document.getElementById("guardBadge");
-    vEl.textContent = telemetry.vbat_mv === null ? "--.- V" : (telemetry.vbat_mv / 1000).toFixed(2) + " V";
-    rEl.textContent = telemetry.ripple_mv === null ? "--- mV" : telemetry.ripple_mv + " mV";
-    sEl.textContent = telemetry.speed_kmh === null ? "-- km/h" : telemetry.speed_kmh + " km/h";
-    tEl.textContent = telemetry.temp_c === null ? "-- °C" : telemetry.temp_c + " °C";
     if (telemetry.vbat_mv === null) {
       gEl.className = "badge warn mono";
-      gEl.innerHTML = '<span class="led warn"></span>NO TELEMETRY';
+      gEl.innerHTML = '<span class="led warn"></span>NO LINK';
     } else if (telemetry.write_allowed) {
       gEl.className = "badge ok mono";
       gEl.innerHTML = '<span class="led ok"></span>WRITE ARMED';
@@ -43,24 +40,134 @@
     }
   }
 
-  async function apiJson(url, opts) {
-    const r = await fetch(url, opts);
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return r.json();
-  }
-
   async function pollTelemetry() {
     const cs = document.getElementById("connState");
     try {
       telemetry = await apiJson("/api/v1/telemetry");
       cs.className = "badge ok mono";
-      cs.innerHTML = '<span class="led ok"></span>SPI2 LIVE';
-    } catch (err) {
+      cs.innerHTML = '<span class="led ok"></span>CONNECTED';
+    } catch (_) {
       telemetry = { vbat_mv: null, ripple_mv: null, speed_kmh: null, temp_c: null, write_allowed: false };
-      cs.className = "badge warn mono";
-      cs.innerHTML = '<span class="led warn"></span>OFFLINE / DEMO';
+      cs.className = "badge bad mono";
+      cs.innerHTML = '<span class="led bad"></span>DISCONNECTED';
     }
     renderGuardian();
+  }
+
+  function renderSelectedWorkflow() {
+    const box = document.getElementById("precondBox");
+    const wf = workflows.find(function (w) { return w.id === selectedWfId; });
+    if (!wf) {
+      box.textContent = "Select a procedure below to check live preconditions and execute.";
+      return;
+    }
+    const checks = (wf.checks || []).map(function (c) {
+      return '<div class="chk-row' + (c.passed ? "" : " fail") + '"><span>' + esc(c.label) +
+        '</span><span class="badge mono ' + (c.passed ? "ok'>PASS" : "bad'>BLOCKED") + "</span></div>";
+    }).join("");
+    box.innerHTML =
+      '<div class="row" style="margin-bottom:8px;"><strong>' + esc(wf.title) +
+      '</strong><button id="btnRunWf" class="primary"' + (wf.allowed ? "" : " disabled") + ">" +
+      (wf.allowed ? "Backup &amp; Execute" : "Blocked (" + esc(wf.deny_code || "GUARD") + ")") + "</button></div>" +
+      checks;
+    const runBtn = document.getElementById("btnRunWf");
+    if (runBtn) {
+      runBtn.addEventListener("click", async function () {
+        runBtn.disabled = true;
+        try {
+          const resp = await apiJson("/api/v1/workflow/execute", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ workflow_id: wf.id })
+          });
+          const msg = resp.result ? resp.result.message : "Executed.";
+          box.innerHTML += '<div class="info-well mono" style="margin-top:8px;margin-bottom:0;">' + esc(msg) + "</div>";
+          loadVault();
+          loadWorkflows();
+        } catch (err) {
+          logErr("workflow", err);
+          runBtn.disabled = false;
+        }
+      });
+    }
+  }
+
+  async function loadWorkflows() {
+    const grid = document.getElementById("workflowGrid");
+    try {
+      const data = await apiJson("/api/v1/workflows");
+      workflows = data.workflows || [];
+      if (!workflows.length) {
+        grid.innerHTML = '<p class="muted">No procedures returned by adapter.</p>';
+        return;
+      }
+      grid.innerHTML = workflows.map(function (wf) {
+        const sel = wf.id === selectedWfId ? " selected" : "";
+        return '<div class="card' + sel + '" data-wf="' + esc(wf.id) + '"><h4>' + esc(wf.title) +
+          '</h4><p class="muted">' + esc(wf.summary || "") +
+          '</p><button class="btn-sm">Select</button></div>';
+      }).join("");
+      grid.querySelectorAll(".card").forEach(function (card) {
+        card.addEventListener("click", function () {
+          selectedWfId = card.dataset.wf;
+          grid.querySelectorAll(".card").forEach(function (x) { x.classList.toggle("selected", x.dataset.wf === selectedWfId); });
+          renderSelectedWorkflow();
+        });
+      });
+      renderSelectedWorkflow();
+    } catch (err) {
+      grid.innerHTML = '<p class="muted">Connect adapter API to load procedures.</p>';
+      logErr("workflows", err);
+    }
+  }
+
+  async function loadVault() {
+    const tbody = document.getElementById("vaultBody");
+    try {
+      const data = await apiJson("/api/v1/vault");
+      const snaps = data.snapshots || [];
+      if (!snaps.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="muted">No backups stored yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = snaps.map(function (s) {
+        return '<tr><td class="mono">#' + s.slot + '</td><td class="mono">' + esc(s.vin) +
+          '</td><td class="mono">' + esc(s.ecu_address) + '</td><td class="mono">' + esc(s.block_id) +
+          '</td><td class="mono">' + esc(s.payload_hex || "") + '</td><td class="mono">' + esc(s.crc32_hex || "") +
+          '</td><td><button class="btn-sm" data-rb="' + s.slot + '">Restore</button></td></tr>';
+      }).join("");
+      tbody.querySelectorAll("[data-rb]").forEach(function (b) {
+        b.addEventListener("click", async function () {
+          try {
+            await apiJson("/api/v1/vault/rollback", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ slot: Number(b.dataset.rb) })
+            });
+            loadVault();
+          } catch (err) {
+            logErr("rollback", err);
+          }
+        });
+      });
+    } catch (err) {
+      tbody.innerHTML = '<tr><td colspan="7" class="muted">Adapter API unavailable.</td></tr>';
+      logErr("vault", err);
+    }
+  }
+
+  async function runScan() {
+    const tbody = document.getElementById("dtcBody");
+    try {
+      const data = await apiJson("/api/v1/scan", { method: "POST" });
+      tbody.innerHTML = (data.dtcs || []).map(function (d) {
+        return '<tr><td class="mono">' + esc(d.ecu) + '</td><td class="mono"><strong>' + esc(d.code) +
+          '</strong></td><td class="mono">' + esc(d.ftb) + "</td><td>" + esc(d.status) + "</td><td>" + esc(d.desc) + "</td></tr>";
+      }).join("") || '<tr><td colspan="5" class="muted">0 DTCs stored across scanned ECUs.</td></tr>';
+    } catch (err) {
+      tbody.innerHTML = '<tr><td colspan="5" class="muted">Scan failed — check adapter link.</td></tr>';
+      logErr("scan", err);
+    }
   }
 
   function initTabs() {
@@ -70,29 +177,9 @@
         document.querySelectorAll(".panel").forEach(function (p) { p.classList.remove("active"); });
         btn.classList.add("active");
         document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "replace") loadWorkflows();
+        if (btn.dataset.tab === "vault") loadVault();
       });
-    });
-  }
-
-  function initWorkflows() {
-    const grid = document.getElementById("workflowGrid");
-    const box = document.getElementById("precondBox");
-    WORKFLOWS.forEach(function (wf) {
-      const c = document.createElement("div");
-      c.className = "card";
-      c.innerHTML = "<h4>" + wf.title + "</h4><p class='muted'>" + wf.desc + "</p><button class='primary'>Check Preconditions</button>";
-      c.querySelector("button").addEventListener("click", function () {
-        grid.querySelectorAll(".card").forEach(function (x) { x.classList.remove("selected"); });
-        c.classList.add("selected");
-        const vOk = telemetry.vbat_mv !== null && telemetry.vbat_mv >= 12400;
-        const sOk = telemetry.speed_kmh === 0;
-        box.innerHTML =
-          "<strong>" + wf.title + "</strong>" +
-          "<div class='chk-row" + (vOk ? "" : " fail") + "'><span>Battery Voltage &ge; 12.4 V</span><span class='badge mono " + (vOk ? "ok'>PASS" : "bad'>BLOCKED") + "</span></div>" +
-          "<div class='chk-row" + (sOk ? "" : " fail") + "'><span>Vehicle Stationary (0 km/h)</span><span class='badge mono " + (sOk ? "ok'>PASS" : "bad'>BLOCKED") + "</span></div>" +
-          "<div class='chk-row'><span>Automatic Pre-Write ECU Backup (CRC-32)</span><span class='badge mono ok'>ARMED</span></div>";
-      });
-      grid.appendChild(c);
     });
   }
 
@@ -107,17 +194,16 @@
       });
     }
 
-    document.getElementById("btnScan").addEventListener("click", async function () {
+    document.getElementById("btnScan").addEventListener("click", runScan);
+    document.getElementById("btnClearDtc").addEventListener("click", async function () {
       try {
-        const data = await apiJson("/api/v1/scan", { method: "POST" });
-        const tbody = document.getElementById("dtcBody");
-        tbody.innerHTML = (data.dtcs || []).map(function (d) {
-          return "<tr><td class='mono'>" + d.ecu + "</td><td class='mono'><strong>" + d.code + "</strong></td><td class='mono'>" + d.ftb + "</td><td>" + d.status + "</td><td>" + d.desc + "</td></tr>";
-        }).join("") || "<tr><td colspan='5' class='muted'>0 DTCs stored across scanned ECUs.</td></tr>";
+        await apiJson("/api/v1/dtcs/clear", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        await runScan();
       } catch (err) {
-        logErr("scan", err);
+        logErr("clear", err);
       }
     });
+    document.getElementById("btnRefreshVault").addEventListener("click", loadVault);
 
     document.querySelectorAll("[data-mux]").forEach(function (btn) {
       btn.addEventListener("click", async function () {
@@ -126,7 +212,7 @@
         btn.classList.add("active");
         try {
           await apiJson("/api/v1/mux", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: mode }) });
-          document.getElementById("muxStatus").textContent = "Active mode: " + btn.textContent;
+          document.getElementById("muxStatus").textContent = "Active: " + btn.textContent;
         } catch (err) {
           logErr("mux", err);
         }
@@ -144,8 +230,8 @@
     document.getElementById("btnFlashStm32").addEventListener("click", async function () {
       const f = document.getElementById("stm32Bin").files[0];
       const log = document.getElementById("otaLog");
-      if (!f) { log.textContent = "Select a signed firmware .bin image first."; return; }
-      log.textContent = "Uploading " + f.name + " (" + f.size + " bytes) -> internal recovery flasher...";
+      if (!f) { log.textContent = "Select a firmware .bin image first."; return; }
+      log.textContent = "Uploading " + f.name + " (" + f.size + " bytes)...";
       try {
         const resp = await apiJson("/api/v1/ota/stm32", { method: "POST", body: await f.arrayBuffer() });
         log.textContent += "\nResult: " + JSON.stringify(resp);
@@ -156,8 +242,9 @@
   }
 
   initTabs();
-  initWorkflows();
   initControls();
   pollTelemetry();
+  loadWorkflows();
+  loadVault();
   setInterval(pollTelemetry, 2000);
 })();

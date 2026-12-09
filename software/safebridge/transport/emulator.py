@@ -88,6 +88,7 @@ class Obd2VehicleEmulator(VciTransport):
         )
         self._vin = ""
         self._plugin: ManufacturerPlugin = self._registry.get("generic_obd2")
+        self._manual_pack_override: bool = False
         self._ecu_state: dict[str, _MutableEcuRuntime] = {}
         self.load_vehicle_profile(initial_plugin_id)
 
@@ -104,20 +105,28 @@ class Obd2VehicleEmulator(VciTransport):
         ts = datetime.now(timezone.utc).strftime("%H:%M:%S")
         self._bus_log.append(f"[{ts}] {line}")
 
+    def manual_pack_override(self) -> bool:
+        return self._manual_pack_override
+
     def load_vehicle_profile(
         self,
         plugin_id: str,
         custom_vin: str | None = None,
         *,
         explicit_platform: bool = False,
+        manual_override: bool = False,
     ) -> ScanSnapshot:
         plugin = (
             self._registry.get(plugin_id)
-            if (explicit_platform or not custom_vin)
+            if (explicit_platform or manual_override or not custom_vin)
             else self._registry.resolve_by_vin(custom_vin)
         )
         self._plugin = plugin
-        self._vin = (custom_vin or plugin.metadata.sample_vin).strip().upper()
+        if manual_override and self._vin:
+            self._manual_pack_override = True
+        else:
+            self._vin = (custom_vin or plugin.metadata.sample_vin).strip().upper()
+            self._manual_pack_override = False
         self._telemetry = replace(self._telemetry, relay_mux=plugin.metadata.default_mux_mode)
         self._ecu_state = {
             ecu.address: _MutableEcuRuntime(
@@ -130,11 +139,21 @@ class Obd2VehicleEmulator(VciTransport):
         self._ecu_challenges.clear()
         self._unlocked_ecus.clear()
         self._procedure = None
+        mode_tag = "MANUAL OVERRIDE" if self._manual_pack_override else "AUTO-DETECT"
         self._log(
-            f"VIN {self._vin} -> plugin '{plugin.metadata.id}' ({plugin.metadata.sample_model}); "
+            f"[{mode_tag}] VIN {self._vin} -> plugin '{plugin.metadata.id}' ({plugin.metadata.sample_model}); "
             f"mux={self._telemetry.relay_mux.value}"
         )
         return self.scan_vehicle()
+
+    def autodetect_vehicle(self) -> ScanSnapshot:
+        plugin = self._registry.resolve_by_vin(self._vin)
+        return self.load_vehicle_profile(
+            plugin.metadata.id,
+            custom_vin=self._vin,
+            explicit_platform=False,
+            manual_override=False,
+        )
 
     def passthrough_status(self) -> dict[str, object]:
         md = self._plugin.metadata

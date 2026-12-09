@@ -636,6 +636,14 @@ hr.sep { border: none; border-top: 1px solid var(--hairline); margin: 16px 0; }
 .chk-list li.fail .chk-left .ico { color: var(--bad); }
 .fix-sub { display: block; color: var(--bad); margin-top: 2px; font-size: 11px; }
 
+.steps-disclosure {
+  margin-top: 12px; padding: 8px 12px; border-radius: var(--r-md);
+  background: var(--well); border: 1px solid var(--hairline); font-size: 12px;
+}
+.steps-disclosure summary { cursor: pointer; font-weight: 500; color: var(--muted); }
+.steps-disclosure summary:hover { color: var(--ink); }
+.steps-disclosure ol { margin: 8px 0 2px 18px; padding: 0; line-height: 1.65; color: var(--muted); }
+
 .pt-box {
   margin: 14px 0; padding: 14px; border-radius: var(--r-md);
   border: 1px solid var(--warn-border); border-left: 3px solid var(--warn); background: var(--warn-bg);
