@@ -6,8 +6,6 @@
   </picture>
 </p>
 
-<h1 align="center">SafeBridge VCI</h1>
-
 <p align="center">
   <strong>Flash, diagnose, and replace parts on any 1996–2030+ vehicle — with hardware write-interlocks and an onboard backup vault that prevent ECU bricking.</strong>
 </p>
