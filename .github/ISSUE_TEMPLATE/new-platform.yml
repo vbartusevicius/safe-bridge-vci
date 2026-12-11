@@ -1,0 +1,20 @@
+name: Request New Vehicle Platform or Procedure
+description: Request support for a missing vehicle platform, ECU, or clean-room replacement/calibration procedure.
+title: "[Platform Request] "
+labels: ["enhancement", "oem-pack"]
+body:
+  - type: input
+    id: vin
+    attributes:
+      label: VIN (first 10 characters) & Model
+      placeholder: "WVWZZZAUZJ — 2018 VW Golf 7.5 2.0 TDI"
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Missing ECUs or Procedures
+      description: Which ECUs or replacement/calibration procedures are needed? Include any public/clean-room references if known.
+    validations:
+      required: true

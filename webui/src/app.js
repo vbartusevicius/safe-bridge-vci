@@ -1,9 +1,25 @@
 (function () {
   "use strict";
 
+  const COMMUNITY_BUILD = /*__COMMUNITY_BUILD__*/{totals:{v:0,c:0,i:0,o:0,t:0},s:{}};
   let telemetry = { vbat_mv: null, ripple_mv: null, speed_kmh: null, temp_c: null, write_allowed: false };
   let workflows = [];
   let selectedWfId = null;
+
+  function commBadge(wf) {
+    let st = wf.community_status || "";
+    let cnt = wf.community_verified_count || wf.community_total_reports || 0;
+    if (!st && COMMUNITY_BUILD.s && COMMUNITY_BUILD.s[wf.id]) {
+      const p = COMMUNITY_BUILD.s[wf.id].split(":");
+      st = { V: "VERIFIED", C: "CAVEATS", I: "ISSUE", O: "OEM_GATE" }[p[0]] || "UNTESTED";
+      cnt = Number(p[1] || 0);
+    }
+    if (st === "VERIFIED") return '<span class="badge ok mono">VERIFIED (' + cnt + ")</span>";
+    if (st === "CAVEATS") return '<span class="badge warn mono">CAVEATS (' + cnt + ")</span>";
+    if (st === "ISSUE") return '<span class="badge bad mono">ISSUE (' + cnt + ")</span>";
+    if (st === "OEM_GATE") return '<span class="badge data mono">OEM GATE</span>';
+    return '<span class="badge mono">UNTESTED</span>';
+  }
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -66,8 +82,8 @@
         '</span><span class="badge mono ' + (c.passed ? "ok'>PASS" : "bad'>BLOCKED") + "</span></div>";
     }).join("");
     box.innerHTML =
-      '<div class="row" style="margin-bottom:8px;"><strong>' + esc(wf.title) +
-      '</strong><button id="btnRunWf" class="primary"' + (wf.allowed ? "" : " disabled") + ">" +
+      '<div class="row" style="margin-bottom:8px;"><div><strong>' + esc(wf.title) +
+      '</strong> ' + commBadge(wf) + '</div><button id="btnRunWf" class="primary"' + (wf.allowed ? "" : " disabled") + ">" +
       (wf.allowed ? "Backup &amp; Execute" : "Blocked (" + esc(wf.deny_code || "GUARD") + ")") + "</button></div>" +
       checks;
     const runBtn = document.getElementById("btnRunWf");
@@ -103,8 +119,8 @@
       }
       grid.innerHTML = workflows.map(function (wf) {
         const sel = wf.id === selectedWfId ? " selected" : "";
-        return '<div class="card' + sel + '" data-wf="' + esc(wf.id) + '"><h4>' + esc(wf.title) +
-          '</h4><p class="muted">' + esc(wf.summary || "") +
+        return '<div class="card' + sel + '" data-wf="' + esc(wf.id) + '"><div class="card-top"><h4>' + esc(wf.title) +
+          "</h4>" + commBadge(wf) + '</div><p class="muted">' + esc(wf.summary || "") +
           '</p><button class="btn-sm">Select</button></div>';
       }).join("");
       grid.querySelectorAll(".card").forEach(function (card) {
@@ -241,7 +257,14 @@
     });
   }
 
-  initTabs();
+    const cb = document.getElementById("commBuildBadge");
+    if (cb && COMMUNITY_BUILD.totals) {
+      const t = COMMUNITY_BUILD.totals;
+      cb.textContent = "COMMUNITY: " + t.v + " / " + t.t + " VERIFIED";
+      if (t.v > 0) cb.classList.add("ok");
+    }
+
+    initTabs();
   initControls();
   pollTelemetry();
   loadWorkflows();

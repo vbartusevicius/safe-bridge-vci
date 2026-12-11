@@ -11,18 +11,20 @@
 </p>
 
 <p align="center">
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/Open%20Source-CERN--OHL--S--2.0%20%C2%B7%20GPL--3.0%20%C2%B7%20CC--BY--SA--4.0-2ea043" alt="Open Source: CERN-OHL-S-2.0, GPL-3.0-or-later, CC-BY-SA-4.0"></a>
   <img src="https://img.shields.io/badge/Stage-EVT%20Bring--Up%20(Pre--Bench)-d97706" alt="Stage: EVT Bring-Up Pre-Bench">
-  <img src="https://img.shields.io/badge/Verified-28%20EDA%20%C2%B7%205%20CAD%20%C2%B7%2015%20SW%20%C2%B7%20FW%20--Werror-2ea043" alt="Automated verification suites passing">
-  <img src="https://img.shields.io/badge/OEM%20Coverage-37%20Platforms%20%C2%B7%2020%20Brands-1E50D8" alt="37 OEM platforms across 20 brands">
+  <img src="https://img.shields.io/badge/Verified-28%20EDA%20%C2%B7%205%20CAD%20%C2%B7%20SW%20%C2%B7%20FW%20--Werror-2ea043" alt="Automated verification suites passing">
+  <a href="COMPATIBILITY.md"><img src="https://img.shields.io/badge/OEM%20Coverage-37%20Platforms%20%C2%B7%201%2C786%20Procedures-1E50D8" alt="37 OEM platforms and 1,786 procedures"></a>
   <img src="https://img.shields.io/badge/Toolchain-Docker--First-F05A1A" alt="Docker-first toolchain">
 </p>
 
 <p align="center">
   <a href="#try-it-in-60-seconds">Try It in 60s</a> ·
+  <a href="#community-verified-compatibility">Compatibility</a> ·
   <a href="#workbench--hil-simulator">Workbench UI</a> ·
   <a href="#how-it-works">How It Works</a> ·
   <a href="#rev-a-hardware--enclosure">Hardware</a> ·
-  <a href="#verification">Verify</a> ·
+  <a href="#build--verify">Build &amp; Verify</a> ·
   <a href="#repository-map--documentation">Docs</a>
 </p>
 
@@ -35,7 +37,8 @@
 | **Program Stage** | `STAGE_2_EVT_PROCUREMENT_AND_BRINGUP` (`0` physical units built — pre-EVT Gate Review: **`GO`**; bench proof lands in `bench/results/` at EVT bring-up, see [`gate-stage1-2026-12-06-final.md`](product/reviews/gate-stage1-2026-12-06-final.md)) |
 | **Hardware Platform** | `STM32H735VGT6` (550 MHz M7) + `ESP32-C6-MINI-1-N8` (Wi-Fi 6 / BLE 5.3) · `56.0 × 41.0 mm` 4-Layer PCB (`137` parts, `162` nets, `DRC = 0`) |
 | **Enclosure** | `78.9 × 46.8 × 21.4 mm` 3-part Wide-Top Exo-Visor: Night Graphite base + Matte White optical core + `1.05 mm` Signal Orange U-Visor (`Solids = 1`, `0.0 mm³` interference) |
-| **Vehicle Coverage** | `37` OEM platform packs across `20` brand groups + `63` maintenance templates + universal `1996–2030+` OBD-II / OBDonUDS / ZEVonUDS |
+| **Vehicle Coverage** | `37` OEM platform packs across `20` brand groups (`1,786` procedures) + universal `1996–2030+` OBD-II / OBDonUDS / ZEVonUDS ([`COMPATIBILITY.md`](COMPATIBILITY.md)) |
+| **Open-Source License** | 100% open hardware, firmware, software &amp; data: **`CERN-OHL-S-2.0`** (PCB/CAD) · **`GPL-3.0-or-later`** (FW/SW/WebUI) · **`CC-BY-SA-4.0`** (OEM packs &amp; community reports) — [`LICENSE.md`](LICENSE.md) |
 | **Offline Sovereignty** | Zero cloud activation, zero forced subscriptions — core OBD-II, J2534/D-PDU, SocketCAN, raw UDS &amp; local workflows run 100% offline |
 
 ---
@@ -51,6 +54,30 @@ docker compose -f compose.yaml --profile lint run --rm -T -p 127.0.0.1:8765:8765
 
 - **Workshop User UI:** `http://127.0.0.1:8765/`
 - **Isolated HIL Bench Simulator:** `http://127.0.0.1:8765/simulator`
+
+---
+
+## Community-Verified Compatibility
+
+Inspired by [HeishaMon's community-confirmed heat-pump list](https://github.com/heishamon/HeishaMon/blob/main/HeatPumpType.md), every part-replacement and calibration procedure in SafeBridge VCI tracks real-vehicle community test reports. When you build the **Companion WebUI** or pack the **ESP32-C6 Offline WebUI**, every procedure automatically displays its live community badge (`VERIFIED`, `CAVEATS`, `ISSUE`, `OEM GATE`, or `UNTESTED`).
+
+<!-- COMMUNITY_STATS:START -->
+| Metric | Count |
+| :--- | :---: |
+| **Verified on Real Vehicles (`VERIFIED`)** | **`0` / `1786`** (`0.0%`) |
+| **Works with Caveats (`CAVEATS`)** | `0` |
+| **Issue Reported (`ISSUE`)** | `0` |
+| **OEM Gate Confirmed (`OEM GATE`)** | `0` |
+| **Awaiting First Real-Car Test (`UNTESTED`)** | `1786` |
+| **Total Community Field Reports** | `0` across `37` platform packs |
+
+Browse the full per-platform matrix in **[`COMPATIBILITY.md`](COMPATIBILITY.md)** or submit a 15-second VIN check via the **[Procedure Test Report Form](https://github.com/vbartusevicius/safe-bridge-vci/issues/new?template=procedure-report.yml)**.
+<!-- COMMUNITY_STATS:END -->
+
+**Confirm a procedure on your car in 15 seconds (zero Git needed):**
+1. Click **Confirm ↗** next to any procedure in [`COMPATIBILITY.md`](COMPATIBILITY.md) or inside the SafeBridge WebUI (or open the **[Procedure Test Report Form](https://github.com/vbartusevicius/safe-bridge-vci/issues/new?template=procedure-report.yml)** directly).
+2. Enter your **first 10 VIN characters** (e.g. `WVWZZZAUZJ` — skip the last 7 serial digits for privacy), confirm the **Procedure**, pick the **Result** (`Works on Vehicle`, `Works with Caveats`, `Failed`, or `Blocked by OEM Gate`), and tick **Tested on a real physical vehicle**.
+3. Once labeled `report:accepted`, CI validates your VIN &amp; procedure, appends your report under `community/verifications/`, rebuilds `COMPATIBILITY.md`, `README.md`, and both WebUIs, and opens a PR automatically. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for details.
 
 ---
 
@@ -130,26 +157,29 @@ flowchart LR
 
 ---
 
-## Verification
+## Build & Verify
 
 <details>
-<summary><strong>Run all Docker-first verification suites</strong> (EDA, CAD, C++17 Firmware, Software &amp; WebAssets)</summary>
+<summary><strong>Build community-verified WebUIs &amp; run all Docker-first verification suites</strong></summary>
 
 ```bash
-# 1. Companion software, 37 OEM packs, WriteGuard, Guided Procedures & REST API + linter (15 suites)
-python3 scripts/drun.py lint "pytest -q software/tests/ && ruff check software/"
+# 1. Compile community/verifications/ -> community_matrix.json, COMPATIBILITY.md & README stats
+python3 scripts/drun.py lint "python3 scripts/build_community_matrix.py"
 
-# 2. Hardware EDA: DRC, connectivity, chirality/pin-mux matrix, JLCPCB CPL & 10/10 ngspice (28 suites)
+# 2. Repack ESP32-C6 offline Web UI (bakes community status badges -> firmware/generated/WebAssets.hpp, < 16 KB gzip)
+python3 scripts/drun.py fw "python3 webui/scripts/pack_webui.py"
+
+# 3. Companion software, 37 OEM packs, community matrix, WriteGuard, Guided Procedures & REST API + linter
+python3 scripts/drun.py lint "python3 scripts/build_community_matrix.py --check && pytest -q software/tests/ && ruff check software/"
+
+# 4. Hardware EDA: DRC, connectivity, chirality/pin-mux matrix, JLCPCB CPL & 10/10 ngspice (28 suites)
 python3 scripts/drun.py eda "pytest -q hardware/tests/"
 
-# 3. Mechanical CAD: single-solid integrity, blind-bore & interference checks (5 suites)
+# 5. Mechanical CAD: single-solid integrity, blind-bore & interference checks (5 suites)
 python3 scripts/drun.py cad "pytest -q mechanical/tests/"
 
-# 4. Embedded firmware C++17 core: ASan + UBSan host suites + gzipped WebAssets check
+# 6. Embedded firmware C++17 core: ASan + UBSan host suites + gzipped WebAssets check
 python3 scripts/drun.py fw "cmake -S firmware -B /tmp/fw-build && cmake --build /tmp/fw-build && ctest --test-dir /tmp/fw-build --output-on-failure"
-
-# 5. Repack ESP32-C6 offline Web UI -> firmware/generated/WebAssets.hpp (must stay < 16 KB gzip)
-python3 scripts/drun.py fw "python3 webui/scripts/pack_webui.py"
 ```
 
 </details>
@@ -160,6 +190,10 @@ python3 scripts/drun.py fw "python3 webui/scripts/pack_webui.py"
 
 | Path | Description |
 | :--- | :--- |
+| [`LICENSE.md`](LICENSE.md) &amp; [`LICENSES/`](LICENSES/) | Open-source license map (`CERN-OHL-S-2.0` HW/CAD · `GPL-3.0-or-later` FW/SW/WebUI · `CC-BY-SA-4.0` OEM data) |
+| [`COMPATIBILITY.md`](COMPATIBILITY.md) &amp; [`community/`](community/) | Auto-generated community-verified vehicle/procedure matrix, JSON schema &amp; real-car field reports |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) &amp; [`SECURITY.md`](SECURITY.md) | 15-second newcomer VIN reporting guide, clean-room PR rules &amp; responsible vulnerability disclosure |
+| [`.github/`](.github/) | VIN-first Procedure Test Report Issue Form, CI checks &amp; automated Issue-to-PR community bot |
 | [`AGENTS.md`](AGENTS.md) | Engineering &amp; product operating rules, binding pain pillars, and Docker verification contract |
 | [`hardware/product/spec.yaml`](hardware/product/spec.yaml) | Single source of truth for Rev A BOM, pinout, `U15` USB-C mux, safety thresholds, and mechanical envelope |
 | [`hardware/releases/evt-reva/README.md`](hardware/releases/evt-reva/README.md) | Frozen EVT Rev A manufacturing pack (Gerbers, JLCPCB BOM/CPL, `order_elsewhere.csv`, STEP shells) |

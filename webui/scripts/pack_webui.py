@@ -8,17 +8,55 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC_DIR = ROOT / "webui" / "src"
 OUT_PATH = ROOT / "firmware" / "generated" / "WebAssets.hpp"
+MATRIX_JSON = ROOT / "software" / "safebridge" / "oem" / "generated" / "community_matrix.json"
+COMMUNITY_PLACEHOLDER = b"/*__COMMUNITY_BUILD__*/{totals:{v:0,c:0,i:0,o:0,t:0},s:{}}"
+MAX_GZIP_BYTES = 16384
+
+_STATUS_CODE = {
+    "VERIFIED": "V",
+    "CAVEATS": "C",
+    "ISSUE": "I",
+    "OEM_GATE": "O",
+}
 
 ASSETS: list[tuple[str, str, str]] = [
     ("index.html", "kIndexHtmlGz", "text/html; charset=utf-8"),
     ("app.css", "kAppCssGz", "text/css; charset=utf-8"),
     ("app.js", "kAppJsGz", "application/javascript; charset=utf-8"),
 ]
+
+
+def _load_compact_community_js() -> tuple[bytes, str]:
+    if not MATRIX_JSON.is_file():
+        return b"{totals:{v:0,c:0,i:0,o:0,t:0},s:{}}", "0/0 verified (no matrix JSON)"
+    data = json.loads(MATRIX_JSON.read_text(encoding="utf-8"))
+    tot = data.get("totals") or {}
+    compact_map: dict[str, str] = {}
+    for wid, info in sorted((data.get("procedures") or {}).items()):
+        code = _STATUS_CODE.get(str(info.get("status", "")))
+        if not code:
+            continue
+        cnt = int(info.get("verified_count", 0) or info.get("total_reports", 0))
+        compact_map[wid] = f"{code}:{cnt}"
+    payload = {
+        "totals": {
+            "v": int(tot.get("verified", 0)),
+            "c": int(tot.get("caveats", 0)),
+            "i": int(tot.get("issue", 0)),
+            "o": int(tot.get("oem_gate", 0)),
+            "t": int(tot.get("procedures", 0)),
+        },
+        "s": compact_map,
+    }
+    js_bytes = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    summary = f"{payload['totals']['v']}/{payload['totals']['t']} verified ({len(compact_map)} rated)"
+    return js_bytes, summary
 
 
 def _gzip_deterministic(raw: bytes) -> bytes:
@@ -45,12 +83,15 @@ def main() -> int:
         "",
     ]
 
+    community_js, community_summary = _load_compact_community_js()
     total_raw = 0
     total_gz = 0
     descriptors: list[tuple[str, str, str, str]] = []
 
     for fname, sym, ctype in ASSETS:
         raw = (SRC_DIR / fname).read_bytes()
+        if fname == "app.js" and COMMUNITY_PLACEHOLDER in raw:
+            raw = raw.replace(COMMUNITY_PLACEHOLDER, community_js, 1)
         gz = _gzip_deterministic(raw)
         etag = hashlib.sha256(raw).hexdigest()[:16]
         total_raw += len(raw)
@@ -64,6 +105,9 @@ def main() -> int:
         lines.append("};")
         lines.append("")
 
+    if total_gz > MAX_GZIP_BYTES:
+        raise RuntimeError(f"Embedded Web-UI gzip size {total_gz} B exceeds {MAX_GZIP_BYTES} B flash budget.")
+
     lines.append(f"inline constexpr EmbeddedAsset kAssets[{len(descriptors)}] = {{")
     for fname, sym, ctype, etag in descriptors:
         route = "/" if fname == "index.html" else f"/{fname}"
@@ -73,7 +117,10 @@ def main() -> int:
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text("\n".join(lines), encoding="utf-8")
-    print(f"Packed {len(ASSETS)} offline Web-UI assets: {total_raw} B -> {total_gz} B gzip -> {OUT_PATH.relative_to(ROOT)}")
+    print(
+        f"Packed {len(ASSETS)} offline Web-UI assets: {total_raw} B -> {total_gz} B gzip "
+        f"[community: {community_summary}] -> {OUT_PATH.relative_to(ROOT)}"
+    )
     return 0
 
 

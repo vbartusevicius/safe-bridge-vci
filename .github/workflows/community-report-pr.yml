@@ -1,0 +1,102 @@
+name: Community Report → Pull Request
+
+# Turns a triaged newcomer "Confirm / Report a Procedure Test" issue into a clean PR.
+# Maintainer gate: only applying the `report:accepted` label triggers this workflow,
+# preventing spam while letting newcomers confirm a car in 15 seconds with zero Git knowledge.
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: community-report-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  build-pr:
+    if: github.event.label.name == 'report:accepted'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install --no-cache-dir pyyaml
+
+      - name: Apply report & rebuild matrix + WebAssets
+        id: apply
+        continue-on-error: true
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -o pipefail
+          python3 scripts/apply_community_report.py \
+            --author "$ISSUE_AUTHOR" \
+            --issue-number "$ISSUE_NUMBER" 2>&1 | tee /tmp/apply_report.log
+          python3 webui/scripts/pack_webui.py
+
+      - name: Comment helpful error if report could not be parsed
+        if: steps.apply.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("node:fs");
+            const log = fs.readFileSync("/tmp/apply_report.log", "utf8").slice(-1500);
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: "Could not auto-apply this report yet:\n\n```\n" + log + "\n```\n\nEdit the issue (check VIN prefix & procedure ID) and re-apply the `report:accepted` label to retry."
+            });
+
+      - name: Fail job if parsing failed
+        if: steps.apply.outcome == 'failure'
+        run: exit 1
+
+      - name: Open Pull Request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          PLATFORM_ID: ${{ steps.apply.outputs.platform_id }}
+          WORKFLOW_ID: ${{ steps.apply.outputs.workflow_id }}
+          VERDICT: ${{ steps.apply.outputs.verdict }}
+          REPORT_FILE: ${{ steps.apply.outputs.file }}
+        run: |
+          BRANCH="community-report/issue-${ISSUE_NUMBER}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add community/verifications/ COMPATIBILITY.md README.md \
+            software/safebridge/oem/generated/community_matrix.json \
+            firmware/generated/WebAssets.hpp
+          git commit -m "community(${PLATFORM_ID}): mark ${WORKFLOW_ID} as ${VERDICT} (#${ISSUE_NUMBER})"
+          git push --force origin "$BRANCH"
+          gh pr create \
+            --base "${{ github.event.repository.default_branch }}" \
+            --head "$BRANCH" \
+            --title "community(${PLATFORM_ID}): ${WORKFLOW_ID} — ${VERDICT} (by @${ISSUE_AUTHOR})" \
+            --body "Automated PR from community field report #${ISSUE_NUMBER} by @${ISSUE_AUTHOR}.
+
+          - **Platform:** \`${PLATFORM_ID}\`
+          - **Procedure:** \`${WORKFLOW_ID}\`
+          - **Verdict:** \`${VERDICT}\`
+          - **Report File:** \`${REPORT_FILE}\`
+
+          Rebuilt \`COMPATIBILITY.md\`, \`README.md\`, \`community_matrix.json\`, and \`WebAssets.hpp\`.
+
+          Closes #${ISSUE_NUMBER}"

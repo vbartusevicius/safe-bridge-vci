@@ -20,6 +20,7 @@ if str(SOFTWARE_ROOT) not in sys.path:
     sys.path.insert(0, str(SOFTWARE_ROOT))
 
 from safebridge.domain.models import RelayMuxMode  # noqa: E402
+from safebridge.oem.community import CommunityMatrix  # noqa: E402
 from safebridge.oem.plugin import ManufacturerRegistry  # noqa: E402
 from safebridge.transport.drive_sim import DriveScenario, VehicleDriveSimulator  # noqa: E402
 from safebridge.transport.emulator import Obd2VehicleEmulator  # noqa: E402
@@ -44,11 +45,13 @@ class SafeBridgeAppState:
         emulator: Obd2VehicleEmulator,
         drive_sim: VehicleDriveSimulator,
         recorder: DriveSessionRecorder,
+        community: CommunityMatrix | None = None,
     ) -> None:
         self.registry = registry
         self.emulator = emulator
         self.drive_sim = drive_sim
         self.recorder = recorder
+        self.community = community or CommunityMatrix.load_default(registry)
         self._stop_evt = threading.Event()
         self._manual_vbat_override: int | None = None
         self._manual_speed_override: int | None = None
@@ -112,7 +115,12 @@ class SafeBridgeAppState:
         wfs = []
         for wf in plugin.workflows():
             ev = self.emulator.evaluate_workflow(wf.id, previous_odometer_km=142500, target_odometer_km=142500)
-            wfs.append({"definition": asdict(wf), "evaluation": asdict(ev)})
+            wfs.append({
+                "definition": asdict(wf),
+                "evaluation": asdict(ev),
+                "community": self.community.summary_dict_for(wf.id),
+            })
+        compiled_comm = self.community.to_compiled_dict(self.registry)
         return {
             "transport": self.emulator.transport_name(),
             "manual_pack_override": self.emulator.manual_pack_override(),
@@ -126,6 +134,10 @@ class SafeBridgeAppState:
             "recording": self.recorder.active_recording_summary(),
             "recordings": self.recorder.list_recordings(),
             "workflows": wfs,
+            "community_summary": {
+                "repo_url": self.community.repo_url,
+                "totals": compiled_comm["totals"],
+            },
             "procedure": asdict(proc) if proc is not None else None,
             "snapshots": [asdict(s) for s in self.emulator.list_snapshots()],
             "bus_log": list(self.emulator.bus_log()),
@@ -134,6 +146,7 @@ class SafeBridgeAppState:
                     "metadata": asdict(p.metadata),
                     "ecu_count": len(p.ecu_topology()),
                     "workflow_count": len(p.workflows()),
+                    "community": self.community.platform_counts(p.workflows()),
                     "ecus": [asdict(e) for e in p.ecu_topology()],
                     "workflows": [asdict(w) for w in p.workflows()],
                 }
@@ -193,6 +206,7 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
                 items = []
                 for wf in plugin.workflows():
                     ev = app_state.emulator.evaluate_workflow(wf.id)
+                    comm = app_state.community.summary_dict_for(wf.id)
                     items.append({
                         "id": wf.id,
                         "title": wf.title,
@@ -202,8 +216,15 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
                         "allowed": ev.allowed,
                         "deny_code": ev.deny_code,
                         "checks": [asdict(c) for c in ev.checks],
+                        "community_status": comm["status"],
+                        "community_verified_count": comm["verified_count"],
+                        "community_total_reports": comm["total_reports"],
+                        "community": comm,
                     })
                 self._send_json({"workflows": items})
+                return
+            if path == "/api/v1/community/summary":
+                self._send_json(app_state.community.to_compiled_dict(app_state.registry))
                 return
             if path == "/api/v1/vault":
                 self._send_json({"snapshots": [asdict(s) for s in app_state.emulator.list_snapshots()]})
@@ -505,12 +526,17 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
-def create_server(host: str = "127.0.0.1", port: int = 8765) -> tuple[ThreadingHTTPServer, SafeBridgeAppState]:
+def create_server(
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    *,
+    community: CommunityMatrix | None = None,
+) -> tuple[ThreadingHTTPServer, SafeBridgeAppState]:
     reg = ManufacturerRegistry.default_registry()
     emu = Obd2VehicleEmulator(reg, initial_plugin_id="volvo")
     sim = VehicleDriveSimulator(DriveScenario.IDLE_BAY)
     rec = DriveSessionRecorder(ring_capacity=600)
-    state = SafeBridgeAppState(reg, emu, sim, rec)
+    state = SafeBridgeAppState(reg, emu, sim, rec, community=community)
     server = ThreadingHTTPServer((host, port), make_handler(state))
     return server, state
 

@@ -75,6 +75,48 @@ class DataLicense(str, Enum):
     CC_BY_SA_4_0 = "CC_BY_SA_4_0"
 
 
+class CommunityVerdict(str, Enum):
+    VERIFIED = "VERIFIED"
+    PARTIAL = "PARTIAL"
+    FAILED = "FAILED"
+    OEM_LOCKED = "OEM_LOCKED"
+
+
+class CommunityStatus(str, Enum):
+    UNTESTED = "UNTESTED"
+    VERIFIED = "VERIFIED"
+    CAVEATS = "CAVEATS"
+    ISSUE = "ISSUE"
+    OEM_GATE = "OEM_GATE"
+
+
+@dataclass(frozen=True)
+class CommunityReport:
+    id: str
+    date: str
+    contributor: str
+    verdict: CommunityVerdict
+    vin_prefix: str = ""
+    vehicle: str = ""
+    notes: str = ""
+    source_issue: int | None = None
+    ecu_hw: str = ""
+    ecu_sw: str = ""
+    superseded: bool = False
+
+
+@dataclass(frozen=True)
+class ProcedureCommunitySummary:
+    status: CommunityStatus = CommunityStatus.UNTESTED
+    verified_count: int = 0
+    partial_count: int = 0
+    failed_count: int = 0
+    oem_locked_count: int = 0
+    total_reports: int = 0
+    last_reported_date: str = ""
+    reports: tuple[CommunityReport, ...] = ()
+
+
 @dataclass(frozen=True)
 class Provenance:
     source_url: str

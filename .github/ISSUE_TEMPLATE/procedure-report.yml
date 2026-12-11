@@ -1,0 +1,57 @@
+name: Confirm / Report a Procedure Test
+description: Mark a part-replacement or calibration procedure as Verified, Caveats, Failed, or OEM Locked on your car (15 seconds, no Git needed).
+title: "[Vehicle Report] "
+labels: ["community-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing SafeBridge VCI on a real vehicle! Once reviewed (`report:accepted`), a bot automatically updates `COMPATIBILITY.md`, `README.md`, and both WebUIs.
+
+  - type: input
+    id: vin
+    attributes:
+      label: VIN (first 10 characters)
+      description: Enter the first 10 characters of your VIN — skip the last 7 serial digits for your privacy. You may optionally add your car name after it.
+      placeholder: "WVWZZZAUZJ (2018 VW Golf 7.5)"
+    validations:
+      required: true
+
+  - type: input
+    id: procedure
+    attributes:
+      label: Procedure
+      description: Pre-filled if opened from the WebUI or COMPATIBILITY.md, or type the procedure name / ID.
+      placeholder: "vag_mqb_epb_service (or: EPB rear brake pad change)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      description: What happened when you ran this procedure on the vehicle?
+      options:
+        - Works on Vehicle
+        - Works with Caveats
+        - Failed (ECU Rejected)
+        - Blocked by OEM Gate
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes (optional)
+      description: Optional — add any helpful tip (e.g. "hood had to be open"), model-year quirk, or error/NRC code if it failed.
+      placeholder: "Retracted calipers cleanly, swapped rear pads, closed and calibrated with 0 DTCs."
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Real-Vehicle Confirmation
+      options:
+        - label: Tested on a real physical vehicle (not the built-in simulator)
+          required: true

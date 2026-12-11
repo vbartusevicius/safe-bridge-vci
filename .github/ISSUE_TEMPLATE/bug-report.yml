@@ -1,0 +1,33 @@
+name: Bug Report
+description: Report a bug in SafeBridge VCI firmware, companion software, WebUI, or hardware design.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Companion WebUI / Server
+        - ESP32-C6 Offline WebUI
+        - STM32H735 Firmware
+        - OEM Platform Pack / Procedure
+        - PCB / Mechanical Enclosure
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and steps to reproduce.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Environment / Vehicle Context (optional)
+      placeholder: "OS, Docker/firmware version, or first 10 chars of VIN if vehicle-specific"
+    validations:
+      required: false

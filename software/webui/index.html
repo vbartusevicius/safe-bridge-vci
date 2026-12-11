@@ -252,6 +252,14 @@
             <input id="wfSearchInput" class="ctrl-input" type="search" placeholder="Search procedures (injector, EPB, DPF, Haldex, 0x7E0...)" />
             <div class="wf-filter-row">
               <select id="wfCategorySelect" class="ctrl-select" style="flex:1;"></select>
+              <select id="wfCommunitySelect" class="ctrl-select" style="width:142px;" title="Filter by community verification status">
+                <option value="ALL">All Status</option>
+                <option value="VERIFIED">Verified</option>
+                <option value="CAVEATS">Caveats</option>
+                <option value="ISSUE">Issue Reported</option>
+                <option value="OEM_GATE">OEM Gate</option>
+                <option value="UNTESTED">Untested</option>
+              </select>
               <span id="wfMatchCount" class="mono muted" style="font-size:11px;white-space:nowrap;">0 / 0</span>
               <button id="btnWfReset" class="btn hidden" style="height:30px;padding:0 9px;font-size:11px;">Reset</button>
             </div>
@@ -486,7 +494,7 @@
             <div id="coverageBanner" class="code-box" style="margin-bottom:12px;"></div>
             <div style="overflow-x:auto;">
               <table class="data-tbl">
-                <thead><tr><th>Manufacturer &amp; Platform</th><th>Covered Makes</th><th>Model Years</th><th>VIN Prefixes</th><th>ECUs</th><th>Procedures</th><th>Default Bus</th><th>Verified Engineering Sources</th><th>Override</th></tr></thead>
+                <thead><tr><th>Manufacturer &amp; Platform</th><th>Covered Makes</th><th>Model Years</th><th>VIN Prefixes</th><th>ECUs</th><th>Procedures</th><th>Community</th><th>Default Bus</th><th>Verified Engineering Sources</th><th>Override</th></tr></thead>
                 <tbody id="oemTableBody"></tbody>
               </table>
             </div>

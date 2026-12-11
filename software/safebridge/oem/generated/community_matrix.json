@@ -1,0 +1,350 @@
+{
+  "platforms": {
+    "bmw_e_series": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 51,
+      "untested": 51,
+      "verified": 0
+    },
+    "bmw_f_series_enet": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 55,
+      "untested": 55,
+      "verified": 0
+    },
+    "bmw_g_u_series_doip": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 58,
+      "untested": 58,
+      "verified": 0
+    },
+    "byd_e_platform_3": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 46,
+      "untested": 46,
+      "verified": 0
+    },
+    "ford_c1_cd4_mscan": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 55,
+      "untested": 55,
+      "verified": 0
+    },
+    "ford_fnv2_canfd": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 59,
+      "untested": 59,
+      "verified": 0
+    },
+    "generic_obd2": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 28,
+      "untested": 28,
+      "verified": 0
+    },
+    "gm_global_a_swcan": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 54,
+      "untested": 54,
+      "verified": 0
+    },
+    "gm_global_b_ultium_doip": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 49,
+      "untested": 49,
+      "verified": 0
+    },
+    "honda_can_uds": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 45,
+      "untested": 45,
+      "verified": 0
+    },
+    "hyundai_kia_egmp_800v_ev": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 34,
+      "untested": 34,
+      "verified": 0
+    },
+    "hyundai_kia_ice_hev_dct": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 53,
+      "untested": 53,
+      "verified": 0
+    },
+    "jlr_d7_doip": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 60,
+      "untested": 60,
+      "verified": 0
+    },
+    "mazda_skyactiv_can": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 54,
+      "untested": 54,
+      "verified": 0
+    },
+    "mercedes_eva2_eq": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 20,
+      "untested": 20,
+      "verified": 0
+    },
+    "mercedes_w204_w212": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 45,
+      "untested": 45,
+      "verified": 0
+    },
+    "mercedes_w205_w213_doip": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 45,
+      "untested": 45,
+      "verified": 0
+    },
+    "mg_saic_msp_ev": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 29,
+      "untested": 29,
+      "verified": 0
+    },
+    "mitsubishi_can_uds": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 55,
+      "untested": 55,
+      "verified": 0
+    },
+    "porsche_991_981_970_958": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 56,
+      "untested": 56,
+      "verified": 0
+    },
+    "porsche_992_9y0_taycan_doip": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 47,
+      "untested": 47,
+      "verified": 0
+    },
+    "renault_nissan_cmf": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 57,
+      "untested": 57,
+      "verified": 0
+    },
+    "stellantis_alfa_giorgio": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 51,
+      "untested": 51,
+      "verified": 0
+    },
+    "stellantis_fca_sgw": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 52,
+      "untested": 52,
+      "verified": 0
+    },
+    "stellantis_psa_emp2": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 47,
+      "untested": 47,
+      "verified": 0
+    },
+    "subaru_global_can": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 54,
+      "untested": 54,
+      "verified": 0
+    },
+    "suzuki_can_uds": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 48,
+      "untested": 48,
+      "verified": 0
+    },
+    "tesla_model_3_y_s_x": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 30,
+      "untested": 30,
+      "verified": 0
+    },
+    "toyota_tnga_hybrid_canfd": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 49,
+      "untested": 49,
+      "verified": 0
+    },
+    "vag_meb_ev": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 24,
+      "untested": 24,
+      "verified": 0
+    },
+    "vag_mlb_evo": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 58,
+      "untested": 58,
+      "verified": 0
+    },
+    "vag_mqb": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 58,
+      "untested": 58,
+      "verified": 0
+    },
+    "vag_mqb_evo_sfd": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 58,
+      "untested": 58,
+      "verified": 0
+    },
+    "vag_pq35_pq46": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 54,
+      "untested": 54,
+      "verified": 0
+    },
+    "volvo_p2": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 46,
+      "untested": 46,
+      "verified": 0
+    },
+    "volvo_p3": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 54,
+      "untested": 54,
+      "verified": 0
+    },
+    "volvo_spa_cma": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 48,
+      "untested": 48,
+      "verified": 0
+    }
+  },
+  "procedures": {},
+  "repo_url": "https://github.com/vbartusevicius/safe-bridge-vci",
+  "schema_version": "1.0",
+  "totals": {
+    "caveats": 0,
+    "issue": 0,
+    "oem_gate": 0,
+    "platforms": 37,
+    "procedures": 1786,
+    "reports": 0,
+    "untested": 1786,
+    "verified": 0
+  }
+}

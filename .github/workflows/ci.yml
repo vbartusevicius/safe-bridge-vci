@@ -1,0 +1,39 @@
+name: CI — Verification & Community Matrix
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  software-and-community:
+    name: Software, Community Matrix & Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install --no-cache-dir pytest pyyaml ruff
+      - name: Verify community matrix artifacts are up to date
+        run: python3 scripts/build_community_matrix.py --check
+      - name: Verify ESP32-C6 WebAssets.hpp is fresh & within 16 KB gzip budget
+        run: |
+          python3 webui/scripts/pack_webui.py
+          git diff --exit-code firmware/generated/WebAssets.hpp
+      - name: Run companion software, OEM packs & community tests
+        run: pytest -q software/tests/
+      - name: Run Ruff linter
+        run: ruff check software/ scripts/build_community_matrix.py scripts/apply_community_report.py webui/scripts/pack_webui.py
+
+  firmware-host:
+    name: C++17 Firmware Core (ASan + UBSan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure, build & run sanitized C++17 tests
+        run: |
+          cmake -S firmware -B /tmp/fw-build
+          cmake --build /tmp/fw-build -j
+          ctest --test-dir /tmp/fw-build --output-on-failure

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Browse Community Compatibility Matrix
+    url: https://github.com/vbartusevicius/safe-bridge-vci/blob/main/COMPATIBILITY.md
+    about: Check which vehicles and procedures are already verified by the community.
+  - name: Report a Security or Safety Vulnerability Privately
+    url: https://github.com/vbartusevicius/safe-bridge-vci/security/advisories/new
+    about: Do not open public issues for write-interlock bypasses or security defects.

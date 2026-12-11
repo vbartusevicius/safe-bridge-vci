@@ -34,6 +34,7 @@
   let sensorFilter = "";
   let selectedEcu = null;
   let selectedWfCategory = "ALL";
+  let selectedWfCommunity = "ALL";
   let wfSearchQuery = "";
   let selectedWfId = null;
   let packSearchQuery = "";
@@ -124,6 +125,89 @@
       '<span class="prov-left"><span class="led ' + (unv ? "warn" : "ok") + '"></span>' + esc(meta) + "</span>" +
       (pv.source_url ? ('<a href="' + esc(pv.source_url) + '" target="_blank" rel="noopener">Reference &nearr;</a>') : "") +
       "</div>";
+  }
+  function isSimulatorTransport() {
+    const tr = String((appState && appState.transport) || "").toUpperCase();
+    return tr.indexOf("EMULATOR") !== -1 || tr.indexOf("SIM") !== -1;
+  }
+  function maskVinPrefix(vin) {
+    const clean = String(vin || "").toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g, "");
+    return clean.length >= 10 ? clean.slice(0, 10) : "";
+  }
+  function communityBadgeMeta(comm) {
+    const c = comm || { status: "UNTESTED", verified_count: 0, partial_count: 0, failed_count: 0, oem_locked_count: 0, total_reports: 0 };
+    if (c.status === "VERIFIED") {
+      return { cls: "ok", text: "✓ Verified (" + c.verified_count + ")", shortText: "✓ Verified (" + c.verified_count + ")" };
+    }
+    if (c.status === "CAVEATS") {
+      return { cls: "warn", text: "⚠ Caveats (" + c.verified_count + "✓ / " + (c.partial_count + c.failed_count) + "⚠)", shortText: "⚠ Caveats (" + c.total_reports + ")" };
+    }
+    if (c.status === "ISSUE") {
+      return { cls: "bad", text: "✗ Issue Reported (" + c.failed_count + ")", shortText: "✗ Issue (" + c.failed_count + ")" };
+    }
+    if (c.status === "OEM_GATE") {
+      return { cls: "cobalt", text: "OEM Gate Confirmed (" + c.oem_locked_count + ")", shortText: "OEM Gate (" + c.oem_locked_count + ")" };
+    }
+    return { cls: "off", text: "○ Untested", shortText: "○ Untested" };
+  }
+  function buildCommunityReportUrl(wf, includeLiveVin, resultLabel) {
+    const repoUrl = ((appState && appState.community_summary && appState.community_summary.repo_url) || "https://github.com/vbartusevicius/safe-bridge-vci").replace(/\/$/, "");
+    const p = new URLSearchParams();
+    p.set("template", "procedure-report.yml");
+    p.set("procedure", wf.id);
+    if (includeLiveVin && appState && appState.scan) {
+      const vp = maskVinPrefix(appState.scan.vin);
+      if (vp) p.set("vin", vp);
+      const ecu = (appState.scan.ecus || []).find(function (e) { return e.descriptor && e.descriptor.address === wf.ecu_address; });
+      if (ecu && ecu.descriptor) {
+        p.set("notes", "[sb-meta: hw=" + ecu.descriptor.hw_part + "; sw=" + ecu.descriptor.sw_version + "]");
+      }
+    }
+    if (resultLabel) p.set("result", resultLabel);
+    return repoUrl + "/issues/new?" + p.toString();
+  }
+  function renderCommunityPanel(w, comm) {
+    const c = comm || { status: "UNTESTED", verified_count: 0, partial_count: 0, failed_count: 0, oem_locked_count: 0, total_reports: 0, reports: [] };
+    const meta = communityBadgeMeta(c);
+    const repoUrl = ((appState && appState.community_summary && appState.community_summary.repo_url) || "https://github.com/vbartusevicius/safe-bridge-vci").replace(/\/$/, "");
+    const sim = isSimulatorTransport();
+    const reportUrl = buildCommunityReportUrl(w, !sim, "");
+    const reports = (c.reports || []).filter(function (r) { return !r.superseded; });
+
+    let h = '<div class="comm-panel ' + (c.status === "ISSUE" ? "is-issue" : (c.status === "CAVEATS" ? "is-warn" : "")) + '">';
+    h += '<div class="comm-head"><div><strong>Community Field Verification</strong>';
+    h += '<span class="muted" style="margin-left:8px;font-size:11.5px;">' + (c.total_reports ? (c.total_reports + " real-vehicle report(s)") : "Awaiting first real-vehicle confirmation") + "</span></div>";
+    h += '<span class="comm-pill ' + meta.cls + ' mono">' + esc(meta.text) + "</span></div>";
+
+    if (c.status === "ISSUE") {
+      h += '<div class="comm-alert bad">Community users reported failures on this procedure. Review notes below and keep your Snapshot Vault backup ready before running.</div>';
+    } else if (c.status === "CAVEATS") {
+      h += '<div class="comm-alert warn">Mixed or partial real-car results reported — check model-year &amp; precondition notes below before proceeding.</div>';
+    }
+
+    if (reports.length) {
+      h += '<ul class="comm-report-list">';
+      reports.slice(0, 5).forEach(function (r) {
+        const vCls = r.verdict === "VERIFIED" ? "ok" : (r.verdict === "FAILED" ? "bad" : (r.verdict === "OEM_LOCKED" ? "cobalt" : "warn"));
+        const carTxt = [r.vehicle, r.vin_prefix ? ("VIN " + r.vin_prefix + "…") : ""].filter(Boolean).join(" · ") || "Vehicle report";
+        const issueLnk = r.source_issue ? (' · <a href="' + esc(repoUrl + "/issues/" + r.source_issue) + '" target="_blank" rel="noopener">#' + r.source_issue + "</a>") : "";
+        h += '<li class="comm-report-item"><div class="comm-rep-top"><span class="comm-pill ' + vCls + ' mono">' + esc(r.verdict) + '</span><strong>' + esc(carTxt) + '</strong><span class="muted mono" style="margin-left:auto;">' + esc(r.date) + " · " + esc(r.contributor) + issueLnk + "</span></div>";
+        if (r.notes) h += '<div class="comm-rep-note">' + esc(r.notes) + "</div>";
+        h += "</li>";
+      });
+      h += "</ul>";
+    }
+
+    h += '<div class="comm-actions">';
+    if (sim) {
+      h += '<a class="btn" href="' + esc(reportUrl) + '" target="_blank" rel="noopener">Confirm on Your Real Car (GitHub &nearr;)</a>';
+      h += '<span class="muted" style="font-size:11px;">HIL Simulator active &mdash; simulator runs are not auto-submitted; use the link to report a real-car test with your 10-char VIN.</span>';
+    } else {
+      h += '<a class="btn btn-primary" href="' + esc(reportUrl) + '" target="_blank" rel="noopener">Confirm / Report Result (GitHub &nearr;)</a>';
+      h += '<button type="button" class="btn" id="btnCopyOfflineReport">Copy Offline Report</button>';
+    }
+    h += "</div></div>";
+    return h;
   }
   function chColor(ch) { return customColors[ch.key] || ch.color; }
 
@@ -1306,10 +1390,10 @@
     }
     // Also refresh badges on left workflow list items without rebuilding focus
     appState.workflows.forEach(function (it) {
-      const badge = document.querySelector('.wf-item[data-wf="' + it.definition.id + '"] .tag');
+      const badge = document.querySelector('.wf-item[data-wf="' + it.definition.id + '"] .wf-ready-tag');
       if (badge) {
         const b = wfListBadge(it);
-        badge.className = "tag " + b.cls;
+        badge.className = "tag wf-ready-tag " + b.cls;
         badge.textContent = b.text;
       }
     });
@@ -1436,16 +1520,21 @@
     if (catSel.innerHTML !== optsHtml) catSel.innerHTML = optsHtml;
     catSel.value = selectedWfCategory;
 
+    const commSel = document.getElementById("wfCommunitySelect");
+    if (commSel) commSel.value = selectedWfCommunity;
+
     const q = wfSearchQuery.trim().toLowerCase();
     const filtered = allWfs.filter(function (it) {
       const w = it.definition;
+      const st = (it.community && it.community.status) || "UNTESTED";
       if (selectedWfCategory !== "ALL" && w.category !== selectedWfCategory) return false;
-      if (q && (w.title + " " + w.summary + " " + w.category + " " + w.ecu_address).toLowerCase().indexOf(q) === -1) return false;
+      if (selectedWfCommunity !== "ALL" && st !== selectedWfCommunity) return false;
+      if (q && (w.title + " " + w.summary + " " + w.category + " " + w.ecu_address + " " + w.id).toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
 
     document.getElementById("wfMatchCount").textContent = filtered.length + " / " + allWfs.length;
-    document.getElementById("btnWfReset").classList.toggle("hidden", selectedWfCategory === "ALL" && !q);
+    document.getElementById("btnWfReset").classList.toggle("hidden", selectedWfCategory === "ALL" && selectedWfCommunity === "ALL" && !q);
 
     if (!selectedWfId || !filtered.some(function (it) { return it.definition.id === selectedWfId; })) {
       selectedWfId = filtered.length ? filtered[0].definition.id : null;
@@ -1458,10 +1547,11 @@
       listHost.innerHTML = filtered.map(function (it) {
         const w = it.definition;
         const b = wfListBadge(it);
+        const cm = communityBadgeMeta(it.community);
         const guidedTxt = (w.procedure_steps && w.procedure_steps.length) ? (" · Guided (" + w.procedure_steps.length + " steps)") : "";
         return '<button class="wf-item ' + (w.id === selectedWfId ? "active" : "") + '" data-wf="' + esc(w.id) + '">' +
-          '<div class="wf-item-top"><span>' + esc(w.title) + '</span><span class="tag ' + b.cls + '">' + esc(b.text) + "</span></div>" +
-          '<div class="wf-item-sub">' + esc(w.category) + " · ECU " + esc(w.ecu_address) + " · " + esc(fmtGate(w.security_gate)) + guidedTxt + "</div></button>";
+          '<div class="wf-item-top"><span>' + esc(w.title) + '</span><span class="tag wf-ready-tag ' + b.cls + '">' + esc(b.text) + "</span></div>" +
+          '<div class="wf-item-sub"><span class="comm-pill ' + cm.cls + ' mono">' + esc(cm.shortText) + "</span> · " + esc(w.category) + " · ECU " + esc(w.ecu_address) + guidedTxt + "</div></button>";
       }).join("");
     }
     listHost.querySelectorAll("[data-wf]").forEach(function (b) {
@@ -1471,7 +1561,8 @@
     const detailHost = document.getElementById("wfDetailHost");
     const item = filtered.find(function (it) { return it.definition.id === selectedWfId; });
     if (!item) { detailHost.innerHTML = '<div class="muted">Select a procedure.</div>'; return; }
-    const w = item.definition, ev = item.evaluation;
+    const w = item.definition, ev = item.evaluation, comm = item.community;
+    const cmDetail = communityBadgeMeta(comm);
 
     let h = "";
     if (appState.procedure && appState.procedure.can_abort && appState.procedure.workflow_id !== w.id) {
@@ -1479,6 +1570,7 @@
     }
     h += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;"><div><h2>' + esc(w.title) + '</h2><p class="muted">' + esc(w.summary) + "</p></div>";
     h += '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">';
+    h += '<span class="comm-pill ' + cmDetail.cls + ' mono">' + esc(cmDetail.text) + "</span>";
     if (w.procedure_steps && w.procedure_steps.length) h += '<span class="tag ok">Guided · ' + w.procedure_steps.length + " steps</span>";
     h += '<span class="tag ' + (w.security_gate === "OEM_SFD2_SERMI" ? "warn" : "off") + '">' + esc(fmtGate(w.security_gate)) + "</span></div></div>";
     h += '<div class="meta-grid mono"><div class="meta-cell"><label>Target Module</label><strong>' + esc(w.ecu_address) + '</strong></div><div class="meta-cell"><label>UDS Service &amp; Block</label><strong>0x' + w.uds_service.toString(16).toUpperCase() + " · " + esc(w.coding_block_id) + "</strong></div></div>";
@@ -1526,10 +1618,24 @@
       h += "</div>";
     }
 
+    h += renderCommunityPanel(w, comm);
     h += renderProvenanceFooter(w.provenance);
     detailHost.innerHTML = h;
     renderWorkflowPreconditionsOnly();
     renderActiveProcedureLive(true);
+
+    const btnOfflineRep = document.getElementById("btnCopyOfflineReport");
+    if (btnOfflineRep) {
+      btnOfflineRep.addEventListener("click", function () {
+        const vp = maskVinPrefix(appState && appState.scan && appState.scan.vin);
+        const txt = "VIN (first 10): " + (vp || "<your 10-char VIN>") + "\nProcedure: " + w.id + "\nResult: Works on Vehicle\nSubmit URL: " + buildCommunityReportUrl(w, true, "Works on Vehicle");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () { showToast("Offline report copied to clipboard.", true); }).catch(function () { showToast(txt, true); });
+        } else {
+          showToast("Offline report ready for " + w.id, true);
+        }
+      });
+    }
 
     const bJump = document.getElementById("btnJumpActiveProc");
     if (bJump) bJump.addEventListener("click", function () {
@@ -1761,7 +1867,12 @@
         appState.manufacturers.forEach(function (m) {
           (m.metadata.supported_makes || []).forEach(function (mk) { if (allMakes.indexOf(mk) === -1) allMakes.push(mk); });
         });
-        covEl.innerHTML = '<strong>' + appState.manufacturers.length + " platform packs · " + allMakes.length + ' makes</strong> <span class="muted">&mdash; plus Universal 1996&ndash;2030+ OBD-II / OBDonUDS / ZEVonUDS for all other vehicles.</span>';
+        const cs = appState.community_summary && appState.community_summary.totals;
+        const repoUrl = ((appState.community_summary && appState.community_summary.repo_url) || "https://github.com/vbartusevicius/safe-bridge-vci").replace(/\/$/, "");
+        const commTxt = cs
+          ? (' &middot; <span class="comm-pill ' + (cs.verified > 0 ? "ok" : "off") + ' mono">' + cs.verified + " / " + cs.procedures + ' verified</span> <a href="' + esc(repoUrl + "/blob/main/COMPATIBILITY.md") + '" target="_blank" rel="noopener">COMPATIBILITY.md &nearr;</a>')
+          : "";
+        covEl.innerHTML = '<strong>' + appState.manufacturers.length + " platform packs · " + allMakes.length + ' makes</strong>' + commTxt + ' <span class="muted">&mdash; plus Universal 1996&ndash;2030+ OBD-II / OBDonUDS / ZEVonUDS.</span>';
       } else {
         covEl.innerHTML = '<span class="muted">Checking coverage via backend API…</span>';
         api("/api/v1/coverage?q=" + encodeURIComponent(packSearchQuery.trim())).then(function (cov) {
@@ -1791,12 +1902,17 @@
         return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + "</a>";
       }).join(" &middot; ");
       const actLbl = isAct ? (isManualOverride ? "Override Active" : "Auto-Detected") : "Override";
+      const cm = m.community || { verified: 0, caveats: 0, issue: 0, total: m.workflow_count };
+      const cmCls = cm.issue > 0 ? "bad" : (cm.verified > 0 ? "ok" : (cm.caveats > 0 ? "warn" : "off"));
+      const cmCell = '<span class="comm-pill ' + cmCls + ' mono">' + cm.verified + " / " + cm.total + "</span>" +
+        (cm.issue > 0 ? (' <span class="comm-pill bad mono">' + cm.issue + " issue</span>") : "");
       return '<tr><td><strong>' + esc(md.name) + '</strong> ' + (isAct ? ('<span class="tag ' + (isManualOverride ? "warn" : "ok") + '">' + (isManualOverride ? "OVERRIDE" : "AUTO") + "</span>") : "") +
         '<div class="muted" style="font-size:11px;">' + esc(md.generation || md.platform_code || "") + "</div>" +
         "</td><td>" + makesHtml +
         '</td><td class="mono">' + esc(yrs) +
         '</td><td class="mono">' + esc(md.wmi_prefixes.join(", ") || "ALL") +
         '</td><td class="mono">' + m.ecu_count + '</td><td class="mono">' + m.workflow_count +
+        "</td><td>" + cmCell +
         '</td><td>' + esc(fmtMux(md.default_mux_mode)) + '</td><td class="src-cell">' + srcs +
         '</td><td><button class="btn sel-pack-btn" style="height:28px;padding:0 10px;" title="Manual override for bench or VIN-less ECUs" data-pid="' + esc(md.id) + '"' + (isAct ? " disabled" : "") + ">" + actLbl + "</button></td></tr>";
     }).join("");
@@ -1989,8 +2105,13 @@
     // Unified Part Replacement Filtering
     document.getElementById("wfSearchInput").addEventListener("input", function (e) { wfSearchQuery = e.target.value; renderWorkflows(); });
     document.getElementById("wfCategorySelect").addEventListener("change", function (e) { selectedWfCategory = e.target.value; renderWorkflows(); });
+    const commFilterEl = document.getElementById("wfCommunitySelect");
+    if (commFilterEl) commFilterEl.addEventListener("change", function (e) { selectedWfCommunity = e.target.value; renderWorkflows(); });
     document.getElementById("btnWfReset").addEventListener("click", function () {
-      wfSearchQuery = ""; selectedWfCategory = "ALL"; document.getElementById("wfSearchInput").value = ""; renderWorkflows();
+      wfSearchQuery = ""; selectedWfCategory = "ALL"; selectedWfCommunity = "ALL";
+      document.getElementById("wfSearchInput").value = "";
+      if (commFilterEl) commFilterEl.value = "ALL";
+      renderWorkflows();
     });
 
     // Pack Search
