@@ -14,14 +14,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install Python dependencies
-        run: pip install --no-cache-dir pytest pyyaml ruff
+      - name: Install pinned Python dependencies (matches docker/lint/Dockerfile)
+        run: pip install --no-cache-dir pytest==8.3.4 pyyaml==6.0.2 ruff==0.9.6
       - name: Verify community matrix artifacts are up to date
         run: python3 scripts/build_community_matrix.py --check
       - name: Verify ESP32-C6 WebAssets.hpp is fresh & within 16 KB gzip budget
-        run: |
-          python3 webui/scripts/pack_webui.py
-          git diff --exit-code firmware/generated/WebAssets.hpp
+        run: python3 webui/scripts/pack_webui.py --check
       - name: Run companion software, OEM packs & community tests
         run: pytest -q software/tests/
       - name: Run Ruff linter

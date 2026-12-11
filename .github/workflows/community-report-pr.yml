@@ -32,8 +32,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install PyYAML
-        run: pip install --no-cache-dir pyyaml
+      - name: Install pinned PyYAML
+        run: pip install --no-cache-dir pyyaml==6.0.2
 
       - name: Apply report & rebuild matrix + WebAssets
         id: apply
