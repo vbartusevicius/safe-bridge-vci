@@ -419,6 +419,19 @@
       return g + ":" + groups[g].map(function (c) { return c.key; }).join(",");
     }).join("|");
 
+    function chLimitDesc(ch) {
+      if (ch.warn_low !== null && ch.warn_high !== null) return "Normal: " + ch.warn_low + "–" + ch.warn_high + " " + ch.unit;
+      if (ch.warn_low !== null) return "Min limit: >= " + ch.warn_low + " " + ch.unit;
+      if (ch.warn_high !== null) return "Max limit: <= " + ch.warn_high + " " + ch.unit;
+      return "";
+    }
+    function chAlarmTag(ch, cv) {
+      if (cv === null) return "";
+      if (ch.warn_low !== null && cv < ch.warn_low) return "⚠ < " + ch.warn_low + " " + ch.unit;
+      if (ch.warn_high !== null && cv > ch.warn_high) return "⚠ > " + ch.warn_high + " " + ch.unit;
+      return "";
+    }
+
     // In-place live update when channel list structure is unchanged so native <input type="color"> never closes!
     if (sig === channelListSig && host.children.length > 0) {
       visibleList.forEach(function (ch) {
@@ -426,7 +439,8 @@
         if (!row) return;
         const on = plottedKeys.has(ch.key), col = chColor(ch);
         const cv = cur && cur.values[ch.key] !== undefined ? cur.values[ch.key] : null;
-        const alarm = cv !== null && ((ch.warn_low !== null && cv < ch.warn_low) || (ch.warn_high !== null && cv > ch.warn_high));
+        const alarmTxt = chAlarmTag(ch, cv);
+        const alarm = Boolean(alarmTxt);
         row.classList.toggle("active", on);
         row.classList.toggle("alarm", alarm);
         const chk = row.querySelector(".ch-chk");
@@ -439,7 +453,10 @@
           if (sv !== undefined) { if (sv < mn) mn = sv; if (sv > mx) mx = sv; }
         }
         const statEl = row.querySelector(".ch-stats");
-        if (statEl) statEl.textContent = mn <= mx ? ("min " + fmtVal(mn) + " · max " + fmtVal(mx)) : "";
+        if (statEl) {
+          const baseStat = mn <= mx ? ("min " + fmtVal(mn) + " · max " + fmtVal(mx)) : "";
+          statEl.textContent = alarmTxt ? (alarmTxt + (baseStat ? (" · " + baseStat) : "")) : baseStat;
+        }
         const poly = row.querySelector(".ch-spark polyline");
         if (poly) {
           poly.setAttribute("points", sparklinePoints(samples, ch));
@@ -462,17 +479,21 @@
       groups[g].forEach(function (ch) {
         const on = plottedKeys.has(ch.key), col = chColor(ch);
         const cv = cur && cur.values[ch.key] !== undefined ? cur.values[ch.key] : null;
-        const alarm = cv !== null && ((ch.warn_low !== null && cv < ch.warn_low) || (ch.warn_high !== null && cv > ch.warn_high));
+        const alarmTxt = chAlarmTag(ch, cv);
+        const alarm = Boolean(alarmTxt);
         const valStr = cv === null ? "—" : fmtVal(cv);
         let mn = Infinity, mx = -Infinity;
         for (let si = 0; si < samples.length; si++) {
           const sv = samples[si].values[ch.key];
           if (sv !== undefined) { if (sv < mn) mn = sv; if (sv > mx) mx = sv; }
         }
-        const statTxt = mn <= mx ? ("min " + fmtVal(mn) + " · max " + fmtVal(mx)) : "";
+        const baseStat = mn <= mx ? ("min " + fmtVal(mn) + " · max " + fmtVal(mx)) : "";
+        const statTxt = alarmTxt ? (alarmTxt + (baseStat ? (" · " + baseStat) : "")) : baseStat;
+        const limTip = chLimitDesc(ch);
+        const fullTip = ch.name + (limTip ? (" (" + limTip + ")") : "");
         html += '<div class="ch-row' + (on ? " active" : "") + (alarm ? " alarm" : "") + '" data-ch="' + esc(ch.key) + '">';
         html += '<input type="checkbox" class="ch-chk" data-ch="' + esc(ch.key) + '"' + (on ? " checked" : "") + " />";
-        html += '<div class="ch-info" data-ch="' + esc(ch.key) + '"><div class="ch-name" title="' + esc(ch.name) + '">' + esc(ch.name) + '</div><div class="ch-stats mono">' + statTxt + "</div>" + sparklineSvg(samples, ch) + "</div>";
+        html += '<div class="ch-info" data-ch="' + esc(ch.key) + '"><div class="ch-name" title="' + esc(fullTip) + '">' + esc(ch.name) + '</div><div class="ch-stats mono" title="' + esc(limTip) + '">' + esc(statTxt) + "</div>" + sparklineSvg(samples, ch) + "</div>";
         html += '<div class="ch-val mono"><span class="ch-val-num">' + valStr + '</span><div class="ch-unit">' + esc(ch.unit) + "</div></div>";
         html += '<div class="ch-color-wrap" title="Change trace color"><span class="ch-color-dot" style="background:' + col + '"></span><input type="color" class="ch-color-in" data-ch="' + esc(ch.key) + '" value="' + col + '" /></div></div>';
       });
@@ -554,9 +575,12 @@
     const minSpan = Math.max(1e-3, nomSpan * 0.16);
     const dataSpan = dMax - dMin;
 
-    // Zero-anchored non-negative signals (AC Ripple 44-52 mV -> 0-100 mV, Idle RPM -> 0-2000 rpm, etc.)
+    // Zero-anchored non-negative signals (AC Ripple 44-52 mV -> 0-100 mV, HV Delta 12 mV -> 0-60 mV showing MAX 50 mV)
     if (ch.min_scale === 0 && dMin >= 0 && dMin <= Math.max(dMax * 0.88, minSpan)) {
-      const targetTop = Math.max(dMax * 1.38, minSpan);
+      let targetTop = Math.max(dMax * 1.38, minSpan);
+      if (ch.warn_high !== null && (ch.warn_high <= nomSpan * 0.4 || dMax >= ch.warn_high * 0.6)) {
+        targetTop = Math.max(targetTop, ch.warn_high * 1.18);
+      }
       const step = niceStep(targetTop / 4);
       let top = step * 4;
       if (top > ch.max_scale && dMax <= ch.max_scale) top = ch.max_scale;
@@ -1005,12 +1029,24 @@
         ctx.restore();
       }
 
-      if (ch.warn_low !== null && ch.warn_low >= sc.min && ch.warn_low <= sc.max && (layoutMode === "stacked" || isFocused || activeChs.length === 1)) {
+      const showWarnLines = (layoutMode === "stacked" || isFocused || activeChs.length === 1);
+      if (showWarnLines && ch.warn_low !== null && ch.warn_low >= sc.min && ch.warn_low <= sc.max) {
         const yW = yOfV(ch.warn_low);
-        ctx.save(); ctx.strokeStyle = badCol; ctx.globalAlpha = isDimmed ? 0.35 : 0.78; ctx.setLineDash([5, 3]);
+        ctx.save(); ctx.strokeStyle = badCol; ctx.globalAlpha = isDimmed ? 0.35 : 0.82; ctx.setLineDash([5, 3]);
         ctx.beginPath(); ctx.moveTo(padL, yW); ctx.lineTo(padL + plotW, yW); ctx.stroke();
         ctx.fillStyle = badCol; ctx.font = "600 10px JetBrains Mono, ui-monospace, Menlo, monospace";
-        ctx.fillText("MIN " + ch.warn_low + " " + ch.unit, padL + plotW - 84, yW - 4);
+        ctx.textAlign = "right";
+        ctx.fillText("MIN " + ch.warn_low + (ch.unit ? " " + ch.unit : ""), padL + plotW - 6, Math.max(laneTop + 12, yW - 4));
+        ctx.restore();
+      }
+      if (showWarnLines && ch.warn_high !== null && ch.warn_high >= sc.min && ch.warn_high <= sc.max) {
+        const yH = yOfV(ch.warn_high);
+        ctx.save(); ctx.strokeStyle = badCol; ctx.globalAlpha = isDimmed ? 0.35 : 0.82; ctx.setLineDash([5, 3]);
+        ctx.beginPath(); ctx.moveTo(padL, yH); ctx.lineTo(padL + plotW, yH); ctx.stroke();
+        ctx.fillStyle = badCol; ctx.font = "600 10px JetBrains Mono, ui-monospace, Menlo, monospace";
+        ctx.textAlign = "right";
+        const lblY = yH < laneTop + 16 ? (yH + 12) : (yH - 4);
+        ctx.fillText("MAX " + ch.warn_high + (ch.unit ? " " + ch.unit : ""), padL + plotW - 6, lblY);
         ctx.restore();
       }
 
@@ -1921,18 +1957,693 @@
         const pid = b.getAttribute("data-pid");
         const r = await api("/api/v1/vehicle/select", { plugin_id: pid, explicit_platform: true, manual_override: true });
         appState = r.state; channels = r.state.channels; liveBuffer = []; lastSeq = 0;
-        selectedWfId = null; lastExecReceipt = null; renderAllStatic();
+        selectedWfId = null; lastExecReceipt = null; lastRomBackupReceipt = null; renderAllStatic();
         showToast("Manual platform override active: " + pid + " (VIN preserved).", true);
       });
     });
   }
 
+  let lastRomBackupReceipt = null;
+  let hvChartMode = "voltage"; // "voltage" | "sag" | "resistance" | "modules"
+  let hvModuleFilter = "ALL"; // "ALL" | String(moduleIndex)
+  let hvSelectedCellIdx = null;
+  let hvDetailsOpen = false;
+  let hvWorkshopOpen = false;
+  let lastHvRenderSig = "";
+
+  function hvVerdictMeta(v) {
+    if (v === "HEALTHY") return { cls: "ok", lbl: "Healthy" };
+    if (v === "MONITOR_IMBALANCE") return { cls: "warn", lbl: "Monitor Imbalance" };
+    if (v === "WEAK_CELL_DETECTED") return { cls: "bad", lbl: "Weak Cell Detected" };
+    if (v === "SAFETY_LOCKOUT") return { cls: "bad", lbl: "HV Safety Lockout" };
+    return { cls: "off", lbl: v || "N/A" };
+  }
+
+  function computeHvModules(cells) {
+    const map = {};
+    cells.forEach(function (c) {
+      const m = c.module_index;
+      if (!map[m]) {
+        map[m] = { module: m, cells: [], minRest: Infinity, maxRest: -Infinity, minLoad: Infinity, maxSag: 0, sumRest: 0, sumIr: 0, minTemp: Infinity, maxTemp: -Infinity, sumTemp: 0 };
+      }
+      const g = map[m];
+      g.cells.push(c);
+      g.minRest = Math.min(g.minRest, c.rest_mv);
+      g.maxRest = Math.max(g.maxRest, c.rest_mv);
+      g.minLoad = Math.min(g.minLoad, c.load_mv);
+      g.maxSag = Math.max(g.maxSag, c.sag_mv);
+      g.sumRest += c.rest_mv;
+      g.sumIr += c.internal_resistance_mohm;
+      g.minTemp = Math.min(g.minTemp, c.temp_c);
+      g.maxTemp = Math.max(g.maxTemp, c.temp_c);
+      g.sumTemp += c.temp_c;
+    });
+    return Object.keys(map).map(Number).sort(function (a, b) { return a - b; }).map(function (k) {
+      const g = map[k], n = g.cells.length || 1;
+      const delta = g.maxRest - g.minRest;
+      const cls = g.maxSag >= 80 || delta >= 100 ? "bad" : (g.maxSag >= 60 || delta >= 50 || g.maxTemp >= 38 ? "warn" : "ok");
+      return {
+        module: g.module,
+        count: n,
+        firstCell: g.cells[0].cell_index,
+        lastCell: g.cells[n - 1].cell_index,
+        minRest: g.minRest,
+        maxRest: g.maxRest,
+        avgRest: Math.round(g.sumRest / n),
+        deltaRest: delta,
+        minLoad: g.minLoad,
+        maxSag: g.maxSag,
+        avgIr: +(g.sumIr / n).toFixed(2),
+        avgTemp: +(g.sumTemp / n).toFixed(1),
+        maxTemp: g.maxTemp,
+        cls: cls
+      };
+    });
+  }
+
+  function formatHvCellHud(cell, avgRest, rep, isPinned) {
+    if (!cell) return { cls: "", html: "<span>Hover any bar to inspect · Click a bar to pin its values &amp; jump to its module.</span>" };
+    const diffAvg = cell.rest_mv - avgRest;
+    const diffTxt = (diffAvg >= 0 ? "+" : "") + diffAvg + " mV vs avg";
+    const isBad = cell.sag_mv >= 80 || (rep.max_cell_mv - cell.rest_mv) >= 100;
+    const isWarn = !isBad && (cell.sag_mv >= 60 || (rep.max_cell_mv - cell.rest_mv) >= 50);
+    const cls = isBad ? "bad" : (isWarn ? "warn" : "");
+    const statusLbl = isBad ? "WEAK CELL" : (isWarn ? "MONITOR" : "BALANCED");
+    const pinBadge = isPinned
+      ? ' <span class="tag cobalt" style="cursor:pointer;" id="btnHvUnpin" title="Click to unpin cell">PINNED &times;</span>'
+      : ' <span class="muted" style="font-size:10.5px;">(click bar to pin)</span>';
+    const zoomBtn = hvModuleFilter === "ALL"
+      ? ' <button class="btn" id="btnHvZoomMod" data-zmod="' + cell.module_index + '" style="height:22px;padding:0 7px;font-size:10.5px;">Zoom M' + cell.module_index + " &rarr;</button>"
+      : "";
+    return {
+      cls: cls,
+      html: "<span><strong>Cell #" + cell.cell_index + "</strong> (Mod " + cell.module_index + ") · Rest <strong>" + cell.rest_mv + " mV</strong> (" + diffTxt + ") · Load <strong>" + cell.load_mv + " mV</strong> · Sag <strong>" + cell.sag_mv + " mV</strong> · IR <strong>" + cell.internal_resistance_mohm.toFixed(2) + " m&Omega;</strong> · Temp <strong>" + cell.temp_c.toFixed(1) + " &deg;C</strong>" + pinBadge + "</span>" +
+        '<span style="display:flex;align-items:center;gap:6px;">' + zoomBtn + '<span class="tag ' + (isBad ? "bad" : (isWarn ? "warn" : "ok")) + '">' + statusLbl + "</span></span>"
+    };
+  }
+
+  function classifyHvFinding(text) {
+    const t = String(text || "").toLowerCase();
+    if (t.indexOf("critical") !== -1 || t.indexOf("hidden weak cell") !== -1 || t.indexOf("pyrofuse") !== -1 || t.indexOf("crash lockout") !== -1 || t.indexOf("hvil") !== -1) {
+      return { cls: "bad", badge: "CRITICAL" };
+    }
+    if (t.indexOf("degraded") !== -1 || t.indexOf("spread elevated") !== -1 || t.indexOf("120 ohm") !== -1 || t.indexOf("monitor") !== -1) {
+      return { cls: "warn", badge: "ACTION NEEDED" };
+    }
+    if (t.indexOf("balanced") !== -1 || t.indexOf("healthy") !== -1) {
+      return { cls: "ok", badge: "PASS" };
+    }
+    return { cls: "", badge: "INFO" };
+  }
+
+  function renderHvChartLegend(rep, avgRest, avgIr) {
+    if (hvChartMode === "voltage") {
+      const warnMv = rep.max_cell_mv - 50;
+      return '<div class="hv-legend mono">' +
+        '<span class="hv-lg-item"><i class="hv-sw rest"></i>Faded top = Rest (0 A)</span>' +
+        '<span class="hv-lg-item"><i class="hv-sw load"></i>Bright = Under-Load (step = sag)</span>' +
+        '<span class="hv-lg-item"><i class="hv-sw bad"></i>Weak Cell</span>' +
+        '<span class="hv-lg-item" style="color:var(--ok);"><i class="hv-sw-line"></i>Pack Avg: <strong>' + avgRest + " mV</strong></span>" +
+        '<span class="hv-lg-item" style="color:var(--warn);"><i class="hv-sw-line warn"></i>&minus;50 mV Limit: <strong>' + warnMv + " mV</strong></span></div>";
+    }
+    if (hvChartMode === "sag") {
+      return '<div class="hv-legend mono">' +
+        '<span class="hv-lg-item"><i class="hv-sw load"></i>Healthy (&lt; 60 mV)</span>' +
+        '<span class="hv-lg-item" style="color:var(--warn);"><i class="hv-sw-line warn"></i>Warn: <strong>60 mV</strong></span>' +
+        '<span class="hv-lg-item" style="color:var(--bad);"><i class="hv-sw-line bad"></i>Weak Cell: <strong>80 mV</strong></span></div>';
+    }
+    if (hvChartMode === "resistance") {
+      return '<div class="hv-legend mono">' +
+        '<span class="hv-lg-item"><i class="hv-sw ok"></i>Normal IR</span>' +
+        '<span class="hv-lg-item"><i class="hv-sw bad"></i>High-IR Outlier (&gt; 1.6&times; avg)</span>' +
+        '<span class="hv-lg-item" style="color:var(--ok);"><i class="hv-sw-line"></i>Pack Avg IR: <strong>' + avgIr.toFixed(2) + " m&Omega;</strong></span></div>";
+    }
+    return '<div class="hv-legend mono">' +
+      '<span class="hv-lg-item"><i class="hv-sw load"></i>Solid = Module Rest Min&ndash;Max</span>' +
+      '<span class="hv-lg-item"><i class="hv-sw rest"></i>Faded extension = Under-Load Min</span>' +
+      '<span class="hv-lg-item"><i class="hv-sw bad"></i>Weak Module</span></div>';
+  }
+
+  function renderHvPackChartSvg(rep, modules) {
+    const allCells = rep.cells || [];
+    if (!allCells.length) return "";
+    const avgRest = Math.round(allCells.reduce(function (s, c) { return s + c.rest_mv; }, 0) / allCells.length);
+    const cells = hvModuleFilter === "ALL" ? allCells : allCells.filter(function (c) { return String(c.module_index) === hvModuleFilter; });
+    const w = 920, h = 205, padL = 48, padR = 8, padT = 14, padB = 32;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const rightEdge = padL + plotW;
+
+    if (hvChartMode === "modules") {
+      const loV = Math.max(2500, Math.min(rep.load_min_cell_mv, rep.min_cell_mv) - 20);
+      const hiV = Math.min(4350, rep.max_cell_mv + 18);
+      const spanV = Math.max(80, hiV - loV);
+      const step = plotW / Math.max(1, modules.length);
+      const bw = Math.min(48, Math.max(18, step - 12));
+      let grid = "", bars = "";
+      for (let t = 0; t <= 4; t++) {
+        const val = Math.round(loV + (spanV * t) / 4);
+        const y = padT + plotH * (1 - t / 4);
+        grid += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + rightEdge + '" y2="' + y.toFixed(1) + '" stroke="var(--grid)" stroke-width="1"/>' +
+          '<text x="' + (padL - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end" font-size="9.5" font-family="monospace" fill="var(--subtle)">' + val + "</text>";
+      }
+      modules.forEach(function (m, i) {
+        const cx = padL + i * step + step / 2;
+        const x = cx - bw / 2;
+        const yMax = padT + plotH * (1 - (m.maxRest - loV) / spanV);
+        const yMin = padT + plotH * (1 - (m.minRest - loV) / spanV);
+        const yLoad = padT + plotH * (1 - (m.minLoad - loV) / spanV);
+        const fill = m.cls === "bad" ? "var(--bad)" : (m.cls === "warn" ? "var(--warn)" : "var(--data)");
+        const activeRing = hvModuleFilter === String(m.module) ? ' stroke="var(--data)" stroke-width="2"' : "";
+        bars += '<g class="hv-bar-hit" data-hv-mod="' + m.module + '">' +
+          '<rect x="' + (cx - step / 2 + 2).toFixed(1) + '" y="' + padT + '" width="' + Math.max(4, step - 4).toFixed(1) + '" height="' + plotH + '" fill="transparent"/>' +
+          '<rect x="' + x.toFixed(1) + '" y="' + yMax.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(6, yLoad - yMax).toFixed(1) + '" rx="2" fill="' + fill + '" opacity="0.28"' + activeRing + "/>" +
+          '<rect x="' + x.toFixed(1) + '" y="' + yMax.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(4, yMin - yMax).toFixed(1) + '" rx="2" fill="' + fill + '"/>' +
+          '<line x1="' + x.toFixed(1) + '" y1="' + yLoad.toFixed(1) + '" x2="' + (x + bw).toFixed(1) + '" y2="' + yLoad.toFixed(1) + '" stroke="' + fill + '" stroke-width="2"/>' +
+          '<text x="' + cx.toFixed(1) + '" y="' + Math.max(11, yMax - 4).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-family="monospace" fill="var(--ink)">' + m.avgTemp.toFixed(1) + "°C</text>" +
+          '<text x="' + cx.toFixed(1) + '" y="' + (h - 15) + '" text-anchor="middle" font-size="10" font-family="monospace" font-weight="600" fill="var(--ink)">M' + m.module + "</text>" +
+          '<text x="' + cx.toFixed(1) + '" y="' + (h - 4) + '" text-anchor="middle" font-size="8.5" font-family="monospace" fill="var(--subtle)">Δ' + m.maxSag + "mV</text></g>";
+      });
+      return '<svg viewBox="0 0 ' + w + " " + h + '" width="100%" style="display:block;">' + grid + bars +
+        '<text x="4" y="' + (padT - 3) + '" font-size="9" font-family="monospace" fill="var(--subtle)">mV</text></svg>';
+    }
+
+    // Per-cell views: full-width bars + tight vertical headroom (all reference values live in inline legend above!)
+    let lo = 0, hi = 100, unitLbl = "mV", refLines = "";
+    if (hvChartMode === "voltage") {
+      const warnMv = rep.max_cell_mv - 50;
+      lo = Math.max(2500, Math.min(rep.load_min_cell_mv, rep.min_cell_mv, warnMv) - 18);
+      hi = Math.min(4350, rep.max_cell_mv + 12);
+      unitLbl = "mV";
+    } else if (hvChartMode === "sag") {
+      lo = 0;
+      hi = Math.max(90, Math.ceil((rep.worst_cell_sag_mv + 14) / 10) * 10);
+      unitLbl = "ΔmV";
+    } else {
+      const maxIr = Math.max.apply(null, allCells.map(function (c) { return c.internal_resistance_mohm; }));
+      lo = 0;
+      hi = Math.max(3.5, Math.ceil((maxIr + 0.5) * 2) / 2);
+      unitLbl = "mΩ";
+    }
+    const span = Math.max(1, hi - lo);
+
+    // Explicit inter-module visual gap (6 px between module groups) so modules are unmistakable!
+    const modGap = hvModuleFilter === "ALL" && modules.length > 1 ? 6.0 : 0.0;
+    const totalGaps = hvModuleFilter === "ALL" ? Math.max(0, modules.length - 1) * modGap : 0.0;
+    const cellStep = (plotW - totalGaps) / Math.max(1, cells.length);
+    const bw = Math.max(2.6, Math.min(30, cellStep - (cells.length > 40 ? 1.4 : 4)));
+
+    const cellX = [];
+    let cursorX = padL;
+    let bands = "", xLabels = "";
+    if (hvModuleFilter === "ALL") {
+      let cPos = 0;
+      modules.forEach(function (m, mi) {
+        const modStartX = cursorX;
+        const modW = m.count * cellStep;
+        if (mi % 2 === 1) {
+          bands += '<rect x="' + (modStartX - 1).toFixed(1) + '" y="' + padT + '" width="' + (modW + 2).toFixed(1) + '" height="' + plotH + '" fill="var(--grid)" opacity="0.72" rx="2"/>';
+        }
+        if (mi > 0) {
+          const divX = modStartX - modGap / 2;
+          bands += '<line x1="' + divX.toFixed(1) + '" y1="' + padT + '" x2="' + divX.toFixed(1) + '" y2="' + (padT + plotH + 6) + '" stroke="var(--border-ctrl)" stroke-width="1" stroke-dasharray="2 2"/>';
+        }
+        xLabels += '<text x="' + (modStartX + modW / 2).toFixed(1) + '" y="' + (h - 14) + '" text-anchor="middle" font-size="9.5" font-family="monospace" font-weight="600" fill="var(--ink)">M' + m.module + "</text>" +
+          '<text x="' + (modStartX + modW / 2).toFixed(1) + '" y="' + (h - 3) + '" text-anchor="middle" font-size="8" font-family="monospace" fill="var(--subtle)">' + m.avgTemp.toFixed(0) + "°C</text>";
+        for (let k = 0; k < m.count; k++) {
+          cellX[cPos++] = modStartX + k * cellStep;
+        }
+        cursorX += modW + modGap;
+      });
+    } else {
+      cells.forEach(function (c, i) {
+        const cx = padL + i * cellStep;
+        cellX[i] = cx;
+        xLabels += '<text x="' + (cx + cellStep / 2).toFixed(1) + '" y="' + (h - 7) + '" text-anchor="middle" font-size="9.5" font-family="monospace" fill="var(--subtle)">C' + c.cell_index + "</text>";
+      });
+    }
+
+    let grid = "", bars = "";
+    for (let t = 0; t <= 4; t++) {
+      const val = lo + (span * t) / 4;
+      const y = padT + plotH * (1 - t / 4);
+      const lbl = hvChartMode === "resistance" ? val.toFixed(1) : Math.round(val);
+      grid += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + rightEdge + '" y2="' + y.toFixed(1) + '" stroke="var(--grid)" stroke-width="1"/>' +
+        '<text x="' + (padL - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end" font-size="9.5" font-family="monospace" fill="var(--subtle)">' + lbl + "</text>";
+    }
+
+    // Crisp dashed reference lines (exact numeric values sit cleanly in the legend strip above — zero wasted gutter & zero bar occlusion!)
+    if (hvChartMode === "voltage") {
+      const yMean = padT + plotH * (1 - (avgRest - lo) / span);
+      const warnMv = rep.max_cell_mv - 50;
+      const yWarn = padT + plotH * (1 - (warnMv - lo) / span);
+      refLines += '<line x1="' + padL + '" y1="' + yMean.toFixed(1) + '" x2="' + rightEdge + '" y2="' + yMean.toFixed(1) + '" stroke="var(--ok)" stroke-dasharray="4 3" stroke-width="1.3"/>';
+      if (yWarn > padT && yWarn < padT + plotH) {
+        refLines += '<line x1="' + padL + '" y1="' + yWarn.toFixed(1) + '" x2="' + rightEdge + '" y2="' + yWarn.toFixed(1) + '" stroke="var(--warn)" stroke-dasharray="3 3" stroke-width="1.2"/>';
+      }
+    } else if (hvChartMode === "sag") {
+      const y60 = padT + plotH * (1 - 60 / span);
+      const y80 = padT + plotH * (1 - 80 / span);
+      if (y60 > padT) refLines += '<line x1="' + padL + '" y1="' + y60.toFixed(1) + '" x2="' + rightEdge + '" y2="' + y60.toFixed(1) + '" stroke="var(--warn)" stroke-dasharray="4 3" stroke-width="1.2"/>';
+      if (y80 > padT) refLines += '<line x1="' + padL + '" y1="' + y80.toFixed(1) + '" x2="' + rightEdge + '" y2="' + y80.toFixed(1) + '" stroke="var(--bad)" stroke-dasharray="4 3" stroke-width="1.2"/>';
+    } else {
+      const avgIr = allCells.reduce(function (s, c) { return s + c.internal_resistance_mohm; }, 0) / allCells.length;
+      const yAvg = padT + plotH * (1 - (avgIr - lo) / span);
+      refLines += '<line x1="' + padL + '" y1="' + yAvg.toFixed(1) + '" x2="' + rightEdge + '" y2="' + yAvg.toFixed(1) + '" stroke="var(--ok)" stroke-dasharray="4 3" stroke-width="1.3"/>';
+    }
+
+    const avgIrAll = allCells.reduce(function (s, c) { return s + c.internal_resistance_mohm; }, 0) / allCells.length;
+    cells.forEach(function (c, i) {
+      const slotX = cellX[i];
+      const x = slotX + (cellStep - bw) / 2;
+      const isSel = hvSelectedCellIdx === c.cell_index;
+      const isBad = c.sag_mv >= 80 || (rep.max_cell_mv - c.rest_mv) >= 100 || c.internal_resistance_mohm > avgIrAll * 1.6;
+      const isWarn = !isBad && (c.sag_mv >= 60 || (rep.max_cell_mv - c.rest_mv) >= 50);
+      const fill = isBad ? "var(--bad)" : (isWarn ? "var(--warn)" : (hvChartMode === "resistance" ? "var(--ok)" : "var(--data)"));
+      const selHi = isSel
+        ? '<rect x="' + (slotX - 0.5).toFixed(1) + '" y="' + padT + '" width="' + (cellStep + 1).toFixed(1) + '" height="' + plotH + '" fill="var(--data-bg)" stroke="var(--data)" stroke-width="1.4" rx="2"/>'
+        : "";
+
+      if (hvChartMode === "voltage") {
+        const yRest = padT + plotH * (1 - (c.rest_mv - lo) / span);
+        const yLoad = padT + plotH * (1 - (c.load_mv - lo) / span);
+        bars += '<g class="hv-bar-hit" data-hv-cell="' + c.cell_index + '">' + selHi +
+          '<rect x="' + slotX.toFixed(1) + '" y="' + padT + '" width="' + cellStep.toFixed(1) + '" height="' + plotH + '" fill="transparent"/>' +
+          '<rect x="' + x.toFixed(1) + '" y="' + yRest.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, (padT + plotH) - yRest).toFixed(1) + '" fill="' + fill + '" opacity="0.28"/>' +
+          '<rect x="' + x.toFixed(1) + '" y="' + yLoad.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, (padT + plotH) - yLoad).toFixed(1) + '" fill="' + fill + '"/>' +
+          "</g>";
+      } else if (hvChartMode === "sag") {
+        const ySag = padT + plotH * (1 - (c.sag_mv - lo) / span);
+        bars += '<g class="hv-bar-hit" data-hv-cell="' + c.cell_index + '">' + selHi +
+          '<rect x="' + slotX.toFixed(1) + '" y="' + padT + '" width="' + cellStep.toFixed(1) + '" height="' + plotH + '" fill="transparent"/>' +
+          '<rect x="' + x.toFixed(1) + '" y="' + ySag.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, (padT + plotH) - ySag).toFixed(1) + '" fill="' + fill + '"/>' +
+          "</g>";
+      } else {
+        const yIr = padT + plotH * (1 - (c.internal_resistance_mohm - lo) / span);
+        bars += '<g class="hv-bar-hit" data-hv-cell="' + c.cell_index + '">' + selHi +
+          '<rect x="' + slotX.toFixed(1) + '" y="' + padT + '" width="' + cellStep.toFixed(1) + '" height="' + plotH + '" fill="transparent"/>' +
+          '<rect x="' + x.toFixed(1) + '" y="' + yIr.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, (padT + plotH) - yIr).toFixed(1) + '" fill="' + fill + '"/>' +
+          "</g>";
+      }
+    });
+
+    return '<svg viewBox="0 0 ' + w + " " + h + '" width="100%" style="display:block;">' +
+      bands + grid + bars + refLines + xLabels +
+      '<text x="6" y="' + (padT - 5) + '" font-size="9" font-family="monospace" fill="var(--subtle)">' + unitLbl + "</text></svg>";
+  }
+
+  function computeHvStateSig(st) {
+    if (!st) return "";
+    const hv = st.hv_battery || {};
+    const r = hv.report;
+    const pf = st.passthrough_preflight || {};
+    const pt = st.passthrough || {};
+    return JSON.stringify([
+      st.scan && st.scan.vin,
+      st.scan && st.scan.manufacturer_id,
+      hv.supported,
+      r && r.health_verdict,
+      r && r.soh_pct,
+      r && r.pack_current_a,
+      r && r.rest_delta_mv,
+      r && r.load_delta_mv,
+      r && r.worst_cell_index,
+      r && r.worst_cell_sag_mv,
+      r && r.isolation_kohm,
+      r && r.hvil_closed,
+      r && r.bench_mode,
+      r && r.crash_status && r.crash_status.crash_flag_set,
+      r && r.crash_status && r.crash_status.pyrofuse_intact,
+      r && r.crash_status && r.crash_status.airbag_dtcs_present,
+      pf.ready,
+      pf.deny_code,
+      pt.enabled,
+      lastRomBackupReceipt && lastRomBackupReceipt.slot,
+      hvChartMode,
+      hvModuleFilter,
+      hvSelectedCellIdx
+    ]);
+  }
+
+  function renderHvBattery(force) {
+    if (!appState) return;
+    const host = document.getElementById("hvContentHost");
+    const hdrAct = document.getElementById("hvHeaderActions");
+    const pill = document.getElementById("hvPill");
+    if (!host) return;
+    const sig = computeHvStateSig(appState);
+    if (!force && sig === lastHvRenderSig && host.innerHTML) return;
+    lastHvRenderSig = sig;
+
+    const prevEcuSel = document.getElementById("hvRomEcuSel") ? document.getElementById("hvRomEcuSel").value : null;
+    const prevProtoSel = document.getElementById("hvPtProtoSel") ? document.getElementById("hvPtProtoSel").value : null;
+
+    const hv = appState.hv_battery || { supported: false, report: null };
+    const pf = appState.passthrough_preflight || null;
+    const ecus = (appState.scan && appState.scan.ecus) || [];
+
+    if (pill) {
+      if (!hv.supported || !hv.report) {
+        pill.textContent = "N/A";
+        pill.className = "badge-cnt mono";
+      } else {
+        const vm = hvVerdictMeta(hv.report.health_verdict);
+        pill.textContent = hv.report.soh_pct.toFixed(0) + "%";
+        pill.className = "badge-cnt mono" + (vm.cls === "bad" ? " has-faults" : "");
+      }
+    }
+
+    let html = "";
+    if (!hv.supported || !hv.report) {
+      if (hdrAct) hdrAct.innerHTML = "";
+      html += '<div class="card" style="margin-bottom:14px;"><h2>No HV Traction Battery Detected</h2>' +
+        '<p class="muted">Active vehicle (<strong>' + esc(appState.scan.model_name) + '</strong>) is an ICE-only profile. Connect an EV or PHEV (Outlander PHEV, Nissan Leaf, GM Volt/Bolt, Kia EV6, VW MEB, BMW/MB EQ, Tesla, BYD) to inspect cell health and HV insulation.</p></div>';
+    } else {
+      const rep = hv.report;
+      const vm = hvVerdictMeta(rep.health_verdict);
+      const modules = computeHvModules(rep.cells || []);
+      if (hvModuleFilter !== "ALL" && !modules.some(function (m) { return String(m.module) === hvModuleFilter; })) {
+        hvModuleFilter = "ALL";
+      }
+      const avgRest = Math.round((rep.cells || []).reduce(function (s, c) { return s + c.rest_mv; }, 0) / Math.max(1, (rep.cells || []).length));
+      const avgIr = ((rep.cells || []).reduce(function (s, c) { return s + c.internal_resistance_mohm; }, 0) / Math.max(1, (rep.cells || []).length));
+      const defaultCell = (rep.cells || []).find(function (c) { return c.cell_index === (hvSelectedCellIdx || rep.worst_cell_index); }) || (rep.cells || [])[0];
+      const hudInfo = formatHvCellHud(defaultCell, avgRest, rep, Boolean(hvSelectedCellIdx));
+      const cs = rep.crash_status;
+      const hasSafetyEvent = cs.crash_flag_set || !cs.pyrofuse_intact || !cs.hvil_closed;
+
+      // Calm 2-action header (no certificate clutter)
+      if (hdrAct) {
+        hdrAct.innerHTML =
+          '<button id="btnHvLoadTest" class="btn btn-primary">Run Load Test</button>' +
+          '<button id="btnHvPlotRoad" class="btn">Live Road Plot &rarr;</button>';
+      }
+
+      // Plain-language 1-sentence summary tailored to the car owner
+      let heroHeadline = "Battery Pack Healthy";
+      let heroDesc = "All " + rep.cell_count + " cells are well balanced and high-voltage insulation checks pass.";
+      if (rep.hidden_weak_cell_alert) {
+        heroHeadline = "Weak Cell Detected (Cell #" + rep.worst_cell_index + ")";
+        heroDesc = "Overall SOH looks high (" + rep.soh_pct.toFixed(1) + "%), but Cell #" + rep.worst_cell_index + " (Module " + rep.worst_cell_module + ") sags " + rep.worst_cell_sag_mv + " mV under load — headline SOH alone would miss this defect.";
+      } else if (rep.health_verdict === "SAFETY_LOCKOUT") {
+        heroHeadline = "HV Safety Lockout Active";
+        heroDesc = rep.isolation_kohm < 100
+          ? ("Critical HV insulation fault (" + rep.isolation_kohm.toFixed(0) + " kΩ < 100 kΩ) — active high-voltage leakage to chassis ground. HV contactors are locked open.")
+          : cs.summary;
+      } else if (rep.health_verdict === "MONITOR_IMBALANCE") {
+        heroHeadline = rep.isolation_kohm < 500 ? "HV Insulation Warning" : "Cell Balance Needs Monitoring";
+        heroDesc = rep.isolation_kohm < 500
+          ? ("Insulation resistance is " + rep.isolation_kohm.toFixed(0) + " kΩ (healthy packs read >= 500 kΩ). Typically caused by moisture, a coolant leak, or chafed HV wiring — BMS service writes are blocked until repaired.")
+          : ("Cell spread reached " + rep.rest_delta_mv + " mV rest / " + rep.load_delta_mv + " mV under load (worst: Cell #" + rep.worst_cell_index + " in Module " + rep.worst_cell_module + ").");
+      }
+
+      const balCls = rep.load_delta_mv >= 120 || rep.rest_delta_mv >= 100 ? "bad" : (rep.load_delta_mv >= 75 || rep.rest_delta_mv >= 50 ? "warn" : "");
+      const isoCls = rep.isolation_kohm < 100 ? "bad" : (rep.isolation_kohm < 500 ? "warn" : "");
+      const balSub = balCls
+        ? ("Load Δ" + rep.load_delta_mv + " mV · Cell #" + rep.worst_cell_index)
+        : ("Healthy (< 50 mV)");
+      const isoSub = rep.isolation_kohm < 100
+        ? "Critical leakage (< 100 kΩ)"
+        : (rep.isolation_kohm < 500 ? "Low (< 500 kΩ limit)" : "Safe (>= 500 kΩ)");
+
+      // ZONE 1: Single Unified Battery Status Hero (3-second clarity, zero duplicate banners)
+      html += '<div class="hv-hero ' + vm.cls + '">' +
+        '<div class="hv-hero-top"><div>' +
+        '<div class="hv-hero-title"><h2>' + esc(heroHeadline) + '</h2><span class="tag ' + vm.cls + '">' + esc(vm.lbl) + "</span>" +
+        (rep.bench_mode ? '<span class="tag cobalt mono">BENCH MODE</span>' : "") + "</div>" +
+        '<p class="hv-hero-desc">' + esc(heroDesc) + "</p></div>" +
+        '<span class="mono muted" style="font-size:11.5px;">' + rep.cell_count + "S · " + esc(rep.chemistry) + "</span></div>" +
+        '<div class="hv-kpi-grid mono">' +
+        '<div class="hv-kpi"><label>Battery Health (SOH)</label><strong>' + rep.soh_pct.toFixed(1) + '%</strong><div class="hv-sub">' + rep.usable_capacity_ah.toFixed(1) + " / " + rep.nominal_capacity_ah.toFixed(1) + " Ah usable</div></div>" +
+        '<div class="hv-kpi ' + balCls + '"><label>Cell Balance</label><strong>' + rep.rest_delta_mv + ' mV</strong><div class="hv-sub">' + esc(balSub) + "</div></div>" +
+        '<div class="hv-kpi ' + isoCls + '"><label>HV Insulation</label><strong>' + Math.round(rep.isolation_kohm).toLocaleString() + ' k&Omega;</strong><div class="hv-sub">' + esc(isoSub) + "</div></div>" +
+        '<div class="hv-kpi"><label>Pack Charge &amp; Temp</label><strong>' + rep.soc_pct.toFixed(0) + "% · " + rep.pack_voltage_v.toFixed(0) + ' V</strong><div class="hv-sub">' + rep.min_temp_c.toFixed(0) + "–" + rep.max_temp_c.toFixed(0) + " °C · " + rep.pack_current_a.toFixed(0) + " A load</div></div>" +
+        "</div></div>";
+
+      // ZONE 2: Clean Focused Cell & Module Chart (no duplicate module grid or stats strip!)
+      html += '<div class="card"><div class="hv-chart-bar">' +
+        '<div class="seg-group" role="tablist" aria-label="HV chart metric">' +
+        '<button class="seg-btn hv-mode-btn' + (hvChartMode === "voltage" ? " active" : "") + '" data-mode="voltage">Voltage</button>' +
+        '<button class="seg-btn hv-mode-btn' + (hvChartMode === "sag" ? " active" : "") + '" data-mode="sag">Load Sag</button>' +
+        '<button class="seg-btn hv-mode-btn' + (hvChartMode === "resistance" ? " active" : "") + '" data-mode="resistance">Resistance</button>' +
+        '<button class="seg-btn hv-mode-btn' + (hvChartMode === "modules" ? " active" : "") + '" data-mode="modules">By Module</button>' +
+        "</div>" +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+        '<select id="hvModFilterSel" class="ctrl-select mono" style="height:30px;font-size:11.5px;">' +
+        '<option value="ALL">All ' + modules.length + " Modules (" + rep.cell_count + " cells)</option>" +
+        modules.map(function (m) {
+          return '<option value="' + m.module + '"' + (hvModuleFilter === String(m.module) ? " selected" : "") + ">Module " + m.module + " (C" + m.firstCell + "–C" + m.lastCell + " · " + m.avgTemp.toFixed(0) + "°C)</option>";
+        }).join("") + "</select>" +
+        (hvModuleFilter !== "ALL" ? '<button id="btnHvShowAllMods" class="btn" style="height:30px;padding:0 10px;font-size:11.5px;">All Cells</button>' : "") +
+        "</div></div>" +
+        '<div id="hvInspectHud" class="hv-inspect-hud mono ' + hudInfo.cls + '">' + hudInfo.html + "</div>" +
+        renderHvChartLegend(rep, avgRest, avgIr) +
+        '<div class="hv-cell-chart" id="hvChartHost">' + renderHvPackChartSvg(rep, modules) + "</div>";
+
+      // Only show actionable warning/critical cards under the chart — stay silent when healthy!
+      const actionFindings = (rep.findings || []).filter(function (f) { return classifyHvFinding(f).cls !== "ok"; });
+      if (actionFindings.length) {
+        html += '<div class="hv-findings-list">' + actionFindings.map(function (f) {
+          const fc = classifyHvFinding(f);
+          return '<div class="hv-finding-card ' + fc.cls + '"><span class="hf-tag mono">' + esc(fc.badge) + "</span>" + esc(f) + "</div>";
+        }).join("") + "</div>";
+      }
+      html += "</div>";
+
+      // ZONE 3A: Compact Guided HV Procedures Strip
+      const hvWfs = (appState.workflows || []).filter(function (w) { return w.definition.category === "EV & High-Voltage"; });
+      if (hvWfs.length) {
+        html += '<div class="card" style="margin-top:12px;padding:12px 14px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<strong style="font-size:12.5px;">Guided HV Battery &amp; Road Tests</strong>' +
+          '<span class="muted" style="font-size:11.5px;">Step-by-step routines with live safety checks</span></div>' +
+          '<div class="hv-wf-chips">' + hvWfs.map(function (it) {
+            return '<button class="btn hv-jump-wf" data-wfid="' + esc(it.definition.id) + '" style="height:30px;font-size:11.5px;">' + esc(it.definition.title.split("—").pop().trim()) + " &rarr;</button>";
+          }).join("") + "</div></div>";
+      }
+
+      // ZONE 3B: Progressive Disclosure Drawer 1 — Pack Details & Safety Status (auto-opens on crash/pyrofuse/HVIL fault!)
+      const detailsOpenAttr = (hvDetailsOpen || hasSafetyEvent) ? " open" : "";
+      const unlockLbl = cs.unlock_path === "NONE" ? "All Safety Checks Normal" : (cs.unlock_path === "CLEAN_ROOM_UDS" ? "Clean-Room UDS Unlock Eligible" : "OEM Pass-Through Required");
+      html += '<details class="hv-drawer" id="hvDetailsDrawer"' + detailsOpenAttr + '>' +
+        '<summary><span class="hv-drawer-sum-left"><span class="hv-drawer-chev">&#9654;</span>Pack Details, Charge Cycles &amp; Post-Crash Safety</span>' +
+        '<span class="tag ' + (hasSafetyEvent ? "bad" : "ok") + '">' + esc(unlockLbl) + "</span></summary>" +
+        '<div class="hv-drawer-body">' +
+        '<div class="meta-grid mono">' +
+        '<div class="meta-cell"><label>Cell Voltage (Min / Avg / Max)</label><strong>' + rep.min_cell_mv + " / " + avgRest + " / " + rep.max_cell_mv + " mV</strong></div>" +
+        '<div class="meta-cell"><label>Under-Load Min / Peak Sag</label><strong>' + rep.load_min_cell_mv + " mV / " + rep.worst_cell_sag_mv + " mV</strong></div>" +
+        '<div class="meta-cell"><label>Avg Cell IR / Temp Spread</label><strong>' + avgIr.toFixed(2) + " m&Omega; · " + (rep.max_temp_c - rep.min_temp_c).toFixed(1) + " °C</strong></div>" +
+        '<div class="meta-cell"><label>Charge History</label><strong>AC ' + rep.ac_charge_count + " · DC Fast " + rep.dc_fast_charge_count + "</strong></div>" +
+        '<div class="meta-cell"><label>Crash Flag / Pyrofuse</label><strong>' + (cs.crash_flag_set ? "LATCHED" : "Clear") + " · " + (cs.pyrofuse_intact ? "Intact" : "FIRED") + "</strong></div>" +
+        '<div class="meta-cell"><label>HVIL Loop / SRS DTCs</label><strong>' + (cs.hvil_closed ? "Closed" : "OPEN") + " · " + (cs.airbag_dtcs_present ? "DTCs Present" : "Clear") + "</strong></div>" +
+        '<div class="meta-cell"><label>BMS Controller</label><strong>' + esc(rep.bms_address + " · " + rep.bms_sw_version) + "</strong></div>" +
+        "</div>" +
+        (hasSafetyEvent ? ('<p class="muted" style="margin:10px 0 0;font-size:12px;">' + esc(cs.summary) + "</p>") : "") +
+        "</div></details>";
+    }
+
+    // ZONE 3C: Progressive Disclosure Drawer 2 — Workshop & Flashing Tools (Bench Mode + J2534 ROM Backup)
+    const romTargetDefault = (hv.supported && hv.report) ? hv.report.bms_address : (ecus[0] ? ecus[0].descriptor.address : "0x7E0");
+    const chosenEcu = (prevEcuSel && ecus.some(function (e) { return e.descriptor.address === prevEcuSel; })) ? prevEcuSel : romTargetDefault;
+    const wsOpenAttr = (hvWorkshopOpen || Boolean(lastRomBackupReceipt) || (appState.passthrough && appState.passthrough.enabled)) ? " open" : "";
+    html += '<details class="hv-drawer" id="hvWorkshopDrawer"' + wsOpenAttr + '>' +
+      '<summary><span class="hv-drawer-sum-left"><span class="hv-drawer-chev">&#9654;</span>Workshop &amp; Flashing Tools (Bench Pack Mode · J2534 / DoIP ROM Backup)</span>' +
+      '<span class="tag ' + (pf && pf.ready ? "ok" : "bad") + '">' + (pf && pf.ready ? "FLASH BRIDGE READY" : esc(fmtDeny(pf ? pf.deny_code : "LOCKED"))) + "</span></summary>" +
+      '<div class="hv-drawer-body">';
+    if (hv.supported && hv.report) {
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--hairline);">' +
+        '<div><strong style="font-size:12.5px;">Out-of-Vehicle Bench Pack Mode</strong><div class="muted" style="font-size:11.5px;">Poll a removed HV battery pack directly on a workbench (12 V supply + 120 &Omega; CAN termination).</div></div>' +
+        '<label class="switch-lbl"><input type="checkbox" id="chkHvBenchMode"' + (hv.report.bench_mode ? " checked" : "") + ' /><span class="sw-track"></span><span>Bench Mode (120 &Omega;)</span></label></div>';
+    }
+    html += '<p class="muted" style="margin:0 0 8px;font-size:12px;">Archive a CRC-32/SHA-256 verified full ECU/BMU ROM backup to the 16 MB Snapshot Vault before using external OEM portals (' + esc((pf && pf.portal_name) || "J2534") + ') or third-party J2534 flashers.</p>';
+    if (pf && pf.checks) {
+      html += '<ul class="chk-list" style="margin:8px 0;">' + pf.checks.map(function (c) {
+        return '<li class="chk ' + (c.passed ? "ok" : "fail") + '"><div><strong>' + esc(c.label) + "</strong>" + (c.remediation ? ('<div class="muted" style="font-size:11px;">' + esc(c.remediation) + "</div>") : "") + '</div><span class="mono">' + esc(c.measured) + "</span></li>";
+      }).join("") + "</ul>";
+    }
+    html += '<div class="set-row2" style="margin-top:10px;"><label>Target ECU / BMU for ROM Archive<select id="hvRomEcuSel" class="ctrl-select mono">' +
+      ecus.map(function (e) {
+        const d = e.descriptor;
+        return '<option value="' + esc(d.address) + '"' + (d.address === chosenEcu ? " selected" : "") + ">" + esc(d.short_code + " (" + d.address + ") · " + d.hw_part) + "</option>";
+      }).join("") + "</select></label>" +
+      '<label>Pass-Through Protocol<select id="hvPtProtoSel" class="ctrl-select mono">' +
+      '<option value="J2534_CAN_500K">J2534 CAN 500k (MUT-III / SPS2 / FDRS)</option>' +
+      '<option value="J2534_CANFD">J2534 CAN-FD (E-GMP / Ultium)</option>' +
+      '<option value="DOIP_ISO13400">DoIP 100BASE-TX (ISTA / XENTRY / ODIS / VIDA)</option>' +
+      '<option value="KWP2000_KLINE">KWP2000 K-Line (Legacy)</option></select></label></div>' +
+      '<div class="btn-row" style="margin-top:10px;">' +
+      '<button id="btnBackupRom" class="btn btn-primary"' + (pf && pf.ready ? "" : " disabled") + '>Backup Full ECU/BMU ROM to Vault</button>' +
+      '<button id="btnHvPtEnable" class="btn">' + ((appState.passthrough && appState.passthrough.enabled) ? "Exit Pass-Through Mode" : "Enable J2534 / DoIP Bridge") + "</button></div>";
+    if (lastRomBackupReceipt) {
+      html += '<div class="code-box mono" style="margin-top:10px;font-size:11.5px;"><strong>Vault #' + lastRomBackupReceipt.slot + " · " + esc(lastRomBackupReceipt.ecu_short_code) + " (" + (lastRomBackupReceipt.size_bytes / 1024).toFixed(0) + " KB)</strong><br/>" +
+        esc(lastRomBackupReceipt.mcu_hint) + " · CRC " + esc(lastRomBackupReceipt.crc32_hex) + "<br/>" +
+        esc(lastRomBackupReceipt.checksum_scheme) + '<br/><a href="/api/v1/vault/' + lastRomBackupReceipt.slot + '.sbbak.json" download>Download Verified ROM Archive (.sbbak.json) &nearr;</a></div>';
+    }
+    html += "</div></details>";
+
+    host.innerHTML = html;
+
+    const detDrw = document.getElementById("hvDetailsDrawer");
+    if (detDrw) detDrw.addEventListener("toggle", function () { hvDetailsOpen = detDrw.open; });
+    const wsDrw = document.getElementById("hvWorkshopDrawer");
+    if (wsDrw) wsDrw.addEventListener("toggle", function () { hvWorkshopOpen = wsDrw.open; });
+
+    const protoSel = document.getElementById("hvPtProtoSel");
+    if (protoSel) protoSel.value = prevProtoSel || (pf && pf.protocol) || "J2534_CAN_500K";
+
+    // Bind interactive chart modes, module filter, hover HUD, and click inspection
+    host.querySelectorAll(".hv-mode-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        hvChartMode = b.getAttribute("data-mode");
+        renderHvBattery(true);
+      });
+    });
+    const modSel = document.getElementById("hvModFilterSel");
+    if (modSel) modSel.addEventListener("change", function () {
+      hvModuleFilter = modSel.value;
+      if (hvModuleFilter !== "ALL" && hvChartMode === "modules") hvChartMode = "voltage";
+      renderHvBattery(true);
+    });
+    const btnAllMods = document.getElementById("btnHvShowAllMods");
+    if (btnAllMods) btnAllMods.addEventListener("click", function () {
+      hvModuleFilter = "ALL";
+      renderHvBattery(true);
+    });
+    host.querySelectorAll("[data-mod-chip]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const m = b.getAttribute("data-mod-chip");
+        hvModuleFilter = hvModuleFilter === m ? "ALL" : m;
+        if (hvModuleFilter !== "ALL" && hvChartMode === "modules") hvChartMode = "voltage";
+        renderHvBattery(true);
+      });
+    });
+    if (hv.supported && hv.report) {
+      const rep = hv.report;
+      const cellById = {};
+      (rep.cells || []).forEach(function (c) { cellById[c.cell_index] = c; });
+      const avgRest = Math.round((rep.cells || []).reduce(function (s, c) { return s + c.rest_mv; }, 0) / Math.max(1, (rep.cells || []).length));
+      const hudEl = document.getElementById("hvInspectHud");
+      function bindHudButtons() {
+        const bUnpin = document.getElementById("btnHvUnpin");
+        if (bUnpin) bUnpin.addEventListener("click", function () { hvSelectedCellIdx = null; renderHvBattery(true); });
+        const bZoom = document.getElementById("btnHvZoomMod");
+        if (bZoom) bZoom.addEventListener("click", function () {
+          hvModuleFilter = bZoom.getAttribute("data-zmod");
+          if (hvChartMode === "modules") hvChartMode = "voltage";
+          renderHvBattery(true);
+        });
+      }
+      bindHudButtons();
+      host.querySelectorAll("[data-hv-cell]").forEach(function (g) {
+        const cid = Number(g.getAttribute("data-hv-cell"));
+        g.addEventListener("mouseenter", function () {
+          if (hvSelectedCellIdx !== null) return;
+          if (!hudEl || !cellById[cid]) return;
+          const info = formatHvCellHud(cellById[cid], avgRest, rep, false);
+          hudEl.className = "hv-inspect-hud mono " + info.cls;
+          hudEl.innerHTML = info.html;
+          bindHudButtons();
+        });
+        g.addEventListener("click", function () {
+          hvSelectedCellIdx = hvSelectedCellIdx === cid ? null : cid;
+          renderHvBattery(true);
+        });
+      });
+      host.querySelectorAll("[data-hv-mod]").forEach(function (g) {
+        const mid = g.getAttribute("data-hv-mod");
+        g.addEventListener("click", function () {
+          hvModuleFilter = mid;
+          hvChartMode = "voltage";
+          renderHvBattery(true);
+        });
+      });
+    }
+
+    const btnLoad = document.getElementById("btnHvLoadTest");
+    if (btnLoad) btnLoad.addEventListener("click", async function () {
+      try {
+        const r = await api("/api/v1/hv/load_test", {});
+        appState = r.state; renderAllStatic();
+        showToast("Under-load cell sag captured & archived to Backup #" + r.vault_slot + ".", true);
+      } catch (err) { showToast(err.message || String(err), false); }
+    });
+
+    const btnPlotRoad = document.getElementById("btnHvPlotRoad");
+    if (btnPlotRoad) btnPlotRoad.addEventListener("click", function () {
+      const roadKeys = ["hv_cell_delta_mv", "hv_pack_current_a", "hv_isolation_kohm", "speed_kmh", "vbat_v"];
+      const avail = new Set((channels || []).map(function (c) { return c.key; }));
+      const next = roadKeys.filter(function (k) { return avail.has(k); });
+      if (next.length) plottedKeys = new Set(next);
+      focusedChKey = null;
+      document.querySelectorAll(".nav-tab").forEach(function (x) { x.classList.toggle("active", x.dataset.view === "telemetry"); });
+      document.querySelectorAll(".view").forEach(function (x) { x.classList.toggle("active", x.id === "view-telemetry"); });
+      renderChannelSidebar();
+      drawCharts();
+      showToast("Plotted EV HV road-test sensors — press Record before driving.", true);
+    });
+
+    const chkBench = document.getElementById("chkHvBenchMode");
+    if (chkBench) chkBench.addEventListener("change", async function () {
+      try {
+        const r = await api("/api/v1/hv/bench_mode", { enabled: chkBench.checked, terminated_120r: true });
+        appState = r.state; renderAllStatic();
+        showToast(chkBench.checked ? "Bench Pack Mode enabled (direct HV-BMS polling, 120 Ω verified)." : "Bench Pack Mode disabled.", true);
+      } catch (err) { showToast(err.message || String(err), false); }
+    });
+
+    host.querySelectorAll(".hv-jump-wf").forEach(function (b) {
+      b.addEventListener("click", function () {
+        selectedWfCategory = "EV & High-Voltage";
+        selectedWfId = b.getAttribute("data-wfid");
+        document.querySelectorAll(".nav-tab").forEach(function (x) { x.classList.toggle("active", x.dataset.view === "replace"); });
+        document.querySelectorAll(".view").forEach(function (x) { x.classList.toggle("active", x.id === "view-replace"); });
+        renderWorkflows();
+      });
+    });
+
+    const btnRom = document.getElementById("btnBackupRom");
+    if (btnRom) btnRom.addEventListener("click", async function () {
+      try {
+        const addr = document.getElementById("hvRomEcuSel").value;
+        const r = await api("/api/v1/passthrough/backup_rom", { ecu_address: addr });
+        lastRomBackupReceipt = r.backup;
+        appState = r.state; renderAllStatic();
+        showToast("Archived " + (r.backup.size_bytes / 1024).toFixed(0) + " KB ROM backup for " + r.backup.ecu_short_code + " into Vault #" + r.backup.slot + ".", true);
+      } catch (err) { showToast(err.message || String(err), false); }
+    });
+
+    const btnPt = document.getElementById("btnHvPtEnable");
+    if (btnPt) btnPt.addEventListener("click", async function () {
+      try {
+        const nextEn = !(appState.passthrough && appState.passthrough.enabled);
+        const proto = (document.getElementById("hvPtProtoSel") || {}).value || "J2534_CAN_500K";
+        const r = await api("/api/v1/passthrough/mode", { enabled: nextEn, protocol: proto });
+        appState = r.state; renderAllStatic();
+        showToast(nextEn ? ("Anti-Brick Pass-Through Bridge enabled (" + proto + ").") : "Pass-Through Bridge disabled.", true);
+      } catch (err) { showToast(err.message || String(err), false); }
+    });
+  }
+
+  function computeTopoSig(st) {
+    if (!st || !st.scan) return "";
+    return JSON.stringify([
+      st.scan.vin,
+      st.scan.manufacturer_id,
+      st.telemetry && st.telemetry.relay_mux,
+      (st.scan.ecus || []).map(function (e) {
+        return [e.descriptor.address, e.responsive, e.active_coding_hex, (e.dtcs || []).map(function (d) { return d.code; })];
+      })
+    ]);
+  }
+  let lastTopoRenderSig = "";
+
   function renderAllStatic() {
     renderHeader();
     renderSessionDropdown();
     renderChannelSidebar();
+    lastTopoRenderSig = computeTopoSig(appState);
     renderTopology();
     renderWorkflows();
+    renderHvBattery(true);
     renderVault();
     renderSettingsAndPacks();
     drawCharts();
@@ -1966,18 +2677,31 @@
       updateInspectorLivePids();
       if (sourceMode === "live") { renderChannelSidebar(); drawCharts(); }
 
-      // Refresh Part Replacement preconditions live every ~600 ms without wiping inputs!
+      // Refresh Part Replacement preconditions, Topology DTCs, HV Battery & Vault live every ~600 ms without wiping inputs!
       pollTickCount++;
       if (pollTickCount % 3 === 0) {
         const fresh = await api("/api/v1/state");
+        const prevSnapCount = (appState && appState.snapshots ? appState.snapshots.length : 0);
         const vehChanged = fresh.scan.vin !== appState.scan.vin || fresh.scan.manufacturer_id !== appState.scan.manufacturer_id;
         appState = fresh;
         if (vehChanged) {
           channels = fresh.channels; liveBuffer = []; lastSeq = 0; customZoomRange = null;
-          selectedWfId = null; lastExecReceipt = null; lastProcRenderSig = ""; renderAllStatic();
+          selectedWfId = null; lastExecReceipt = null; lastRomBackupReceipt = null;
+          hvModuleFilter = "ALL"; hvSelectedCellIdx = null; lastHvRenderSig = ""; lastProcRenderSig = "";
+          renderAllStatic();
         } else {
           renderSessionDropdown();
           renderWorkflowPreconditionsOnly();
+          const newTopoSig = computeTopoSig(fresh);
+          if (newTopoSig !== lastTopoRenderSig) {
+            lastTopoRenderSig = newTopoSig;
+            renderTopology();
+            renderHeader();
+          }
+          renderHvBattery(false);
+          if ((fresh.snapshots ? fresh.snapshots.length : 0) !== prevSnapCount) {
+            renderVault();
+          }
         }
       }
     } catch (_) {}

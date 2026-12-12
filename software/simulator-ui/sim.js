@@ -190,6 +190,61 @@
 
     document.getElementById("logCountLbl").textContent = st.bus_log.length + " events";
     document.getElementById("simBusLog").textContent = st.bus_log.slice().reverse().join("\n");
+
+    renderHvBench();
+  }
+
+  function renderHvBench() {
+    if (!st) return;
+    const hv = st.hv_battery || { supported: false, report: null, faults: {} };
+    const f = hv.faults || {};
+    const strip = document.getElementById("simHvStatusStrip");
+    if (strip) {
+      if (!hv.supported || !hv.report) {
+        strip.innerHTML = '<div class="hv-st-cell warn"><label>Active Vehicle</label><strong>ICE Only (No HV BMS)</strong></div>' +
+          '<div class="hv-st-cell"><label>Action</label><strong>Pick an EV/PHEV button above</strong></div>';
+      } else {
+        const r = hv.report;
+        const vCls = r.health_verdict === "HEALTHY" ? "ok" : (r.health_verdict === "MONITOR_IMBALANCE" ? "warn" : "bad");
+        const dCls = r.load_delta_mv >= 120 || r.rest_delta_mv >= 100 ? "bad" : (r.load_delta_mv >= 75 || r.rest_delta_mv >= 50 ? "warn" : "ok");
+        const iCls = r.isolation_kohm < 100 ? "bad" : (r.isolation_kohm < 500 ? "warn" : "ok");
+        strip.innerHTML =
+          '<div class="hv-st-cell ' + vCls + '"><label>Verdict / SOH</label><strong>' + esc(r.health_verdict) + " · " + r.soh_pct.toFixed(1) + "%</strong></div>" +
+          '<div class="hv-st-cell ' + dCls + '"><label>Cell Delta (Rest / Load)</label><strong>' + r.rest_delta_mv + " / " + r.load_delta_mv + " mV (#" + r.worst_cell_index + ")</strong></div>" +
+          '<div class="hv-st-cell ' + iCls + '"><label>HV Isolation</label><strong>' + r.isolation_kohm.toFixed(0) + " kΩ</strong></div>" +
+          '<div class="hv-st-cell ' + (r.crash_status.crash_flag_set || !r.crash_status.pyrofuse_intact ? "bad" : "ok") + '"><label>Pyro / Crash / Unlock</label><strong>' + (r.crash_status.pyrofuse_intact ? "OK" : "FIRED") + " · " + esc(r.crash_status.unlock_path) + "</strong></div>" +
+          '<div class="hv-st-cell"><label>Pack / BMS</label><strong>' + r.cell_count + "S · " + esc(r.bms_address) + (r.bench_mode ? " (BENCH)" : "") + "</strong></div>";
+      }
+    }
+
+    document.querySelectorAll(".hv-veh-btn").forEach(function (b) {
+      b.className = "mini-hil hv-veh-btn" + (b.getAttribute("data-pid") === st.scan.manufacturer_id ? " ok" : "");
+    });
+
+    const sag = Number(f.weak_cell_sag_mv || 0);
+    const cellIdx = Number(f.weak_cell_index || document.getElementById("sHvCellIdx").value || 42);
+    const iso = Number(f.isolation_kohm !== undefined ? f.isolation_kohm : 2850);
+    document.getElementById("sHvSag").value = String(sag);
+    document.getElementById("sHvCellIdx").value = String(cellIdx);
+    document.getElementById("sHvSagLbl").textContent = sag > 0 ? ("Cell #" + cellIdx + " · " + sag + " mV sag") : "None (0 mV)";
+    document.getElementById("sHvIso").value = String(Math.round(iso));
+    document.getElementById("sHvIsoLbl").textContent = Math.round(iso) + " kΩ";
+
+    const bHvil = document.getElementById("btnHvHvil"), bPyro = document.getElementById("btnHvPyro");
+    const bCrash = document.getElementById("btnHvCrash"), bBench = document.getElementById("btnHvBench");
+    bHvil.className = "switch-tile " + (f.hvil_closed !== false ? "on" : "bad");
+    document.getElementById("lblHvHvil").textContent = f.hvil_closed !== false ? "CLOSED" : "OPEN (FAULT)";
+    bPyro.className = "switch-tile " + (f.pyrofuse_intact !== false ? "on" : "bad");
+    document.getElementById("lblHvPyro").textContent = f.pyrofuse_intact !== false ? "INTACT" : "FIRED (OPEN)";
+    bCrash.className = "switch-tile " + (f.crash_lock ? "bad" : "");
+    document.getElementById("lblHvCrash").textContent = f.crash_lock ? "LATCHED" : "CLEAR";
+    bBench.className = "switch-tile " + (f.bench_mode ? "on" : "");
+    document.getElementById("lblHvBench").textContent = f.bench_mode ? "BENCH (120 Ω)" : "IN-VEHICLE";
+  }
+
+  function setHvNote(msg) {
+    const el = document.getElementById("simHvTestNote");
+    if (el) el.textContent = msg;
   }
 
   document.getElementById("simVehicleSel").addEventListener("change", async function (e) {
@@ -247,6 +302,121 @@
   });
   document.getElementById("btnPresetCold").addEventListener("click", async function () {
     const r = await api("/api/v1/emulator/faults", { speed_kmh: 0, coolant_c: 45 }); st = r.state; renderFull();
+  });
+  document.querySelectorAll(".hv-veh-btn").forEach(function (b) {
+    b.addEventListener("click", async function () {
+      const pid = b.getAttribute("data-pid");
+      const r = await api("/api/v1/vehicle/select", { plugin_id: pid, explicit_platform: true });
+      st = r.state; renderFull();
+      setHvNote("Loaded " + st.scan.model_name + " (" + st.scan.vin + ") — open User UI → HV Battery tab to inspect.");
+    });
+  });
+
+  async function ensureEvSelected(preferredPid) {
+    if (!st || !st.hv_battery || !st.hv_battery.supported || (preferredPid && st.scan.manufacturer_id !== preferredPid)) {
+      const r = await api("/api/v1/vehicle/select", { plugin_id: preferredPid || "mitsubishi_can_uds", explicit_platform: true });
+      st = r.state;
+    }
+  }
+
+  document.getElementById("sHvSag").addEventListener("change", async function () {
+    await ensureEvSelected();
+    const sag = Number(document.getElementById("sHvSag").value);
+    const idx = Number(document.getElementById("sHvCellIdx").value || 42);
+    const r = await api("/api/v1/simulator/hv_faults", sag > 0 ? { weak_cell_index: idx, weak_cell_sag_mv: sag } : { clear_weak_cell: true });
+    st = r.state; renderFull();
+  });
+  document.getElementById("sHvCellIdx").addEventListener("change", async function () {
+    const sag = Number(document.getElementById("sHvSag").value);
+    if (sag <= 0) return;
+    await ensureEvSelected();
+    const r = await api("/api/v1/simulator/hv_faults", { weak_cell_index: Number(this.value || 42), weak_cell_sag_mv: sag });
+    st = r.state; renderFull();
+  });
+  document.getElementById("sHvIso").addEventListener("change", async function () {
+    await ensureEvSelected();
+    const r = await api("/api/v1/simulator/hv_faults", { isolation_kohm: Number(this.value) });
+    st = r.state; renderFull();
+  });
+  document.getElementById("btnHvHvil").addEventListener("click", async function () {
+    await ensureEvSelected();
+    const cur = !(st.hv_battery && st.hv_battery.faults && st.hv_battery.faults.hvil_closed === false);
+    const r = await api("/api/v1/simulator/hv_faults", { hvil_closed: !cur }); st = r.state; renderFull();
+  });
+  document.getElementById("btnHvPyro").addEventListener("click", async function () {
+    await ensureEvSelected();
+    const cur = !(st.hv_battery && st.hv_battery.faults && st.hv_battery.faults.pyrofuse_intact === false);
+    const r = await api("/api/v1/simulator/hv_faults", { pyrofuse_intact: !cur }); st = r.state; renderFull();
+  });
+  document.getElementById("btnHvCrash").addEventListener("click", async function () {
+    await ensureEvSelected();
+    const cur = Boolean(st.hv_battery && st.hv_battery.faults && st.hv_battery.faults.crash_lock);
+    const r = await api("/api/v1/simulator/hv_faults", { crash_lock: !cur }); st = r.state; renderFull();
+  });
+  document.getElementById("btnHvBench").addEventListener("click", async function () {
+    await ensureEvSelected();
+    const cur = Boolean(st.hv_battery && st.hv_battery.faults && st.hv_battery.faults.bench_mode);
+    const r = await api("/api/v1/hv/bench_mode", { enabled: !cur, terminated_120r: true }); st = r.state; renderFull();
+  });
+
+  document.getElementById("btnHvWeakCell").addEventListener("click", async function () {
+    await ensureEvSelected();
+    const r = await api("/api/v1/simulator/hv_faults", { weak_cell_index: 42, weak_cell_sag_mv: 95 });
+    st = r.state; renderFull();
+    setHvNote("Injected Hidden Weak Cell #42 (95 mV sag) while headline SOH stays >= 90%. Check User UI → HV Battery!");
+  });
+  document.getElementById("btnHvRunLoad").addEventListener("click", async function () {
+    await ensureEvSelected();
+    const r = await api("/api/v1/hv/load_test", {});
+    st = r.state; renderFull();
+    setHvNote("Executed 140 A load-sag test -> Verdict: " + r.report.health_verdict + " (Δ" + r.report.load_delta_mv + " mV) · Archived to Vault #" + r.vault_slot);
+  });
+  document.getElementById("btnHvLowIso").addEventListener("click", async function () {
+    await ensureEvSelected("mitsubishi_can_uds");
+    const r = await api("/api/v1/simulator/hv_faults", { isolation_kohm: 180 });
+    st = r.state; renderFull();
+    setHvNote("Outlander PHEV isolation set to 180 kΩ — Outlander DBCAM procedure will now enforce live isolation block!");
+  });
+  document.getElementById("btnHvLeafP3102").addEventListener("click", async function () {
+    await ensureEvSelected("renault_nissan_cmf");
+    const r = await api("/api/v1/emulator/inject_dtc", { ecu_address: "0x79B", code: "P3102", description: "Invalid HV Battery / LBC-VCM Pairing Required", mil_on: true });
+    st = r.state; renderFull();
+    setHvNote("Injected Nissan Leaf P3102 on LBC 0x79B — run 'LBC-to-VCM Pairing' in User UI → Part Replacement.");
+  });
+  document.getElementById("btnHvVoltShvcs").addEventListener("click", async function () {
+    await ensureEvSelected("gm_global_a_swcan");
+    await api("/api/v1/emulator/inject_dtc", { ecu_address: "0x7E4", code: "P1FFF", description: "SHVCS Isolation / Coolant Sensor Latched Fault", mil_on: true });
+    await api("/api/v1/emulator/inject_dtc", { ecu_address: "0x7E4", code: "P0AA6", description: "Hybrid/EV Battery Voltage System Isolation Fault", mil_on: true });
+    const r = await api("/api/v1/simulator/hv_faults", { isolation_kohm: 240 });
+    st = r.state; renderFull();
+    setHvNote("Injected GM Volt/Ampera SHVCS (P1FFF + P0AA6) & 240 kΩ isolation on BECM 0x7E4.");
+  });
+  document.getElementById("btnHvCrashLock").addEventListener("click", async function () {
+    await ensureEvSelected();
+    const r = await api("/api/v1/simulator/hv_faults", { crash_lock: true, pyrofuse_intact: false });
+    st = r.state; renderFull();
+    setHvNote("Triggered Post-Crash Pyrofuse Lockout (" + st.hv_battery.report.crash_status.unlock_path + ").");
+  });
+  document.getElementById("btnHvRomBackup").addEventListener("click", async function () {
+    await ensureEvSelected();
+    const addr = (st.hv_battery && st.hv_battery.report && st.hv_battery.report.bms_address) || "0x761";
+    const r = await api("/api/v1/passthrough/backup_rom", { ecu_address: addr });
+    if (r.ok) {
+      st = r.state; renderFull();
+      setHvNote("Backed up " + (r.backup.size_bytes / 1024).toFixed(0) + " KB ROM (" + r.backup.mcu_hint + ") -> Vault #" + r.backup.slot + " CRC " + r.backup.crc32_hex);
+    } else {
+      setHvNote("ROM backup blocked: " + (r.error || "Check 12.4 V / stationary preconditions"));
+    }
+  });
+  document.getElementById("btnHvHealthy").addEventListener("click", async function () {
+    await ensureEvSelected();
+    const bmsAddr = st.hv_battery && st.hv_battery.report && st.hv_battery.report.bms_address;
+    if (bmsAddr) {
+      await api("/api/v1/dtcs/clear", { ecu_address: bmsAddr });
+    }
+    const r = await api("/api/v1/simulator/hv_faults", { clear_weak_cell: true, isolation_kohm: 2850, crash_lock: false, pyrofuse_intact: true, hvil_closed: true, bench_mode: false });
+    st = r.state; renderFull();
+    setHvNote("Restored healthy HV pack (2850 kΩ isolation, balanced cells, pyrofuse intact, BMS DTCs cleared).");
   });
   document.getElementById("btnSeedSpin").addEventListener("click", async function () {
     const r = await api("/api/v1/simulator/seed_spin", {}); st = r.state; renderFull();

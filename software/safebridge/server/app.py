@@ -19,6 +19,7 @@ SOFTWARE_ROOT = Path(__file__).resolve().parents[2]
 if str(SOFTWARE_ROOT) not in sys.path:
     sys.path.insert(0, str(SOFTWARE_ROOT))
 
+from safebridge.domain.hv_battery import hv_snapshot_to_dict, render_hv_certificate_html  # noqa: E402
 from safebridge.domain.models import RelayMuxMode  # noqa: E402
 from safebridge.oem.community import CommunityMatrix  # noqa: E402
 from safebridge.oem.plugin import ManufacturerRegistry  # noqa: E402
@@ -75,6 +76,8 @@ class SafeBridgeAppState:
 
     def tick_once(self, dt_s: float) -> None:
         tel = self.emulator.read_telemetry()
+        hv_st = self.emulator.hv_fault_state()
+        base_d = 12.0 + float(hv_st["weak_cell_sag_mv"]) * 0.62
         sample = self.drive_sim.step(
             dt_s,
             self.emulator.active_plugin(),
@@ -83,6 +86,8 @@ class SafeBridgeAppState:
             manual_rpm=self._manual_rpm_override,
             manual_coolant_c=self._manual_coolant_override,
             ignition_on=tel.ignition_on,
+            hv_isolation_kohm=float(hv_st["isolation_kohm"]),
+            hv_base_delta_mv=base_d,
         )
         # Sync simulated VBAT/Ripple/Speed into emulator silently (avoid flooding bus trace at 10 Hz)
         self.emulator.update_fault_controls(
@@ -121,10 +126,32 @@ class SafeBridgeAppState:
                 "community": self.community.summary_dict_for(wf.id),
             })
         compiled_comm = self.community.to_compiled_dict(self.registry)
+        dyn_load_a = (
+            self._last_live_values.get("hv_pack_current_a")
+            if self.drive_sim.scenario != DriveScenario.IDLE_BAY
+            else None
+        )
+        hv_snap = self.emulator.read_hv_battery_snapshot(load_current_a=dyn_load_a)
+        hv_payload: dict[str, Any] = (
+            {
+                "supported": True,
+                "report": hv_snapshot_to_dict(hv_snap),
+                "faults": self.emulator.hv_fault_state(),
+            }
+            if hv_snap is not None
+            else {"supported": False, "report": None, "faults": self.emulator.hv_fault_state()}
+        )
+        pf = self.emulator.passthrough_preflight()
         return {
             "transport": self.emulator.transport_name(),
             "manual_pack_override": self.emulator.manual_pack_override(),
             "passthrough": self.emulator.passthrough_status(),
+            "passthrough_preflight": {
+                **asdict(pf),
+                "protocol": pf.protocol.value,
+                "recommended_mux": pf.recommended_mux.value,
+            },
+            "hv_battery": hv_payload,
             "settings": self.emulator.get_settings(),
             "scenario": self.drive_sim.scenario.value,
             "scenarios": [s.value for s in DriveScenario],
@@ -246,6 +273,52 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
                 return
             if path == "/api/v1/wifi/scan":
                 self._send_json({"networks": app_state.emulator.scan_wifi_networks()})
+                return
+            if path == "/api/v1/hv/report":
+                snap = app_state.emulator.read_hv_battery_snapshot()
+                self._send_json(
+                    {"supported": True, "report": hv_snapshot_to_dict(snap)}
+                    if snap is not None
+                    else {"supported": False, "report": None}
+                )
+                return
+            if path == "/api/v1/hv/report.json":
+                snap = app_state.emulator.read_hv_battery_snapshot()
+                if snap is None:
+                    self.send_error(HTTPStatus.NOT_FOUND)
+                    return
+                raw = json.dumps(hv_snapshot_to_dict(snap), indent=2).encode("utf-8")
+                fname = f"safebridge_hv_report_{snap.vin}.json"
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+            if path == "/api/v1/hv/report.html":
+                snap = app_state.emulator.read_hv_battery_snapshot()
+                if snap is None:
+                    self.send_error(HTTPStatus.NOT_FOUND)
+                    return
+                raw = render_hv_certificate_html(snap).encode("utf-8")
+                fname = f"safebridge_hv_certificate_{snap.vin}.html"
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Disposition", f'inline; filename="{fname}"')
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+            if path == "/api/v1/passthrough/preflight":
+                proto = qs.get("protocol", [None])[0]
+                pf = app_state.emulator.passthrough_preflight(proto)
+                self._send_json({
+                    **asdict(pf),
+                    "protocol": pf.protocol.value,
+                    "recommended_mux": pf.recommended_mux.value,
+                })
                 return
             if path.startswith("/api/v1/vault/") and (path.endswith(".sbbak.json") or path.endswith(".json")):
                 slot_str = (
@@ -473,6 +546,40 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
                 elif self.path == "/api/v1/passthrough/mode":
                     pt = emu.set_passthrough_mode(bool(body.get("enabled", False)), str(body.get("protocol", "J2534_DOIP")))
                     self._send_json({"ok": True, "passthrough": pt, "state": app_state.state_payload()})
+                    return
+                elif self.path == "/api/v1/passthrough/backup_rom":
+                    summary = emu.backup_ecu_rom(str(body["ecu_address"]))
+                    self._send_json({"ok": True, "backup": asdict(summary), "state": app_state.state_payload()})
+                    return
+                elif self.path == "/api/v1/hv/bench_mode":
+                    st = emu.set_hv_bench_mode(
+                        bool(body.get("enabled", False)),
+                        bool(body.get("terminated_120r", True)),
+                    )
+                    self._send_json({"ok": True, "hv_faults": st, "state": app_state.state_payload()})
+                    return
+                elif self.path == "/api/v1/hv/load_test":
+                    snap, slot = emu.run_hv_load_sag_test()
+                    self._send_json({
+                        "ok": True,
+                        "vault_slot": slot,
+                        "report": hv_snapshot_to_dict(snap),
+                        "state": app_state.state_payload(),
+                    })
+                    return
+                elif self.path == "/api/v1/simulator/hv_faults":
+                    st = emu.update_hv_fault_controls(
+                        weak_cell_index=body.get("weak_cell_index"),
+                        clear_weak_cell=bool(body.get("clear_weak_cell", False)),
+                        weak_cell_sag_mv=body.get("weak_cell_sag_mv"),
+                        isolation_kohm=body.get("isolation_kohm"),
+                        crash_lock=body.get("crash_lock"),
+                        pyrofuse_intact=body.get("pyrofuse_intact"),
+                        hvil_closed=body.get("hvil_closed"),
+                        bench_mode=body.get("bench_mode"),
+                        bench_terminated_120r=body.get("bench_terminated_120r"),
+                    )
+                    self._send_json({"ok": True, "hv_faults": st, "state": app_state.state_payload()})
                     return
                 elif self.path == "/api/v1/passthrough/challenge":
                     ch = emu.request_ecu_challenge(str(body["ecu_address"]))

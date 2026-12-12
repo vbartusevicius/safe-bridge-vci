@@ -6,7 +6,7 @@ import math
 from dataclasses import dataclass
 from enum import Enum
 
-from safebridge.oem.plugin import ManufacturerPlugin
+from safebridge.oem.plugin import ManufacturerPlugin, infer_ecu_roles
 
 
 class DriveScenario(str, Enum):
@@ -91,6 +91,13 @@ class VehicleDriveSimulator:
     def channels_for_plugin(self, plugin: ManufacturerPlugin) -> tuple[ChannelMeta, ...]:
         extra: list[ChannelMeta] = []
         color_idx = 0
+        has_hv_bms = any("HV_BMS" in infer_ecu_roles(e) for e in plugin.ecu_topology())
+        if has_hv_bms:
+            extra.extend([
+                ChannelMeta("hv_cell_delta_mv", "[ZEV] HV Cell Voltage Delta", "mV", "EV · HV Battery", 0.0, 200.0, "#E11D48", True, None, 50.0),
+                ChannelMeta("hv_isolation_kohm", "[ZEV] HV Isolation Resistance", "kOhm", "EV · HV Battery", 0.0, 3500.0, "#059669", False, 500.0, None),
+                ChannelMeta("hv_pack_current_a", "[ZEV] HV Pack Load Current", "A", "EV · HV Battery", -120.0, 260.0, "#0284C7", False, None, 220.0),
+            ])
         for ecu in plugin.ecu_topology():
             for pid in ecu.sample_pids:
                 key = f"oem_{ecu.short_code.lower()}_{pid.pid.lower()}"
@@ -122,6 +129,8 @@ class VehicleDriveSimulator:
         manual_rpm: float | None = None,
         manual_coolant_c: float | None = None,
         ignition_on: bool = True,
+        hv_isolation_kohm: float | None = None,
+        hv_base_delta_mv: float | None = None,
     ) -> TelemetrySample:
         self._t_s += dt_s
         self._seq += 1
@@ -261,5 +270,15 @@ class VehicleDriveSimulator:
                     vals[key] = round(vbat, 2)
                 else:
                     vals[key] = round(pid.value * (1.0 + 0.015 * math.sin(t * 1.2)), 2)
+
+        if any("HV_BMS" in infer_ecu_roles(e) for e in plugin.ecu_topology()):
+            load_frac = max(0.0, min(1.0, thr / 100.0))
+            pack_a = (12.0 + 185.0 * load_frac) if ignition_on else 0.0
+            base_d = 12.0 if hv_base_delta_mv is None else float(hv_base_delta_mv)
+            dyn_d = base_d + (load_frac * max(18.0, base_d * 0.85)) + 1.5 * math.sin(t * 1.7)
+            iso_k = 2850.0 if hv_isolation_kohm is None else float(hv_isolation_kohm)
+            vals["hv_cell_delta_mv"] = round(max(2.0, dyn_d), 1)
+            vals["hv_isolation_kohm"] = round(max(0.0, iso_k + 8.0 * math.sin(t * 0.5)), 1)
+            vals["hv_pack_current_a"] = round(pack_a, 1)
 
         return TelemetrySample(seq=self._seq, t_s=round(t, 2), scenario=sc.value, values=vals)

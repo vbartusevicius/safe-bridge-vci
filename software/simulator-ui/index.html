@@ -103,12 +103,16 @@
       <div class="hil-panel">
         <div class="panel-head">
           <h2>ECU Bus Matrix &amp; DTC Injection</h2>
-          <select id="quickDtcPreset" class="hil-select mono" style="width:190px;" title="DTC code to inject when clicking +DTC">
+          <select id="quickDtcPreset" class="hil-select mono" style="width:205px;" title="DTC code to inject when clicking +DTC">
             <option value="P0301|Cylinder 1 Misfire Detected">P0301 · Cyl 1 Misfire</option>
             <option value="P0420|Catalyst Efficiency Below Threshold">P0420 · Catalyst Low</option>
             <option value="P2002|DPF Efficiency Below Threshold">P2002 · DPF Blocked</option>
             <option value="U0100|Lost Communication With ECM/PCM">U0100 · Lost Comm</option>
             <option value="C1113|AWD Haldex Pump Calibration Missing">C1113 · Haldex Cal</option>
+            <option value="P3102|Invalid HV Battery / LBC-VCM Pairing Required">P3102 · Leaf Pack Pair</option>
+            <option value="P1FFF|SHVCS Isolation / Coolant Sensor Latched Fault">P1FFF · Volt SHVCS</option>
+            <option value="P0AA6|Hybrid/EV Battery Voltage System Isolation Fault">P0AA6 · HV Isolation</option>
+            <option value="P1A00|HV BMS Crash Event / Pyrofuse Lockout Active">P1A00 · BMS Crash Lock</option>
           </select>
         </div>
         <div id="simEcuTable" class="ecu-matrix"></div>
@@ -124,6 +128,65 @@
           <span class="mono sub" id="logCountLbl">0 events</span>
         </div>
         <pre id="simBusLog" class="bus-console mono"></pre>
+      </div>
+    </section>
+
+    <!-- ROW 3: DEDICATED EV / PHEV HV BATTERY & BMS TEST BENCH (TIERS 1-3) -->
+    <section class="hil-panel hv-bench-panel">
+      <div class="panel-head">
+        <div>
+          <h2>EV / PHEV HV Battery &amp; BMS Test Bench (Tiers 1–3)</h2>
+          <p class="sub" style="margin:2px 0 0;">Switch EV/PHEV vehicles, inject cell sag / isolation / pyrofuse faults, and run Tier 1–3 battery tests live against the User UI.</p>
+        </div>
+        <div class="hv-quick-veh">
+          <button class="mini-hil hv-veh-btn" data-pid="mitsubishi_can_uds">Outlander PHEV (80S)</button>
+          <button class="mini-hil hv-veh-btn" data-pid="renault_nissan_cmf">Nissan Leaf / CMF (96S)</button>
+          <button class="mini-hil hv-veh-btn" data-pid="gm_global_a_swcan">GM Volt / Bolt (96S)</button>
+          <button class="mini-hil hv-veh-btn" data-pid="bmw_g_u_series_doip">BMW G-Series (Locked)</button>
+          <button class="mini-hil hv-veh-btn" data-pid="hyundai_kia_egmp_800v_ev">Kia EV6 E-GMP (800V)</button>
+        </div>
+      </div>
+
+      <div id="simHvStatusStrip" class="hv-status-strip mono"></div>
+
+      <div class="hv-bench-grid">
+        <div>
+          <h3>Live HV Pack Fault Sliders &amp; Hardware Switches</h3>
+          <div class="sliders-box">
+            <label class="sl-row">
+              <div class="sl-top"><span>Weak Cell # &amp; Load Sag</span><strong class="mono" id="sHvSagLbl">None (0 mV)</strong></div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input type="number" id="sHvCellIdx" class="hil-input mono" min="1" max="96" value="42" style="width:72px;height:28px;" title="Target cell index (1..96)" />
+                <input type="range" id="sHvSag" min="0" max="240" step="5" value="0" style="flex:1;" />
+              </div>
+            </label>
+            <label class="sl-row">
+              <div class="sl-top"><span>HV Isolation Resistance</span><strong class="mono" id="sHvIsoLbl">2850 k&Omega;</strong></div>
+              <input type="range" id="sHvIso" min="0" max="3000" step="20" value="2850" />
+            </label>
+          </div>
+          <div class="switch-row" style="margin-top:10px;margin-bottom:0;">
+            <button id="btnHvHvil" class="switch-tile on"><span>HVIL Interlock Loop</span><strong id="lblHvHvil">CLOSED</strong></button>
+            <button id="btnHvPyro" class="switch-tile on"><span>HV Pyrofuse</span><strong id="lblHvPyro">INTACT</strong></button>
+            <button id="btnHvCrash" class="switch-tile"><span>BMS Crash Flag</span><strong id="lblHvCrash">CLEAR</strong></button>
+            <button id="btnHvBench" class="switch-tile"><span>Bench Pack Mode</span><strong id="lblHvBench">IN-VEHICLE</strong></button>
+          </div>
+        </div>
+
+        <div>
+          <h3>1-Click Tier 1–3 Battery Test Scenarios</h3>
+          <div class="preset-grid">
+            <button id="btnHvWeakCell" class="hil-btn danger">T1: Hidden Weak Cell (95% SOH / 95mV)</button>
+            <button id="btnHvRunLoad" class="hil-btn primary">T1: Run 140A Load-Sag Test &rarr; Vault</button>
+            <button id="btnHvLowIso" class="hil-btn danger">T2: Outlander DBCAM Low-Iso (180 k&Omega;)</button>
+            <button id="btnHvLeafP3102" class="hil-btn danger">T2: Leaf Swap Fault (P3102 on 0x79B)</button>
+            <button id="btnHvVoltShvcs" class="hil-btn danger">T2: Volt SHVCS (P1FFF + 240 k&Omega;)</button>
+            <button id="btnHvCrashLock" class="hil-btn danger">T2: Crash Pyrofuse Lockout</button>
+            <button id="btnHvRomBackup" class="hil-btn primary">T3: Backup Active BMS ROM &rarr; Vault</button>
+            <button id="btnHvHealthy" class="hil-btn">Reset HV Pack Healthy</button>
+          </div>
+          <div id="simHvTestNote" class="signer-box mono" style="margin-top:10px;">Select an EV/PHEV vehicle above and trigger any Tier 1–3 test scenario to inspect live results in the User UI (&ldquo;HV Battery&rdquo; tab).</div>
+        </div>
       </div>
     </section>
   </main>

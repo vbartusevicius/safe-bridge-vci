@@ -1,8 +1,9 @@
 id: "gm_global_a_swcan"
 name: "General Motors — Global A / GMLAN (HS-CAN + SW-CAN Pin 1)"
 platform_code: "GLOBAL_A_SWCAN"
-generation: "2007–2020 (Silverado K2XX, Malibu, Camaro, Equinox, Cruze, Bolt EV, Opel Insignia/Astra J)"
+generation: "2007–2020 (Silverado K2XX, Malibu, Camaro, Equinox, Cruze, Volt/Ampera, Bolt EV, Opel Insignia/Astra J)"
 model_years: [2007, 2020]
+powertrains: ["ICE", "PHEV", "EV"]
 platform_notes: "GM Global A dual-bus architecture: HS-CAN 500 kbps (Pins 6/14) + Single-Wire CAN GMLAN 33.3 kbps on OBD Pin 1 (switched cleanly via SafeBridge NCV7356 + U13 mux at 0 mA relay draw). GMLAN body/chassis modules use +0x400 response offset (0x241->0x641 BCM, 0x243->0x643 EBCM, 0x24C->0x64C IPC)."
 sample_vin: "1G1FB1RX6J0148920"
 sample_model: "2018 Chevrolet Camaro / Silverado K2XX / Bolt EV (Global A SW-CAN)"
@@ -183,7 +184,50 @@ ecus:
     sample_pids: []
     sample_dtcs: []
 
+  - address: "0x7E4"
+    response_address: "0x7EC"
+    short_code: "BECM"
+    module_number: "K16"
+    name: "Battery Energy Control Module (Volt / Ampera / Bolt EV HV-BMS)"
+    bus: "HS_CAN_FD"
+    bus_speed: "500 kbps HS-CAN"
+    required_mux: "DEFAULT_TRIPLE_CAN_FD"
+    security_gate: "UDS_SEED_KEY"
+    safety_critical: true
+    hw_part: "24296900"
+    sw_version: "BECM-GA-18"
+    cal_id: "GM-BECM-HV"
+    ping_ms: 3.3
+    default_coding_hex: "7E40096001"
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/gm/", confidence: "COMMUNITY_VERIFIED", license: "CLEAN_ROOM"}
+    sample_pids:
+      - {pid: "0x22F45B", name: "HV Battery SOH (J1979-3)", value: 93.4, unit: "%", formula: "SAE J1979-3 ZEVonUDS", provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}}
+    sample_dtcs: []
+
 workflows:
+  - id: "gm_volt_shvcs_isolation_triage"
+    title: "BECM — GM Volt / Ampera / Bolt SHVCS (P1FFF / P0AA6) Isolation & Paired HPCM2/BECM Triage"
+    category: "EV & High-Voltage"
+    ecu_address: "0x7E4"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x07E4"
+    new_coding_hex: "7E40096002"
+    summary: "Diagnose Service High Voltage Charging System (P1FFF / P0AA6) isolation resistance (target > 500 kOhm / 3000 kOhm) and battery coolant-level sensor circuit before executing paired HPCM2 + BECM reset or GM SPS2 J2534 pass-through."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps:
+      - "Verify HV battery coolant level, sensor harness (~3.55 V healthy reading), and HV isolation resistance >= 500 kOhm."
+      - "Archive BECM 0x7E4 state to Snapshot Vault."
+      - "Run isolation-fault clear routine; if P1FFF remains latched (e.g. 2012–2015 Volt HPCM2 latch), switch to SafeBridge J2534 Pass-Through and update BOTH HPCM2 and BECM together in GM SPS2."
+    provenance: {source_url: "https://static.nhtsa.gov/odi/tsbs/2017/MC-10114062-9999.pdf", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "12 V & Stationary Check", instruction: "Confirm 12 V aux battery >= 12.4 V, vehicle in PARK (0 km/h), and ignition ON."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup BECM 0x7E4 State", instruction: "Save BECM 0x7E4 baseline block into Snapshot Vault."}
+      - {id: "shvcs_check", kind: "USER_ACTION", title: "Verify Coolant Sensor & Isolation >= 500 kOhm", instruction: "Inspect HV battery coolant reservoir level and sensor harness resistance/voltage (~3.55 V nominal). Confirm HV isolation reads >= 500 kOhm before clearing SHVCS latch.", action_label: "Isolation Confirmed — Clear SHVCS Latch", safety_warning: "On 2012–2015 Volt/Ampera where P1FFF stays latched, NEVER reflash HPCM2 alone — always update BOTH HPCM2 and BECM together via GM SPS2 J2534 Pass-Through to prevent false 275 kOhm readings.", criteria: [{channel: "hv_isolation_kohm", label: "HV Isolation Resistance", unit: "kOhm", min_val: 500, guidance_low: "Physical HV isolation fault active (< 500 kOhm) — repair leak/harness before clearing SHVCS."}]}
+      - {id: "shvcs_clear", kind: "UDS_ROUTINE_START", title: "Clear BECM Isolation Latch", instruction: "Execute BECM isolation test reset & charging-system re-enable on 0x7E4.", routine_sub_id: "0x31_REQUIRES_BENCH_VERIFY"}
+      - {id: "verify_dtcs", kind: "VERIFY_DTCS", title: "Verify P1FFF / P0AA6 Cleared", instruction: "Verify P1FFF and P0AA6 remain clear and test AC EVSE charging initiation."}
   - id: "gm_swcan_bcm_relearn"
     title: "GMLAN SW-CAN Body Control & TPMS Sensor Relearn"
     category: "Cluster & Body"

@@ -10,11 +10,16 @@
   <strong>Flash, diagnose, and replace parts on any 1996–2030+ vehicle — with hardware write-interlocks and an onboard backup vault that prevent ECU bricking.</strong>
 </p>
 
+> [!CAUTION]
+> **EXPERIMENTAL PROJECT — USE ENTIRELY AT YOUR OWN RISK.**
+> This repository (hardware schematics/PCB, enclosure CAD, firmware, diagnostic/flashing software, and vehicle procedure definitions) is **experimental** and currently pre-bench (`0` physical EVT units validated on real vehicles). Everything is provided **"AS IS"**, without warranty of any kind, express or implied.
+> **The author and contributors are NOT responsible or liable for bricked ECUs/modules, damaged or thermally compromised HV or 12 V batteries, inoperable or damaged vehicles, voided warranties, safety incidents, or any direct or indirect financial or physical loss.** Never modify high-voltage traction systems without proper HV PPE, insulation verification, and factory service manuals, and always verify procedures on spare bench hardware before touching a live vehicle.
+
 <p align="center">
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/Open%20Source-CERN--OHL--S--2.0%20%C2%B7%20GPL--3.0%20%C2%B7%20CC--BY--SA--4.0-2ea043" alt="Open Source: CERN-OHL-S-2.0, GPL-3.0-or-later, CC-BY-SA-4.0"></a>
   <img src="https://img.shields.io/badge/Stage-EVT%20Bring--Up%20(Pre--Bench)-d97706" alt="Stage: EVT Bring-Up Pre-Bench">
   <img src="https://img.shields.io/badge/Verified-28%20EDA%20%C2%B7%205%20CAD%20%C2%B7%20SW%20%C2%B7%20FW%20--Werror-2ea043" alt="Automated verification suites passing">
-  <a href="COMPATIBILITY.md"><img src="https://img.shields.io/badge/OEM%20Coverage-37%20Platforms%20%C2%B7%201%2C786%20Procedures-1E50D8" alt="37 OEM platforms and 1,786 procedures"></a>
+  <a href="COMPATIBILITY.md"><img src="https://img.shields.io/badge/OEM%20Coverage-37%20Platforms%20%C2%B7%201%2C856%20Procedures-1E50D8" alt="37 OEM platforms and 1,856 procedures"></a>
   <img src="https://img.shields.io/badge/Toolchain-Docker--First-F05A1A" alt="Docker-first toolchain">
 </p>
 
@@ -37,7 +42,7 @@
 | **Program Stage** | `STAGE_2_EVT_PROCUREMENT_AND_BRINGUP` (`0` physical units built — pre-EVT Gate Review: **`GO`**; bench proof lands in `bench/results/` at EVT bring-up, see [`gate-stage1-2026-12-06-final.md`](product/reviews/gate-stage1-2026-12-06-final.md)) |
 | **Hardware Platform** | `STM32H735VGT6` (550 MHz M7) + `ESP32-C6-MINI-1-N8` (Wi-Fi 6 / BLE 5.3) · `56.0 × 41.0 mm` 4-Layer PCB (`137` parts, `162` nets, `DRC = 0`) |
 | **Enclosure** | `78.9 × 46.8 × 21.4 mm` 3-part Wide-Top Exo-Visor: Night Graphite base + Matte White optical core + `1.05 mm` Signal Orange U-Visor (`Solids = 1`, `0.0 mm³` interference) |
-| **Vehicle Coverage** | `37` OEM platform packs across `20` brand groups (`1,786` procedures) + universal `1996–2030+` OBD-II / OBDonUDS / ZEVonUDS ([`COMPATIBILITY.md`](COMPATIBILITY.md)) |
+| **Vehicle Coverage** | `37` OEM platform packs across `20` brand groups (`1,856` procedures) + universal `1996–2030+` OBD-II / OBDonUDS / ZEVonUDS ([`COMPATIBILITY.md`](COMPATIBILITY.md)) |
 | **Open-Source License** | 100% open hardware, firmware, software &amp; data: **`CERN-OHL-S-2.0`** (PCB/CAD) · **`GPL-3.0-or-later`** (FW/SW/WebUI) · **`CC-BY-SA-4.0`** (OEM packs &amp; community reports) — [`LICENSE.md`](LICENSE.md) |
 | **Offline Sovereignty** | Zero cloud activation, zero forced subscriptions — core OBD-II, J2534/D-PDU, SocketCAN, raw UDS &amp; local workflows run 100% offline |
 
@@ -64,11 +69,11 @@ Inspired by [HeishaMon's community-confirmed heat-pump list](https://github.com/
 <!-- COMMUNITY_STATS:START -->
 | Metric | Count |
 | :--- | :---: |
-| **Verified on Real Vehicles (`VERIFIED`)** | **`0` / `1786`** (`0.0%`) |
+| **Verified on Real Vehicles (`VERIFIED`)** | **`0` / `1856`** (`0.0%`) |
 | **Works with Caveats (`CAVEATS`)** | `0` |
 | **Issue Reported (`ISSUE`)** | `0` |
 | **OEM Gate Confirmed (`OEM GATE`)** | `0` |
-| **Awaiting First Real-Car Test (`UNTESTED`)** | `1786` |
+| **Awaiting First Real-Car Test (`UNTESTED`)** | `1856` |
 | **Total Community Field Reports** | `0` across `37` platform packs |
 
 Browse the full per-platform matrix in **[`COMPATIBILITY.md`](COMPATIBILITY.md)** or submit a 15-second VIN check via the **[Procedure Test Report Form](https://github.com/vbartusevicius/safe-bridge-vci/issues/new?template=procedure-report.yml)**.

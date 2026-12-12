@@ -318,6 +318,7 @@ class WorkflowTemplateCatalog:
             (("valvetronic",), "cam_vvt_valvetronic_relearn"),
             (("iccu_",), "iccu_obc_ldc_calibration"),
             (("coolant_bleed",), "hv_coolant_circuit_bleed"),
+            (("lbc_vcm_pairing", "hv_pack_pairing"), "hv_battery_pack_pairing_soh_reset"),
             (("window_",), "power_window_pinch_init"),
             (("ccm_damper",), "hvac_blend_flap_endstop_cal"),
             (("tpms_", "swcan_bcm"), "tpms_sensor_register"),

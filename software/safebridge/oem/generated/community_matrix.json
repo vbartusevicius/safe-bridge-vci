@@ -23,8 +23,8 @@
       "issue": 0,
       "oem_gate": 0,
       "reports": 0,
-      "total": 58,
-      "untested": 58,
+      "total": 62,
+      "untested": 62,
       "verified": 0
     },
     "byd_e_platform_3": {
@@ -32,8 +32,8 @@
       "issue": 0,
       "oem_gate": 0,
       "reports": 0,
-      "total": 46,
-      "untested": 46,
+      "total": 50,
+      "untested": 50,
       "verified": 0
     },
     "ford_c1_cd4_mscan": {
@@ -50,8 +50,8 @@
       "issue": 0,
       "oem_gate": 0,
       "reports": 0,
-      "total": 59,
-      "untested": 59,
+      "total": 63,
+      "untested": 63,
       "verified": 0
     },
     "generic_obd2": {
@@ -59,8 +59,8 @@
       "issue": 0,
       "oem_gate": 0,
       "reports": 0,
-      "total": 28,
-      "untested": 28,
+      "total": 32,
+      "untested": 32,
       "verified": 0
     },
     "gm_global_a_swcan": {
@@ -68,38 +68,11 @@
       "issue": 0,
       "oem_gate": 0,
       "reports": 0,
-      "total": 54,
-      "untested": 54,
+      "total": 57,
+      "untested": 57,
       "verified": 0
     },
     "gm_global_b_ultium_doip": {
-      "caveats": 0,
-      "issue": 0,
-      "oem_gate": 0,
-      "reports": 0,
-      "total": 49,
-      "untested": 49,
-      "verified": 0
-    },
-    "honda_can_uds": {
-      "caveats": 0,
-      "issue": 0,
-      "oem_gate": 0,
-      "reports": 0,
-      "total": 45,
-      "untested": 45,
-      "verified": 0
-    },
-    "hyundai_kia_egmp_800v_ev": {
-      "caveats": 0,
-      "issue": 0,
-      "oem_gate": 0,
-      "reports": 0,
-      "total": 34,
-      "untested": 34,
-      "verified": 0
-    },
-    "hyundai_kia_ice_hev_dct": {
       "caveats": 0,
       "issue": 0,
       "oem_gate": 0,
@@ -108,13 +81,40 @@
       "untested": 53,
       "verified": 0
     },
+    "honda_can_uds": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 49,
+      "untested": 49,
+      "verified": 0
+    },
+    "hyundai_kia_egmp_800v_ev": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 38,
+      "untested": 38,
+      "verified": 0
+    },
+    "hyundai_kia_ice_hev_dct": {
+      "caveats": 0,
+      "issue": 0,
+      "oem_gate": 0,
+      "reports": 0,
+      "total": 55,
+      "untested": 55,
+      "verified": 0
+    },
     "jlr_d7_doip": {
       "caveats": 0,
       "issue": 0,
       "oem_gate": 0,
       "reports": 0,
-      "total": 60,
-      "untested": 60,
+      "total": 64,
+      "untested": 64,
       "verified": 0
     },
     "mazda_skyactiv_can": {
@@ -131,8 +131,8 @@
       "issue": 0,
       "oem_gate": 0,
       "reports": 0,
-      "total": 20,
-      "untested": 20,
+      "total": 24,
+      "untested": 24,
       "verified": 0
     },
     "mercedes_w204_w212": {
@@ -158,8 +158,8 @@
       "issue": 0,
       "oem_gate": 0,
       "reports": 0,
-      "total": 29,
-      "untested": 29,
+      "total": 33,
+      "untested": 33,
       "verified": 0
     },
     "mitsubishi_can_uds": {
@@ -167,8 +167,8 @@
       "issue": 0,
       "oem_gate": 0,
       "reports": 0,
-      "total": 55,
-      "untested": 55,
+      "total": 60,
+      "untested": 60,
       "verified": 0
     },
     "porsche_991_981_970_958": {
@@ -194,8 +194,8 @@
       "issue": 0,
       "oem_gate": 0,
       "reports": 0,
-      "total": 57,
-      "untested": 57,
+      "total": 61,
+      "untested": 61,
       "verified": 0
     },
     "stellantis_alfa_giorgio": {
@@ -248,8 +248,8 @@
       "issue": 0,
       "oem_gate": 0,
       "reports": 0,
-      "total": 30,
-      "untested": 30,
+      "total": 34,
+      "untested": 34,
       "verified": 0
     },
     "toyota_tnga_hybrid_canfd": {
@@ -257,8 +257,8 @@
       "issue": 0,
       "oem_gate": 0,
       "reports": 0,
-      "total": 49,
-      "untested": 49,
+      "total": 53,
+      "untested": 53,
       "verified": 0
     },
     "vag_meb_ev": {
@@ -266,8 +266,8 @@
       "issue": 0,
       "oem_gate": 0,
       "reports": 0,
-      "total": 24,
-      "untested": 24,
+      "total": 28,
+      "untested": 28,
       "verified": 0
     },
     "vag_mlb_evo": {
@@ -329,8 +329,8 @@
       "issue": 0,
       "oem_gate": 0,
       "reports": 0,
-      "total": 48,
-      "untested": 48,
+      "total": 52,
+      "untested": 52,
       "verified": 0
     }
   },
@@ -342,9 +342,9 @@
     "issue": 0,
     "oem_gate": 0,
     "platforms": 37,
-    "procedures": 1786,
+    "procedures": 1856,
     "reports": 0,
-    "untested": 1786,
+    "untested": 1856,
     "verified": 0
   }
 }

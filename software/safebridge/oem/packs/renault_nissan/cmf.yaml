@@ -236,6 +236,30 @@ workflows:
     preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
     steps: ["Center wheels straight.", "Snapshot EPS state to Vault and run UDS 0x31 Zero Offset."]
     provenance: {source_url: "https://carcoding.app/en/ecu/brand/renault/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+  - id: "nissan_leaf_lbc_vcm_pairing"
+    title: "LBC_BMS — Nissan Leaf / Zoe HV Battery LBC-to-VCM Pairing (P3102 Clear)"
+    category: "EV & High-Voltage"
+    ecu_address: "0x79B"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x079B"
+    new_coding_hex: "079B009601"
+    summary: "Pair a replacement like-for-like Nissan Leaf / e-NV200 Lithium Battery Controller (0x79B) to the vehicle VCM to clear P3102 Invalid Battery / Turtle Mode without swapping BMS boards inside the HV pack."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps:
+      - "Verify HVIL closed, HV isolation >= 500 kOhm, and 12 V battery >= 12.4 V."
+      - "Snapshot LBC 0x79B state into 16 MB Snapshot Vault."
+      - "Execute clean-room LBC-to-VCM pairing sequence and clear P3102."
+    provenance: {source_url: "https://github.com/esmartcontrol/leaf_can_bus_messages", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "12 V & Stationary Check", instruction: "Confirm 12 V aux battery >= 12.4 V, vehicle in PARK (0 km/h), and READY/ON state."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup LBC 0x79B State", instruction: "Save CRC-32 verified LBC 0x79B identification & coding block to Snapshot Vault."}
+      - {id: "leaf_check", kind: "USER_ACTION", title: "Verify Donor Pack Compatibility & Isolation", instruction: "Confirm like-for-like generation pack (or external CAN translator fitted for cross-generation swap), HVIL closed, and isolation >= 500 kOhm.", action_label: "Pack Verified — Pair LBC to VCM", safety_warning: "High-voltage traction pack (360–400 V). Never attempt pairing with open HVIL or isolation below 500 kOhm.", criteria: [{channel: "hv_isolation_kohm", label: "HV Isolation Resistance", unit: "kOhm", min_val: 500, guidance_low: "HV isolation below 500 kOhm — inspect HV harness before pairing."}]}
+      - {id: "leaf_pair", kind: "UDS_ROUTINE_START", title: "Execute LBC-to-VCM Pairing", instruction: "Run LBC-to-VCM authentication & battery ID registration on 0x79B.", routine_sub_id: "0x31_REQUIRES_BENCH_VERIFY"}
+      - {id: "leaf_poll", kind: "LIVE_POLL", title: "Verify Pairing Handshake", instruction: "Maintain ON state while VCM confirms LBC pairing.", duration_s: 2.5, real_world_duration: "~20–30 s", require_tester_present: true, criteria: [{channel: "speed_kmh", label: "Stationary Lock", unit: "km/h", max_val: 0, abort_on_violation: true, guidance_high: "Vehicle moved — pairing aborted."}]}
+      - {id: "verify_dtcs", kind: "VERIFY_DTCS", title: "Clear P3102 & Confirm Full Power", instruction: "Clear P3102 Invalid Battery DTC and verify turtle-mode warning clears after key cycle."}
   - id: "rnm_uch_sgw_passthrough"
     title: "UCH / BCM Security Gateway & Key Coding (CLIP Token / CONSULT / SERMI)"
     category: "Security / OEM Pass-Through"

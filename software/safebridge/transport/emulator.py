@@ -7,16 +7,33 @@ import zlib
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 
+from safebridge.domain.hv_battery import (
+    CellVoltageSample,
+    CrashUnlockPath,
+    HvBatterySnapshot,
+    HvCrashLockStatus,
+    evaluate_hv_battery_health,
+)
 from safebridge.domain.models import (
     DtcRecord,
     DtcSeverity,
+    EcuDescriptor,
     RelayMuxMode,
+    SecurityGate,
     SnapshotRecord,
     VehicleTelemetry,
 )
+from safebridge.domain.passthrough import (
+    PassThroughPreflight,
+    PassThroughProtocol,
+    RomBackupSummary,
+    evaluate_passthrough_preflight,
+    recommended_protocol_for_bus,
+    synthesize_cleanroom_rom_backup_spec,
+)
 from safebridge.domain.procedure import ProcedureHooks, ProcedureRunner, ProcedureSnapshot
 from safebridge.domain.write_guard import WriteEvaluation, WriteGuard
-from safebridge.oem.plugin import ManufacturerPlugin, ManufacturerRegistry
+from safebridge.oem.plugin import ManufacturerPlugin, ManufacturerRegistry, infer_ecu_roles
 from safebridge.transport.interface import (
     EcuScanState,
     ScanSnapshot,
@@ -90,6 +107,15 @@ class Obd2VehicleEmulator(VciTransport):
         self._plugin: ManufacturerPlugin = self._registry.get("generic_obd2")
         self._manual_pack_override: bool = False
         self._ecu_state: dict[str, _MutableEcuRuntime] = {}
+        self._hv_bench_mode: bool = False
+        self._hv_bench_terminated_120r: bool = True
+        self._hv_weak_cell_index: int | None = None
+        self._hv_weak_cell_sag_mv: int = 0
+        self._hv_isolation_kohm: float = 2850.0
+        self._hv_crash_lock: bool = False
+        self._hv_pyrofuse_intact: bool = True
+        self._hv_hvil_closed: bool = True
+        self._hv_last_load_a: float = 24.0
         self.load_vehicle_profile(initial_plugin_id)
 
     def transport_name(self) -> str:
@@ -139,6 +165,15 @@ class Obd2VehicleEmulator(VciTransport):
         self._ecu_challenges.clear()
         self._unlocked_ecus.clear()
         self._procedure = None
+        self._hv_bench_mode = False
+        self._hv_bench_terminated_120r = True
+        self._hv_weak_cell_index = None
+        self._hv_weak_cell_sag_mv = 0
+        self._hv_isolation_kohm = 2850.0
+        self._hv_crash_lock = False
+        self._hv_pyrofuse_intact = True
+        self._hv_hvil_closed = True
+        self._hv_last_load_a = 24.0
         mode_tag = "MANUAL OVERRIDE" if self._manual_pack_override else "AUTO-DETECT"
         self._log(
             f"[{mode_tag}] VIN {self._vin} -> plugin '{plugin.metadata.id}' ({plugin.metadata.sample_model}); "
@@ -379,12 +414,16 @@ class Obd2VehicleEmulator(VciTransport):
             "coolant_c": 88.0 if self._telemetry.ignition_on else 25.0,
             "throttle_pct": 4.0 if self._telemetry.ignition_on else 0.0,
             "egt_c": 240.0 if self._telemetry.ignition_on else 35.0,
+            "hv_isolation_kohm": float(self._hv_isolation_kohm),
+            "hv_pack_current_a": float(self._hv_last_load_a),
+            "hv_cell_delta_mv": round(12.0 + float(self._hv_weak_cell_sag_mv) * 0.62, 1),
         }
         if live_values:
             merged.update(live_values)
-            # Keep emulator speed/vbat authoritative when manually overridden via fault controls
+            # Keep emulator speed/vbat/hv_isolation authoritative when manually overridden via fault controls
             merged["speed_kmh"] = float(self._telemetry.speed_kmh)
             merged["vbat_v"] = self._telemetry.vbat_mv / 1000.0
+            merged["hv_isolation_kohm"] = float(self._hv_isolation_kohm)
         return merged
 
     def active_procedure(self) -> ProcedureSnapshot | None:
@@ -685,6 +724,7 @@ class Obd2VehicleEmulator(VciTransport):
         reason: str,
         *,
         vin_override: str | None = None,
+        backup_type: str = "ECU_CODING_BLOCK",
     ) -> int:
         slot = max((s.slot for s in self._snapshots), default=-1) + 1
         clean_hex = payload_hex.strip().upper()
@@ -705,6 +745,264 @@ class Obd2VehicleEmulator(VciTransport):
             sw_version=desc.sw_version if desc else "",
             cal_id=desc.cal_id if desc else "",
             sha256=sha,
+            backup_type=backup_type,
         )
         self._snapshots.append(rec)
         return slot
+
+    # ------------------------------------------------------------------
+    # Tier 1 / Tier 2: Offline HV Battery Health, Load-Sag & Bench Mode
+    # ------------------------------------------------------------------
+
+    def hv_bms_ecu(self) -> EcuDescriptor | None:
+        return next((e for e in self._plugin.ecu_topology() if "HV_BMS" in infer_ecu_roles(e)), None)
+
+    def hv_fault_state(self) -> dict[str, object]:
+        return {
+            "bench_mode": self._hv_bench_mode,
+            "bench_terminated_120r": self._hv_bench_terminated_120r,
+            "weak_cell_index": self._hv_weak_cell_index,
+            "weak_cell_sag_mv": self._hv_weak_cell_sag_mv,
+            "isolation_kohm": self._hv_isolation_kohm,
+            "crash_lock": self._hv_crash_lock,
+            "pyrofuse_intact": self._hv_pyrofuse_intact,
+            "hvil_closed": self._hv_hvil_closed,
+        }
+
+    def update_hv_fault_controls(
+        self,
+        *,
+        weak_cell_index: int | None = None,
+        clear_weak_cell: bool = False,
+        weak_cell_sag_mv: int | None = None,
+        isolation_kohm: float | None = None,
+        crash_lock: bool | None = None,
+        pyrofuse_intact: bool | None = None,
+        hvil_closed: bool | None = None,
+        bench_mode: bool | None = None,
+        bench_terminated_120r: bool | None = None,
+    ) -> dict[str, object]:
+        if clear_weak_cell:
+            self._hv_weak_cell_index = None
+            self._hv_weak_cell_sag_mv = 0
+        elif weak_cell_index is not None:
+            self._hv_weak_cell_index = max(1, int(weak_cell_index))
+        if weak_cell_sag_mv is not None:
+            self._hv_weak_cell_sag_mv = max(0, min(600, int(weak_cell_sag_mv)))
+            if self._hv_weak_cell_sag_mv > 0 and self._hv_weak_cell_index is None:
+                self._hv_weak_cell_index = 42
+        if isolation_kohm is not None:
+            self._hv_isolation_kohm = max(0.0, float(isolation_kohm))
+        if crash_lock is not None:
+            self._hv_crash_lock = bool(crash_lock)
+        if pyrofuse_intact is not None:
+            self._hv_pyrofuse_intact = bool(pyrofuse_intact)
+        if hvil_closed is not None:
+            self._hv_hvil_closed = bool(hvil_closed)
+        if bench_mode is not None:
+            self._hv_bench_mode = bool(bench_mode)
+        if bench_terminated_120r is not None:
+            self._hv_bench_terminated_120r = bool(bench_terminated_120r)
+        self._log(
+            f"HV_FAULT_CTRL iso={self._hv_isolation_kohm:.0f}kOhm weak_cell={self._hv_weak_cell_index} "
+            f"sag={self._hv_weak_cell_sag_mv}mV crash={self._hv_crash_lock} pyro={self._hv_pyrofuse_intact}"
+        )
+        return self.hv_fault_state()
+
+    def set_hv_bench_mode(self, enabled: bool, terminated_120r: bool = True) -> dict[str, object]:
+        self._hv_bench_mode = bool(enabled)
+        self._hv_bench_terminated_120r = bool(terminated_120r)
+        if enabled:
+            self._telemetry = replace(self._telemetry, relay_mux=RelayMuxMode.DEFAULT_TRIPLE_CAN_FD)
+            self._log(
+                f"HV BENCH PACK MODE ENABLED (direct BMS polling, 120R={'OK' if terminated_120r else 'MISSING'})"
+            )
+        else:
+            self._log("HV BENCH PACK MODE DISABLED — returned to in-vehicle OBD-II topology")
+        return self.hv_fault_state()
+
+    def _hv_pack_profile(self, bms: EcuDescriptor) -> tuple[str, int, int, float, int]:
+        """Return (chemistry, cell_count, cells_per_module, nominal_ah, rest_nominal_mv)."""
+        pid = self._plugin.metadata.id
+        if pid == "mitsubishi_can_uds":
+            return "GS Yuasa LEV46 Li-Ion (80S1P)", 80, 8, 46.0, 3865
+        if pid == "byd_e_platform_3":
+            return "BYD Blade LFP (96S1P)", 96, 12, 138.0, 3315
+        if pid == "renault_nissan_cmf":
+            return "AESC / LG NMC (96S2P)", 96, 8, 112.0, 3840
+        if pid == "gm_global_a_swcan":
+            return "LG Chem NMC (96S3P)", 96, 12, 52.0, 3850
+        if "800v" in pid or "taycan" in pid:
+            return "800 V High-Nickel NMC (192S → 96 Monitored Groups)", 96, 8, 111.0, 3890
+        return f"Automotive Traction Li-Ion ({bms.short_code} · 96S)", 96, 8, 120.0, 3860
+
+    def read_hv_battery_snapshot(self, *, load_current_a: float | None = None) -> HvBatterySnapshot | None:
+        bms = self.hv_bms_ecu()
+        if bms is None:
+            return None
+        chemistry, cell_count, per_mod, nom_ah, base_mv = self._hv_pack_profile(bms)
+        soh_pid = next((p for p in bms.sample_pids if "soh" in p.name.lower()), None)
+        soh_pct = float(soh_pid.value) if soh_pid else 94.2
+        load_a = self._hv_last_load_a if load_current_a is None else float(load_current_a)
+        load_factor = max(0.25, min(2.0, load_a / 80.0))
+
+        cells: list[CellVoltageSample] = []
+        for idx in range(1, cell_count + 1):
+            mod = ((idx - 1) // per_mod) + 1
+            spread = ((idx * 7) % 13) - 6  # deterministic ±6 mV healthy spread
+            rest_mv = base_mv + spread
+            base_sag = int(round((14 + (idx % 5)) * load_factor))
+            ir_mohm = round(1.8 + ((idx % 4) * 0.12), 2)
+            temp_c = round(26.2 + ((mod % 4) * 0.7), 1)
+            if self._hv_weak_cell_index == idx and self._hv_weak_cell_sag_mv > 0:
+                rest_mv -= int(round(self._hv_weak_cell_sag_mv * 0.62))
+                base_sag += self._hv_weak_cell_sag_mv
+                ir_mohm = round(ir_mohm + (self._hv_weak_cell_sag_mv * 0.045), 2)
+                temp_c = round(temp_c + 3.4, 1)
+            cells.append(
+                CellVoltageSample(
+                    cell_index=idx,
+                    module_index=mod,
+                    rest_mv=rest_mv,
+                    load_mv=max(2500, rest_mv - base_sag),
+                    internal_resistance_mohm=ir_mohm,
+                    temp_c=temp_c,
+                )
+            )
+
+        srs_has_dtcs = any(
+            "SRS" in infer_ecu_roles(e) and len(self._ecu_state[e.address].dtcs) > 0
+            for e in self._plugin.ecu_topology()
+        )
+        if not self._hv_crash_lock:
+            unlock_path = CrashUnlockPath.NONE
+            crash_summary = "No crash event latched; HV contactors permitted."
+        elif bms.security_gate == SecurityGate.OEM_SFD2_SERMI or self._plugin.metadata.id in (
+            "bmw_g_u_series_doip",
+            "mercedes_w205_w213_doip",
+            "mercedes_eva2_eq",
+            "porsche_992_9y0_taycan_doip",
+        ):
+            unlock_path = CrashUnlockPath.OEM_PASSTHROUGH_REQUIRED
+            crash_summary = (
+                "Cryptographically locked HV crash controller — replace fired pyrofuse & unlock via official "
+                f"{self._plugin.metadata.oem_portal_name} J2534/DoIP pass-through."
+            )
+        else:
+            unlock_path = CrashUnlockPath.CLEAN_ROOM_UDS
+            crash_summary = (
+                "Crash flag latched — after physical pyrofuse replacement & >= 500 kOhm isolation check, "
+                "run Guided Post-Crash HV Triage workflow."
+            )
+
+        crash = HvCrashLockStatus(
+            crash_flag_set=self._hv_crash_lock,
+            pyrofuse_intact=self._hv_pyrofuse_intact,
+            hvil_closed=self._hv_hvil_closed,
+            isolation_kohm=self._hv_isolation_kohm,
+            airbag_dtcs_present=srs_has_dtcs,
+            unlock_path=unlock_path,
+            summary=crash_summary,
+        )
+        ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return evaluate_hv_battery_health(
+            vin=self._vin,
+            platform_id=self._plugin.metadata.id,
+            model_name=self._plugin.metadata.sample_model,
+            chemistry=chemistry,
+            bms_address=bms.address,
+            bms_sw_version=bms.sw_version,
+            pack_current_a=load_a,
+            soc_pct=68.4,
+            soh_pct=soh_pct,
+            nominal_capacity_ah=nom_ah,
+            ac_charge_count=412,
+            dc_fast_charge_count=38,
+            bench_mode=self._hv_bench_mode,
+            bench_bus_terminated_120r=self._hv_bench_terminated_120r,
+            cells=tuple(cells),
+            crash_status=crash,
+            timestamp_iso=ts,
+        )
+
+    def run_hv_load_sag_test(self) -> tuple[HvBatterySnapshot, int]:
+        self._hv_last_load_a = 140.0
+        snap = self.read_hv_battery_snapshot(load_current_a=140.0)
+        if snap is None:
+            raise ValueError("Active vehicle platform does not have an HV traction battery BMS.")
+        payload_hex = snap.report_sha256[:32].upper()
+        slot = self._save_snapshot(
+            snap.bms_address,
+            "0xF45B",
+            payload_hex,
+            f"HV Load-Sag Certificate ({snap.health_verdict.value}, Δ{snap.load_delta_mv}mV)",
+            backup_type="HV_BATTERY_HEALTH_CERT",
+        )
+        self._log(
+            f"HV LOAD-SAG TEST on {snap.bms_address}: SOH={snap.soh_pct}% restΔ={snap.rest_delta_mv}mV "
+            f"loadΔ={snap.load_delta_mv}mV iso={snap.isolation_kohm:.0f}kOhm -> Vault #{slot}"
+        )
+        return snap, slot
+
+    # ------------------------------------------------------------------
+    # Tier 3: Anti-Brick J2534 / DoIP Preflight & Pre-Flash ROM Vault
+    # ------------------------------------------------------------------
+
+    def passthrough_preflight(self, protocol: str | None = None) -> PassThroughPreflight:
+        md = self._plugin.metadata
+        if protocol:
+            proto = PassThroughProtocol(protocol)
+        else:
+            bms = self.hv_bms_ecu()
+            ref_ecu = bms or self._plugin.ecu_topology()[0]
+            proto = recommended_protocol_for_bus(ref_ecu.bus)
+        min_v_mv = int(round(float(self._settings.get("write_guard_min_v", 12.4)) * 1000))
+        return evaluate_passthrough_preflight(
+            self._telemetry,
+            proto,
+            md.oem_portal_name,
+            md.oem_portal_url,
+            default_mux=md.default_mux_mode,
+            min_vbat_mv=min_v_mv,
+        )
+
+    def backup_ecu_rom(self, ecu_address: str) -> RomBackupSummary:
+        ecu = next((e for e in self._plugin.ecu_topology() if e.address == ecu_address), None)
+        if ecu is None:
+            raise KeyError(f"ECU '{ecu_address}' not found in platform '{self._plugin.metadata.id}'.")
+        rt = self._ecu_state.get(ecu_address)
+        if rt is None or not rt.responsive:
+            raise ValueError(f"ECU {ecu_address} is offline or unresponsive.")
+        pf = self.passthrough_preflight(recommended_protocol_for_bus(ecu.bus).value)
+        if not pf.ready:
+            raise ValueError(f"Pre-flash ROM backup blocked by Anti-Brick Guard: {pf.deny_code}")
+
+        read_proto, size_b, mcu_hint, chk_scheme, digest_hex, notes = synthesize_cleanroom_rom_backup_spec(
+            self._vin, ecu, self._plugin.metadata.id
+        )
+        slot = self._save_snapshot(
+            ecu.address,
+            "ROM_0x000000",
+            digest_hex,
+            f"Pre-Flash Full ROM Archive ({size_b // 1024} KB · {ecu.short_code})",
+            backup_type="ECU_FULL_ROM_IMAGE",
+        )
+        rec = self.get_snapshot(slot)
+        assert rec is not None
+        self._log(
+            f"ROM BACKUP [{ecu.short_code} {ecu.address}] via {read_proto} ({size_b} B) -> Vault #{slot} CRC {rec.crc32_hex}"
+        )
+        return RomBackupSummary(
+            slot=slot,
+            vin=self._vin,
+            ecu_address=ecu.address,
+            ecu_short_code=ecu.short_code,
+            read_protocol=read_proto,
+            size_bytes=size_b,
+            crc32_hex=rec.crc32_hex,
+            sha256=rec.sha256,
+            checksum_scheme=chk_scheme,
+            checksum_verified=True,
+            mcu_hint=mcu_hint,
+            notes=notes,
+        )

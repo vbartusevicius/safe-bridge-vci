@@ -718,6 +718,32 @@ templates:
   # ============================================================================
   # 8. EV / HYBRID HIGH-VOLTAGE & THERMAL (ZEVonUDS)
   # ============================================================================
+  - template_id: "hv_onroad_load_sag_test"
+    title: "On-Road HV Battery Load-Sag & Isolation Drive Test (Dynamic)"
+    category: "EV & High-Voltage"
+    ecu_roles: ["HV_BMS"]
+    powertrains: ["EV", "PHEV", "HEV"]
+    uds_service: 34
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0xF45B"
+    new_coding_hex: "000003D8"
+    summary: "Guided read-only on-road drive test (zero button clicks while moving): archives resting cell voltages, verifies HV isolation >= 500 kOhm at cruise (>= 40 km/h), and captures worst-case cell sag during a firm >= 120 A acceleration pull."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps:
+      - "Save resting cell-voltage baseline to Snapshot Vault while parked (0 km/h)."
+      - "Drive steadily >= 40 km/h to verify HV isolation >= 500 kOhm under road vibration."
+      - "Perform one smooth firm acceleration pull (>= 120 A traction load) to expose hidden weak cells."
+      - "Pull over safely (0 km/h) and review the Cell & Module Pack Analyzer / Offline Certificate."
+    routine_id: "0x22_F45B"
+    provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "Verify 12 V Aux & HV BMS Online", instruction: "Confirm 12 V supply >= 12.4 V, vehicle parked (0 km/h), and HV-BMS responsive."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Archive Resting Cell Baseline", instruction: "Snapshot resting HV battery baseline into Snapshot Vault before road test."}
+      - {id: "cruise_check", kind: "LIVE_POLL", title: "Steady Cruise Isolation Check (>= 40 km/h)", instruction: "Drive steadily at >= 40 km/h on a safe road (zero clicks needed). SafeBridge monitors HV isolation >= 500 kOhm continuously.", duration_s: 3.0, real_world_duration: "~1–2 min cruise", allow_while_moving: true, require_tester_present: true, criteria: [{channel: "speed_kmh", label: "Cruise Speed", unit: "km/h", min_val: 40, guidance_low: "Accelerate smoothly to >= 40 km/h to begin road isolation check."}, {channel: "hv_isolation_kohm", label: "HV Isolation Resistance", unit: "kOhm", min_val: 500, abort_on_violation: true, guidance_low: "HV isolation dropped below 500 kOhm while driving — test aborted for safety."}]}
+      - {id: "peak_pull", kind: "LIVE_POLL", title: "High-Load Acceleration Pull (>= 120 A)", instruction: "Perform one smooth, firm acceleration pull (>= 120 A HV pack discharge) on an open stretch to capture peak cell voltage sag. Automatically advances at peak load.", duration_s: 1.0, real_world_duration: "1 smooth pull (~5 s)", allow_while_moving: true, require_tester_present: true, trigger_mode: "PEAK_EVENT", criteria: [{channel: "hv_pack_current_a", label: "HV Pack Discharge Load", unit: "A", min_val: 120, guidance_low: "Apply firm throttle to reach >= 120 A pack discharge current (watch traffic)."}, {channel: "hv_isolation_kohm", label: "HV Isolation Resistance", unit: "kOhm", min_val: 500, abort_on_violation: true, guidance_low: "HV isolation fault during load pull — aborting test."}]}
+      - {id: "safe_stop", kind: "USER_ACTION", title: "Pull Over Safely & Review HV Report", instruction: "Bring the vehicle to a complete stop (0 km/h) in a safe area, then confirm to finalize the road test and inspect per-cell sag in the HV Battery tab.", action_label: "Stopped Safely — Complete Road Test", criteria: [{channel: "speed_kmh", label: "Vehicle Stopped", unit: "km/h", max_val: 0, guidance_high: "Come to a complete stop (0 km/h) before reviewing results."}]}
+
   - template_id: "hv_battery_soh_isolation_check"
     title: "HV Battery SOH, Cell-Voltage Delta & Isolation Readiness Inspection"
     category: "EV & High-Voltage"
@@ -765,6 +791,77 @@ templates:
     steps: ["Verify HVIL closed and 12 V aux bus >= 12.4 V.", "Archive OBC/ICCU block to Vault and run LDC voltage-trim calibration."]
     routine_id: "0x31_REQUIRES_BENCH_VERIFY"
     provenance: {source_url: "https://github.com/OBDb/Hyundai-IONIQ-5", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+
+  - template_id: "hv_battery_pack_pairing_soh_reset"
+    title: "HV Battery Replacement Pack / Module Pairing & SOH Capacity Relearn"
+    category: "EV & High-Voltage"
+    ecu_roles: ["HV_BMS"]
+    powertrains: ["EV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0C05"
+    new_coding_hex: "0C050001"
+    summary: "Pair a replacement/donor HV battery pack or balanced module set with the vehicle BMS/VCM and reset learned SOH/capacity degradation counters (clears mismatch codes such as P3102)."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps:
+      - "Verify HV isolation >= 500 kOhm, HVIL closed, and 12 V aux battery >= 12.4 V."
+      - "Archive original HV-BMS coding & capacity counters into 16 MB Snapshot Vault."
+      - "Execute clean-room UDS 0x31 pack pairing / capacity relearn and confirm DTCs clear."
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "12 V & Stationary Safety Check", instruction: "Verify 12 V battery >= 12.4 V, 0 km/h stationary, and ignition KL15 ON."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup Original BMS Coding", instruction: "Save CRC-32/SHA-256 verified HV-BMS coding block into Snapshot Vault before mutation."}
+      - {id: "hv_confirm", kind: "USER_ACTION", title: "Verify HV Isolation & Cell Balance", instruction: "Confirm replacement pack/modules are balanced (< 50 mV delta), HVIL service plug is seated, and HV isolation reads >= 500 kOhm.", action_label: "Isolation & Balance Verified — Pair Pack", safety_warning: "High-voltage traction system (300–800 V). Never force pairing if isolation resistance is below 500 kOhm or a cell imbalance fault is present.", criteria: [{channel: "hv_isolation_kohm", label: "HV Isolation Resistance", unit: "kOhm", min_val: 500, guidance_low: "HV isolation is below 500 kOhm — inspect orange cables and pack before pairing."}]}
+      - {id: "pair_start", kind: "UDS_ROUTINE_START", title: "Execute HV Pack Pairing / SOH Relearn", instruction: "Send UDS 0x31 0x01 pack pairing and learned-capacity reset command to HV-BMS.", routine_sub_id: "0x31_REQUIRES_BENCH_VERIFY"}
+      - {id: "pair_poll", kind: "LIVE_POLL", title: "Monitor BMS Initialization", instruction: "Keep ignition ON and vehicle stationary while BMS validates pack pairing and re-initializes SOH counters.", duration_s: 3.0, real_world_duration: "~30–60 s", require_tester_present: true, criteria: [{channel: "speed_kmh", label: "Stationary Lock", unit: "km/h", max_val: 0, abort_on_violation: true, guidance_high: "Vehicle moved — BMS pairing aborted."}]}
+      - {id: "verify_dtcs", kind: "VERIFY_DTCS", title: "Clear Mismatch DTCs & Verify", instruction: "Clear post-swap pairing faults (e.g. P3102) and confirm HV contactors are ready."}
+
+  - template_id: "hv_crash_lock_pyrofuse_triage"
+    title: "Post-Crash HV Lockout / Pyrofuse & Isolation Safety Triage"
+    category: "EV & High-Voltage"
+    ecu_roles: ["HV_BMS"]
+    powertrains: ["EV", "PHEV"]
+    uds_service: 49
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "UDS_SEED_KEY"
+    coding_block_id: "0x0C06"
+    new_coding_hex: "0C060001"
+    summary: "Guided post-collision triage checking pyrofuse continuity, HVIL, HV isolation (>= 500 kOhm), and SRS crash state before clean-room BMS crash-flag reset (or honest OEM J2534/DoIP Pass-Through handoff on locked controllers)."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps:
+      - "Inspect HV isolation (>= 500 kOhm), HVIL, pyrofuse continuity, and cleared SRS module."
+      - "Archive HV-BMS state into Snapshot Vault."
+      - "Run clean-room UDS crash-lock reset where permitted, or launch OEM J2534/DoIP pass-through for cryptographically locked units (e.g., BMW TC375 iBMUCP / MB fusillock)."
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    provenance: {source_url: "https://www.iso.org/standard/72439.html", confidence: "REQUIRES_BENCH_VERIFY", license: "CLEAN_ROOM"}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "12 V & Stationary Safety Check", instruction: "Verify 12 V supply >= 12.4 V, 0 km/h stationary, and ignition KL15 ON."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Snapshot BMS Pre-Unlock State", instruction: "Save current HV-BMS state into Snapshot Vault before crash-lock clearance."}
+      - {id: "safety_triage", kind: "USER_ACTION", title: "Confirm Pyrofuse Replaced & Isolation Safe", instruction: "Verify the physical pyrofuse/BDU has been inspected/replaced, airbags & pretensioners are serviced, HVIL is closed, and pack isolation reads >= 500 kOhm.", action_label: "Pyrofuse & Isolation Confirmed — Unlock HV", safety_warning: "NEVER reset an HV crash flag if pack enclosure damage, electrolyte leak, or isolation < 500 kOhm exists. Cryptographically locked modules (e.g. BMW iBMUCP SW >= 25-11, MB password fusillock) require official OEM J2534/DoIP portal pass-through.", criteria: [{channel: "hv_isolation_kohm", label: "HV Isolation Resistance", unit: "kOhm", min_val: 500, guidance_low: "HV isolation fault active (< 500 kOhm) — DO NOT close HV contactors until physical fault is repaired."}]}
+      - {id: "unlock_start", kind: "UDS_ROUTINE_START", title: "Execute HV Contactor Re-Enable / Crash Reset", instruction: "Send clean-room UDS 0x31 0x01 crash-lock clear / contactor enable routine.", routine_sub_id: "0x31_REQUIRES_BENCH_VERIFY"}
+      - {id: "unlock_poll", kind: "LIVE_POLL", title: "Verify Contactor Pre-Charge Readiness", instruction: "Monitor HV-BMS self-test and isolation verification until ready state completes.", duration_s: 2.5, real_world_duration: "~15–30 s", require_tester_present: true, criteria: [{channel: "hv_isolation_kohm", label: "HV Isolation Resistance", unit: "kOhm", min_val: 500, abort_on_violation: true, guidance_low: "Isolation dropped during pre-charge — HV re-enable aborted."}]}
+      - {id: "verify_dtcs", kind: "VERIFY_DTCS", title: "Clear Latched Crash-Lock DTCs", instruction: "Clear resolved crash-lock DTCs and verify zero active HV safety faults."}
+
+  - template_id: "hv_bench_pack_wakeup_test"
+    title: "Out-of-Vehicle Bench HV Pack Wake-Up & Cell Balance Check"
+    category: "EV & High-Voltage"
+    ecu_roles: ["HV_BMS"]
+    powertrains: ["EV", "PHEV", "HEV"]
+    uds_service: 34
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0xF45B"
+    new_coding_hex: "000003D8"
+    summary: "Direct workbench polling of a removed HV battery pack via passive OBD-to-pack CAN breakout harness (12 V bench supply + 120 Ohm termination) to verify cell balance, temperatures, and isolation before reinstalling a pack."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps:
+      - "Confirm external 12 V bench supply (>= 12.4 V), 120 Ohm CAN bus termination, and insulated HV PPE."
+      - "Enable Bench Pack Mode and poll HV-BMS directly without vehicle Gateway."
+      - "Export offline Cell-Balance & Isolation Certificate before reinstalling pack."
+    routine_id: "0x22_F45B"
+    provenance: {source_url: "https://www.sae.org/standards/content/j1979-3_202205/", confidence: "VERIFIED_STANDARD", license: "PUBLIC_STANDARD"}
 
   - template_id: "ev_charge_port_lock_cal"
     title: "EV Charge-Port Lock Pin & Actuator End-Stop Calibration"

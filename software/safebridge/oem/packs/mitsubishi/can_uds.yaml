@@ -173,4 +173,28 @@ ecus:
     sample_pids: []
     sample_dtcs: []
 
-workflows: []
+workflows:
+  - id: "mitsubishi_outlander_bmu_dbcam"
+    title: "BMU_HV — Outlander PHEV Drive Battery Capacity Automatic Measurement (DBCAM)"
+    category: "EV & High-Voltage"
+    ecu_address: "0x761"
+    uds_service: 49
+    routine_id: "0x31_REQUIRES_BENCH_VERIFY"
+    operation_class: "STANDARD_REPAIR"
+    security_gate: "OPEN"
+    coding_block_id: "0x0761"
+    new_coding_hex: "0761009601"
+    summary: "Guided Mitsubishi Outlander PHEV (GG2W/GG3W) BMU capacity measurement & cell-delta check (MSB-17EXL54-501). Re-calibrates drifted BMU SOH/Ah on stock 40/46 Ah packs; note that 93 Ah aftermarket upgrades exceed stock BMU firmware caps and require external J2534 ROM flashing or inline CAN bridge."
+    preconditions: {min_vbat_mv: 12400, max_speed_kmh: 0, require_ignition_on: true, require_hood_open: false}
+    steps:
+      - "Inspect cell-voltage delta (< 50 mV) and HV isolation (>= 500 kOhm) on BMU 0x761."
+      - "Archive original BMU coding/capacity counters into 16 MB Snapshot Vault."
+      - "Execute guided DBCAM discharge/rest/charge learning cycle and confirm updated Ah reading."
+    provenance: {source_url: "https://carcoding.app/en/ecu/brand/mitsubishi/", confidence: "OEM_DOC_REF", license: "CLEAN_ROOM"}
+    procedure_steps:
+      - {id: "precheck", kind: "PRECONDITION_CHECK", title: "12 V Aux & Stationary Check", instruction: "Confirm 12 V aux battery >= 12.4 V, selector in PARK (0 km/h), and ignition ON."}
+      - {id: "backup", kind: "SNAPSHOT_BACKUP", title: "Backup BMU 0x761 State", instruction: "Snapshot BMU 0x761 capacity & calibration counters to Snapshot Vault before DBCAM."}
+      - {id: "bmu_prep", kind: "USER_ACTION", title: "Confirm Pack Temp, Cell Balance & AC EVSE Ready", instruction: "Verify pack temperature is 15–35 C, HV isolation >= 500 kOhm, no HV DTCs exist, and Level 2 AC charger is ready for the post-discharge full charge cycle.", action_label: "Conditions Confirmed — Arm DBCAM", safety_warning: "DBCAM re-learns true stock capacity (40/46 Ah) and cannot unlock aftermarket 93 Ah cells beyond stock MH8106F BMU firmware caps without external J2534 ROM flashing.", criteria: [{channel: "hv_isolation_kohm", label: "HV Isolation Resistance", unit: "kOhm", min_val: 500, guidance_low: "HV isolation below 500 kOhm — resolve isolation fault before DBCAM."}]}
+      - {id: "dbcam_start", kind: "UDS_ROUTINE_START", title: "Start BMU Capacity Measurement (DBCAM)", instruction: "Command BMU 0x761 to enter Drive Battery Capacity Automatic Measurement routine.", routine_sub_id: "0x31_REQUIRES_BENCH_VERIFY"}
+      - {id: "dbcam_poll", kind: "LIVE_POLL", title: "Monitor BMU Cell Balancing & Capacity Learn", instruction: "Keep vehicle stationary in PARK while BMU logs cell OCV stabilization and capacity measurement.", duration_s: 3.0, real_world_duration: "~2–4 h full discharge + charge cycle", require_tester_present: true, criteria: [{channel: "speed_kmh", label: "Stationary Lock", unit: "km/h", max_val: 0, abort_on_violation: true, guidance_high: "Vehicle moved — DBCAM aborted."}]}
+      - {id: "verify_dtcs", kind: "VERIFY_DTCS", title: "Verify Updated Capacity & Clear DTCs", instruction: "Confirm BMU 0x761 reports zero faults and export updated HV Battery Health Report."}
