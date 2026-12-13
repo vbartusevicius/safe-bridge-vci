@@ -26,6 +26,8 @@ mechanical:
     layers: 4
     copper_outer_oz: 1.0
     copper_inner_oz: 1.0
+    surface_finish: "ENIG-RoHS (mandatory for LGA ESP32-C6-MINI, WSON-8, QFN-24 LAN8742, LQFP-100, 0.5 mm USB-C)"
+    conformal_coating: "None (indoor automotive cabin; dry OBD-II port)"
     max_component_height_top_mm: 8.5
     max_component_height_bot_mm: 3.0
 

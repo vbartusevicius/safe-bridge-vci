@@ -596,11 +596,13 @@ def main(argv: list[str] | None = None) -> int:
         "j1962_plug": build_j1962_plug(p),
     }
 
-    for stale in ("pcb_assembly.step", "assembly_full.step", "bottom_shell.stl", "top_shell.stl"):
+    for stale in ("pcb_assembly.step", "assembly_full.step"):
         (BUILD_DIR / stale).unlink(missing_ok=True)
 
     for name in ("bottom_shell", "top_shell", "orange_visor", "j1962_plug"):
         cq.exporters.export(parts[name], str(BUILD_DIR / f"{name}.step"))
+    for name in ("bottom_shell", "top_shell", "orange_visor"):
+        cq.exporters.export(parts[name], str(BUILD_DIR / f"{name}.stl"), tolerance=0.05, angularTolerance=0.1)
 
     exploded = cq.Assembly()
     exploded.add(
@@ -635,7 +637,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     exploded.export(str(BUILD_DIR / "exploded_view.step"))
     print(
-        "Exported STEP-only bottom_shell, top_shell, orange_visor, j1962_plug + exploded_view.step -> mechanical/build/"
+        "Exported STEP + STL bottom_shell, top_shell, orange_visor + STEP j1962_plug, exploded_view.step -> mechanical/build/"
     )
     return 0
 

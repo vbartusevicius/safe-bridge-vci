@@ -2,13 +2,17 @@
 """Package a verified JLCPCB-ready EVT manufacturing release under hardware/releases/evt-reva/.
 
 Refuses to package unless kicad-cli DRC reports 0 errors and pcbnew connectivity reports 0 unrouted.
-Matches proven JLCPCB CSV formats:
+Matches proven JLCPCB and fab-neutral (AISLER / Eurocircuits / PCBWay) formats:
   - board/safebridge_bom_jlc.csv   (Comment,Designator,Footprint,LCSC Part #)
   - board/safebridge_cpl_jlc.csv   (Designator,Mid X,Mid Y,Layer,Rotation)
+  - board/safebridge_bom.csv       (Line,MPN,Manufacturer,Value,Footprint,Type,Qty,Designators,LCSC,Assembly)
+  - board/safebridge_cpl.csv       (KiCad POS CSV: Ref,Val,Package,PosX,PosY,Rot,Side)
+  - board/safebridge_odb.zip       (ODB++ manufacturing archive)
   - board/safebridge_hand_fit.csv  (Designator,Value,Manufacturer part,Notes)
   - board/safebridge_gerbers.zip   (4-layer Gerbers + PTH/NPTH Excellon drills)
   - order_lcsc.csv                 (LCSC Part Number,Quantity,Manufacturer Part Number,Value,Footprint,Designators)
   - order_elsewhere.csv            (Item,Quantity,Part,Mouser,Digi-Key,TME,Source)
+  - assembly_parts.csv             (Item,Qty,Category,Part,Description,Source)
   - enclosure/                     (watertight single-solid STLs & STEPs)
 """
 
@@ -161,6 +165,77 @@ def _export_gerbers_zip(zip_path: Path) -> None:
                     zf.write(p, arcname=p.name)
 
 
+def _export_fab_neutral(bom_rows: list[dict[str, str]], board_dir: Path) -> None:
+    """Export fab-neutral ODB++ archive and KiCad-format CPL (POS CSV) for EU/global fabs."""
+    by_ref = {r["Ref"]: r for r in bom_rows}
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        pcb = pcbnew.LoadBoard(str(PCB_PATH))
+        for fp in pcb.GetFootprints():
+            ref = fp.GetReference()
+            row = by_ref.get(ref)
+            if row is None:
+                # Mechanical mounting holes / bare pads absent from BOM
+                if ref.startswith("MH"):
+                    fp.SetDNP(True)
+                    fp.SetExcludedFromBOM(True)
+                    fp.SetExcludedFromPosFiles(True)
+                continue
+            lcsc = row["LCSC"].strip()
+            for field_name, val in (
+                ("MPN", row.get("MPN", "").strip()),
+                ("Manufacturer", row.get("Manufacturer", "").strip()),
+                ("LCSC", "" if lcsc in NON_JLC_LCSC else lcsc),
+            ):
+                if val:
+                    fp.SetField(field_name, val)
+            if lcsc in ("PCB_PAD", "DNP"):
+                fp.SetDNP(True)
+                fp.SetExcludedFromBOM(True)
+                fp.SetExcludedFromPosFiles(True)
+
+        annot_pcb = work / PCB_PATH.name
+        if DRU_PATH.is_file():
+            shutil.copy2(DRU_PATH, work / PCB_PATH.with_suffix(".kicad_dru").name)
+        pcbnew.SaveBoard(str(annot_pcb), pcb)
+
+        subprocess.run(
+            [
+                "kicad-cli",
+                "pcb",
+                "export",
+                "odb",
+                "--output",
+                str(board_dir / "safebridge_odb.zip"),
+                "--units",
+                "mm",
+                "--compression",
+                "zip",
+                str(annot_pcb),
+            ],
+            check=True,
+        )
+        subprocess.run(
+            [
+                "kicad-cli",
+                "pcb",
+                "export",
+                "pos",
+                "--output",
+                str(board_dir / "safebridge_cpl.csv"),
+                "--format",
+                "csv",
+                "--units",
+                "mm",
+                "--side",
+                "both",
+                "--exclude-dnp",
+                str(annot_pcb),
+            ],
+            check=True,
+        )
+
+
 def _norm_rot(deg: float) -> str:
     r = deg % 360.0
     if abs(r - round(r)) < 0.05:
@@ -243,6 +318,41 @@ def main() -> int:
                 note = f"Hand-soldered THT after JLCPCB PCBA; dual-source: {r.get('Dual_Source', '')}"
             w.writerow([r["Ref"], r["Value"], r["MPN"], note])
 
+    # 2d. Fab-neutral generic BOM (board/safebridge_bom.csv), KiCad CPL (board/safebridge_cpl.csv), and ODB++ (board/safebridge_odb.zip)
+    # Group machine parts strictly by LCSC SKU (deduplicating Value/Comment suffixes like 100k vs 100k_0.1%),
+    # and hand-fit parts by (MPN, Footprint).
+    generic_groups: dict[tuple[str, str, str], list[dict[str, str]]] = defaultdict(list)
+    for r in bom_rows:
+        lcsc = r["LCSC"].strip()
+        if lcsc in ("PCB_PAD", "DNP"):
+            continue
+        assembly = "hand-fit" if lcsc in NON_JLC_LCSC else "machine"
+        lcsc_out = "" if lcsc in NON_JLC_LCSC else lcsc
+        gkey = (assembly, lcsc_out, "") if lcsc_out else (assembly, r["MPN"].strip(), r["Footprint"].strip())
+        generic_groups[gkey].append(r)
+
+    with (BOARD_DIR / "safebridge_bom.csv").open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["Line", "MPN", "Manufacturer", "Value", "Footprint", "Type", "Qty", "Designators", "LCSC", "Assembly"])
+        generic_rows: list[tuple[str, str, str, str, str, int, str, str, str]] = []
+        for (assembly, _, _), items in generic_groups.items():
+            refs = sorted(it["Ref"] for it in items)
+            fp_obj = fps.get(refs[0])
+            mount_type = (
+                "THT" if (fp_obj is not None and bool(fp_obj.GetAttributes() & pcbnew.FP_THROUGH_HOLE)) else "SMD"
+            )
+            val = min((it["Value"].strip() for it in items), key=lambda s: (len(s), s))
+            mpn = min((it["MPN"].strip() for it in items), key=lambda s: (len(s), s))
+            mfr = items[0].get("Manufacturer", "").strip()
+            fprint = items[0]["Footprint"].strip()
+            lcsc_raw = items[0]["LCSC"].strip()
+            lcsc_out = "" if lcsc_raw in NON_JLC_LCSC else lcsc_raw
+            generic_rows.append((mpn, mfr, val, fprint, mount_type, len(refs), ",".join(refs), lcsc_out, assembly))
+        for line_no, row_out in enumerate(sorted(generic_rows, key=lambda r: r[6].split(",")[0]), 1):
+            w.writerow([line_no, *row_out])
+
+    _export_fab_neutral(bom_rows, BOARD_DIR)
+
     # 3. Root order_lcsc.csv — exact format: LCSC Part Number,Quantity,Manufacturer Part Number,Value,Footprint,Designators
     by_lcsc: dict[str, list[dict[str, str]]] = defaultdict(list)
     for r in jlc_rows:
@@ -301,8 +411,97 @@ def main() -> int:
         w.writerow(["Item", "Quantity", "Part", "Mouser", "Digi-Key", "TME", "Source"])
         w.writerows(elsewhere_rows)
 
-    # 5. Copy verified enclosure STEP files ONLY (single CAD format + exploded_view.step — no duplicate STLs!)
-    for fname in ("bottom_shell.step", "top_shell.step", "orange_visor.step", "j1962_plug.step", "exploded_view.step"):
+    # 4b. Root assembly_parts.csv — complete per-unit non-JLCPCB assembly bill of materials
+    assembly_parts_rows = [
+        [
+            "Main real-time MCU (U1)",
+            "1",
+            "electronics",
+            "STM32H735VGT6 (LQFP-100, 550 MHz Cortex-M7, 3x FDCAN, RMII, HW Crypto)",
+            "Consign SMD part to JLCPCB or hot-air reflow onto U1; pin-compatible crypto alt STM32H733VGT6",
+            "RS 2102687 / Mouser 511-STM32H735VGT6 / Digi-Key 497-STM32H735VGT6-ND",
+        ],
+        [
+            "Wi-Fi 6 + BLE 5.3 Host Module (U2)",
+            "1",
+            "electronics",
+            "ESP32-C6-MINI-1-N8 (or ESP32-C6-MINI-1-H8, 8 MB Flash, 53-pin LGA)",
+            "Consign SMD module to JLCPCB or hot-plate/hot-air reflow onto U2 (CE RED SN23C0148 / FCC 2AC7Z)",
+            "Mouser 492-ESP32-C6-MINI-1-N8 / Digi-Key 1965-ESP32-C6-MINI-1-N8-ND",
+        ],
+        [
+            "SAE J1962 Male OBD-II Connector (J1)",
+            "1",
+            "electronics",
+            "OBD-M-PCB-16P (OBD2-Shop 110169, 16-pin right-angle PCB male plug, 1.70 mm retention groove)",
+            "Hand-soldered THT onto J1 after PCBA; 360-deg corpus crevice locks directly into enclosure front collar",
+            "OBD2-Shop 110169 / Cactus Electronics / M4KEY J1962-M-90",
+        ],
+        [
+            "Enclosure Fasteners (MH1-MH4)",
+            "4",
+            "fastener",
+            "M2.5 x 14 mm pan-head self-tapping / plastite screws (stainless A2)",
+            "Fasten bottom_shell through PCB mounting holes MH1-MH4 into top_shell blind bosses",
+            "TME BN1055-2.5X14 / Accu / local fastener supplier",
+        ],
+        [
+            "USB-C Data Cable (1 m)",
+            "1",
+            "accessory",
+            "USB-C to USB-C / USB-A shielded data cable (1 m, USB 2.0 480 Mbps data + 5 V power)",
+            "1-cable USB-C flashing (U2 ESP32-C6 + AN2606 U1 STM32H735) and wired J2534/D-PDU/DoIP pass-through",
+            "TME / Mouser / local electronics supplier",
+        ],
+        [
+            "Visor Structural Adhesive",
+            "1",
+            "consumable",
+            "Cyanoacrylate (CA) gel or 2-part polyurethane (PU) structural adhesive",
+            "Bonds 1.05 mm Signal Orange orange_visor cleanly onto top_shell 1.20 mm recessed step-shelf",
+            "Loctite 454 / 3M Scotch-Weld DP420 / local supplier",
+        ],
+        [
+            "3D-Printed Bottom Shell (Night Graphite)",
+            "1",
+            "printed",
+            "enclosure/bottom_shell.stl (or bottom_shell.step) — PA12-FR / PETG-CF Night Graphite",
+            "Lower wide-top chassis with 360-deg J1962 crevice collar, M2.5 counterbores, and flush USB-C cutout",
+            "JLC3DP (PA12-FR / PA12-MJF) / local FDM (PETG-CF)",
+        ],
+        [
+            "3D-Printed Top Shell (Matte White)",
+            "1",
+            "printed",
+            "enclosure/top_shell.stl (or top_shell.step) — Matte White PA12 / PETG / ASA",
+            "Flush optical core with 0.45 mm RGB diffuser skin, C-spring SW1 tab, sealed 1.0 mm BZ1 diaphragm, blind M2.5 bosses",
+            "JLC3DP (PA12 White / SLA) / local FDM (Matte White)",
+        ],
+        [
+            "3D-Printed Orange U-Visor (Signal Orange)",
+            "1",
+            "printed",
+            "enclosure/orange_visor.stl (or orange_visor.step) — Signal Orange (#F05A1A) ASA / PETG / dyed SLA",
+            "Thin 1.05 mm U-Visor frame glued flush to top_shell; build with --unbranded for LEG-7 commercial EVT prints",
+            "JLC3DP (dyed PA12 / SLA) / local FDM (Signal Orange)",
+        ],
+    ]
+    with (REL_DIR / "assembly_parts.csv").open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["Item", "Qty", "Category", "Part", "Description", "Source"])
+        w.writerows(assembly_parts_rows)
+
+    # 5. Copy verified enclosure STEP + STL files (plus j1962_plug.step & exploded_view.step)
+    for fname in (
+        "bottom_shell.step",
+        "top_shell.step",
+        "orange_visor.step",
+        "bottom_shell.stl",
+        "top_shell.stl",
+        "orange_visor.stl",
+        "j1962_plug.step",
+        "exploded_view.step",
+    ):
         src = MECH_BUILD / fname
         if src.is_file():
             shutil.copy2(src, ENCL_DIR / fname)
@@ -312,13 +511,11 @@ def main() -> int:
 
 Generated automatically by `hardware/eda/release.py` inside Docker `eda` after passing all gates (`DRC: 0 errors`, `0 unrouted`, `0 silk violations`, `0 planar anomalies`, `cad_audit.py: PASS`).
 
-## 1. JLCPCB PCB + SMT Assembly (`board/`)
-1. Upload **`board/safebridge_gerbers.zip`** — select **4 layers, `1.6 mm` thickness, FR4, ENIG (recommended for LGA `U2` & WSON-8 `U10`), Green Soldermask, White Silkscreen**.
-2. Enable **PCB Assembly → Both Sides (Standard PCBA)** *(required for double-sided SMT)*.
-3. Upload **`board/safebridge_bom_jlc.csv`** and **`board/safebridge_cpl_jlc.csv`** (**{len(jlc_rows)} SMT parts placed by JLCPCB across {len(by_lcsc)} unique LCSC lines**).
-4. Inspect JLCPCB's 3D Component Placement Viewer before checkout — verify Pin-1 orientation of `U6`, `U10`, `K1–K3`, `J2`, `LED1–LED2`, and diodes `D1–D17`.
+## 1. PCB + SMT Assembly (`board/`)
+- **JLCPCB:** Upload **`board/safebridge_gerbers.zip`** (**4 layers, `1.6 mm`, FR4, ENIG, Green Soldermask, White Silkscreen**), enable **Both Sides (Standard PCBA)**, and upload **`board/safebridge_bom_jlc.csv`** + **`board/safebridge_cpl_jlc.csv`** (**{len(jlc_rows)} SMT parts across {len(by_lcsc)} unique LCSC lines**). Inspect JLCPCB's 3D Viewer for Pin-1 of `U6`, `U10`, `K1–K3`, `J2`, `LED1–LED2`, and `D1–D17`.
+- **EU / Global Fabs (AISLER, Eurocircuits, PCBWay):** Upload **`board/safebridge_odb.zip`** (or `board/safebridge_gerbers.zip`) together with generic **`board/safebridge_bom.csv`** and KiCad-format **`board/safebridge_cpl.csv`**.
 
-## 2. Mandatory Parts Ordered Elsewhere (`order_elsewhere.csv` & `board/safebridge_hand_fit.csv`)
+## 2. Mandatory Parts Ordered Elsewhere (`order_elsewhere.csv`, `assembly_parts.csv` & `board/safebridge_hand_fit.csv`)
 These mandatory parts are **excluded from JLCPCB's BOM/CPL** (not stocked on LCSC) and must be ordered via `order_elsewhere.csv` (consigned to JLCPCB or hand-soldered/reflowed after PCBA delivery):
 - **`U1` (`STM32H735VGT6`):** Mandatory 550 MHz Cortex-M7 + HW Crypto MCU (RS Components `2102687` / Mouser `511-STM32H735VGT6` / Digi-Key `497-STM32H735VGT6-ND`; pin-compatible crypto alt `STM32H733VGT6`).
 - **`U2` (`ESP32-C6-MINI-1-N8`):** Mandatory 8 MB Flash Wi-Fi 6 / BLE 5.3 Web-UI & OTA Host (Mouser `492-ESP32-C6-MINI-1-N8` / Digi-Key `1965-ESP32-C6-MINI-1-N8-ND`; pin/8 MB-identical `-40..+105 °C` alt `ESP32-C6-MINI-1-H8`).
@@ -331,9 +528,10 @@ No external debug cables or pogo tools are required for bring-up:
 - **`USB_MUX_SEL = 1` (Driven by `U1` `PE1`):** `J2` USB-C switches directly to **`U1` (`STM32H735` `PA11`/`PA12`)** for deterministic wired J2534 / D-PDU / DoIP pass-through (`U2` can be powered OFF at `0 µA`).
 - **Recovery back to `U2`:** Hold `SW1` on USB-C plug-in (or command `U1` to pull `PE1 = LOW`) to switch USB-C back to `U2`.
 
-## 4. Enclosure 3D Print (`enclosure/` — STEP Only, 3-Part Wide-Top Exo-Visor)
-- Print **`enclosure/bottom_shell.step`** (**Night Graphite** PA12-FR / PETG-CF), **`enclosure/top_shell.step`** (**Matte White** optical core with `0.45 mm` zero-epoxy RGB diffuser skin), and **`enclosure/orange_visor.step`** (**Signal Orange `#F05A1A`** thin `1.05 mm` glued U-Visor; run `mechanical/cad/enclosure.py --unbranded` for LEG-7 unbranded commercial EVT prints) — ultra-slim **`78.9 × 46.8 × 21.4 mm`** assembled envelope with 360° `OBD2-Shop 110169` corpus crevice lock (`1.70 mm` groove).
+## 4. Enclosure 3D Print (`enclosure/` — STEP + STL, 3-Part Wide-Top Exo-Visor)
+- Print **`enclosure/bottom_shell.stl`** / **`.step`** (**Night Graphite** PA12-FR / PETG-CF), **`enclosure/top_shell.stl`** / **`.step`** (**Matte White** optical core with `0.45 mm` zero-epoxy RGB diffuser skin), and **`enclosure/orange_visor.stl`** / **`.step`** (**Signal Orange `#F05A1A`** thin `1.05 mm` glued U-Visor; run `mechanical/cad/enclosure.py --unbranded` for LEG-7 unbranded commercial EVT prints) — ultra-slim **`78.9 × 46.8 × 21.4 mm`** assembled envelope with 360° `OBD2-Shop 110169` corpus crevice lock (`1.70 mm` groove).
 - Inspect exploded assembly stackup in **`enclosure/exploded_view.step`** (plus `enclosure/j1962_plug.step` reference OBD2-Shop 110169 wide-top corpus).
+- Full per-unit hand-fit, fastener, adhesive, cable, and print checklist: **`assembly_parts.csv`**.
 """
     (REL_DIR / "README.md").write_text(readme, encoding="utf-8")
 

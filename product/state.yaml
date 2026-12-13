@@ -74,3 +74,9 @@ open_blockers:
   - "PRE-LAUNCH BRANDING (CONDITIONAL-FIX): Bufferzone Security owns live USPTO Class 9 SAFEBRIDGE (Reg. 6234822) — keep EVT shells unbranded and run EUIPO clearance / pick clean house mark before DVT packaging"
 
 next_action: "Commit & tag evt-reva, order scarce STM32H735VGT6 (RS) + ESP32-C6-MINI-1-N8/-H8 (Mouser) + OBD-M-PCB-16P + 5x JLCPCB PCBA & JLC3DP PA12-FR shells (~950-1,100 EUR total), then begin Stage-2 bench bring-up"
+
+manufacturing_finish:
+  environment: "Automotive cabin (dry OBD-II interior, -20..+70 C thermal cycle)"
+  pcb_finish: "ENIG-RoHS mandatory (LGA ESP32-C6-MINI-1, WSON-8, QFN-24 LAN8742, LQFP-100 STM32H735, 0.5 mm USB-C); 4L 1.6 mm FR-4"
+  pcb_conformal_coat: "None required (indoor cabin)"
+  enclosure_3dp: "3-part Exo-Visor: Night Graphite base (MJF/SLS PA12-FR or PETG-CF) + Matte White optical core (0.45 mm RGB diffuser) + Signal Orange (#F05A1A) glued U-Visor; keep EVT shells unbranded"
