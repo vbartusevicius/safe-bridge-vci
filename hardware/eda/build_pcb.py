@@ -194,6 +194,9 @@ def _boxes_overlap(a: tuple[float, float, float, float], b: tuple[float, float, 
     return not (a[1] <= b[0] or a[0] >= b[1] or a[3] <= b[2] or a[2] >= b[3])
 
 
+_DETACHED_SILK: list[object] = []
+
+
 def _finalize_silkscreen_klc(board: pcbnew.BOARD, footprints: dict[str, pcbnew.FOOTPRINT], bw: float, bh: float) -> None:
     """Dense-board KLC F5.1 / Colorlight-style silkscreen DFM:
       1. Clip/remove silkscreen lines within 0.55 mm of PCB edge or touching any neighbor pad.
@@ -240,6 +243,12 @@ def _finalize_silkscreen_klc(board: pcbnew.BOARD, footprints: dict[str, pcbnew.F
             bbox = (min(xs), max(xs), min(ys), max(ys))
             fp_body_world[ref] = bbox
             face_bodies[side].append(bbox)
+
+    # Clear any prior board-level silkscreen drawings so re-running silkscreen finalization is 100% idempotent
+    for item in list(board.GetDrawings()):
+        if item.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+            _DETACHED_SILK.append(item)
+            board.RemoveNative(item)
 
     # 1. Clean board-edge, pad-touching, and inter-footprint overlapping silkscreen segments
     face_silk_boxes: dict[str, list[tuple[float, float, float, float]]] = {"top": [], "bottom": []}
@@ -335,8 +344,145 @@ def _finalize_silkscreen_klc(board: pcbnew.BOARD, footprints: dict[str, pcbnew.F
                 (chosen_dot[0] - dot_r, chosen_dot[0] + dot_r, chosen_dot[1] - dot_r, chosen_dot[1] + dot_r)
             )
 
+    # 2b. Crisp white pad-connecting silkscreen bars for 2-pad passives/diodes & 3-pad SOT-23s
+    #     (0.12 mm stroke, >= 0.24 mm clear of every pad, >= 0.58 mm clear of board edge, zero silk overlap).
+    def _add_silk_seg_clipped(
+        p0: tuple[float, float],
+        p1: tuple[float, float],
+        side: str,
+        silk_layer: int,
+        min_len: float = 0.35,
+    ) -> int:
+        pad_obs = [(b[0] - 0.24, b[1] + 0.24, b[2] - 0.24, b[3] + 0.24) for b in face_pads[side]]
+        silk_obs = [(b[0] - 0.14, b[1] + 0.14, b[2] - 0.14, b[3] + 0.14) for b in face_silk_boxes[side]]
+        x0, y0 = p0
+        x1, y1 = p1
+        if abs(y0 - y1) < 1e-6:
+            if y0 < edge_min_y or y0 > edge_max_y:
+                return 0
+            x0, x1 = max(edge_min_x, min(x0, x1)), min(edge_max_x, max(x0, x1))
+            if x1 - x0 < min_len:
+                return 0
+            p0, p1 = (x0, y0), (x1, y0)
+        elif abs(x0 - x1) < 1e-6:
+            if x0 < edge_min_x or x0 > edge_max_x:
+                return 0
+            y0, y1 = max(edge_min_y, min(y0, y1)), min(edge_max_y, max(y0, y1))
+            if y1 - y0 < min_len:
+                return 0
+            p0, p1 = (x0, y0), (x0, y1)
+        else:
+            return 0
+
+        added = 0
+        for c0, c1 in _clip_segment_from_boxes(p0, p1, pad_obs + silk_obs):
+            if abs(c1[0] - c0[0]) + abs(c1[1] - c0[1]) < min_len:
+                continue
+            seg = pcbnew.PCB_SHAPE(board)
+            seg.SetShape(pcbnew.SHAPE_T_SEGMENT)
+            seg.SetLayer(silk_layer)
+            seg.SetStart(pcbnew.VECTOR2I(_mm(c0[0]), _mm(c0[1])))
+            seg.SetEnd(pcbnew.VECTOR2I(_mm(c1[0]), _mm(c1[1])))
+            seg.SetWidth(_mm(0.12))
+            board.Add(seg)
+            face_silk_boxes[side].append(
+                (min(c0[0], c1[0]) - 0.06, max(c0[0], c1[0]) + 0.06, min(c0[1], c1[1]) - 0.06, max(c0[1], c1[1]) + 0.06)
+            )
+            added += 1
+        return added
+
+    passive_drawn = 0
+    passive_total = 0
+    for ref, fp in sorted(footprints.items()):
+        if ref.startswith(("MH", "U", "J", "K", "T", "SW", "BZ", "LED", "Y")):
+            continue
+        smd_pads = [p for p in fp.Pads() if p.GetDrillSize().x == 0]
+        side = "bottom" if fp.IsFlipped() else "top"
+        silk_layer = pcbnew.B_SilkS if fp.IsFlipped() else pcbnew.F_SilkS
+
+        if len(smd_pads) == 2:
+            passive_total += 1
+            p1, p2 = smd_pads[0], smd_pads[1]
+            if p2.GetNumber() == "1":
+                p1, p2 = p2, p1
+            b1, b2 = p1.GetBoundingBox(), p2.GetBoundingBox()
+            p1x0, p1x1, p1y0, p1y1 = pcbnew.ToMM(b1.GetLeft()), pcbnew.ToMM(b1.GetRight()), pcbnew.ToMM(b1.GetTop()), pcbnew.ToMM(b1.GetBottom())
+            p2x0, p2x1, p2y0, p2y1 = pcbnew.ToMM(b2.GetLeft()), pcbnew.ToMM(b2.GetRight()), pcbnew.ToMM(b2.GetTop()), pcbnew.ToMM(b2.GetBottom())
+            x1, y1 = (p1x0 + p1x1) / 2.0, (p1y0 + p1y1) / 2.0
+            x2, y2 = (p2x0 + p2x1) / 2.0, (p2y0 + p2y1) / 2.0
+            outer_count = 0
+            center_count = 0
+            if abs(x2 - x1) >= abs(y2 - y1):
+                y_top = min(p1y0, p2y0) - 0.25
+                y_bot = max(p1y1, p2y1) + 0.25
+                # Inset rail endpoints slightly inside pad centers so adjacent end-to-end passives never visually merge
+                inset = min(0.18, abs(x2 - x1) * 0.12)
+                x_lo, x_hi = min(x1, x2) + inset, max(x1, x2) - inset
+                outer_count += _add_silk_seg_clipped((x_lo, y_top), (x_hi, y_top), side, silk_layer, min_len=0.45)
+                outer_count += _add_silk_seg_clipped((x_lo, y_bot), (x_hi, y_bot), side, silk_layer, min_len=0.45)
+                if outer_count < 2:
+                    y_mid = (min(p1y0, p2y0) + max(p1y1, p2y1)) / 2.0
+                    gap_lo = min(p1x1, p2x1) + 0.23
+                    gap_hi = max(p1x0, p2x0) - 0.23
+                    if gap_hi - gap_lo >= 0.30:
+                        center_count += _add_silk_seg_clipped((gap_lo, y_mid), (gap_hi, y_mid), side, silk_layer, min_len=0.30)
+                if ref.startswith("D"):
+                    xk = (p1x0 - 0.26) if x1 < x2 else (p1x1 + 0.26)
+                    _add_silk_seg_clipped((xk, y_top), (xk, y_bot), side, silk_layer, min_len=0.45)
+            else:
+                x_l = min(p1x0, p2x0) - 0.25
+                x_r = max(p1x1, p2x1) + 0.25
+                inset = min(0.18, abs(y2 - y1) * 0.12)
+                y_lo, y_hi = min(y1, y2) + inset, max(y1, y2) - inset
+                outer_count += _add_silk_seg_clipped((x_l, y_lo), (x_l, y_hi), side, silk_layer, min_len=0.45)
+                outer_count += _add_silk_seg_clipped((x_r, y_lo), (x_r, y_hi), side, silk_layer, min_len=0.45)
+                if outer_count < 2:
+                    x_mid = (min(p1x0, p2x0) + max(p1x1, p2x1)) / 2.0
+                    gap_lo = min(p1y1, p2y1) + 0.23
+                    gap_hi = max(p1y0, p2y0) - 0.23
+                    if gap_hi - gap_lo >= 0.30:
+                        center_count += _add_silk_seg_clipped((x_mid, gap_lo), (x_mid, gap_hi), side, silk_layer, min_len=0.30)
+                if ref.startswith("D"):
+                    yk = (p1y0 - 0.26) if y1 < y2 else (p1y1 + 0.26)
+                    _add_silk_seg_clipped((x_l, yk), (x_r, yk), side, silk_layer, min_len=0.45)
+            if outer_count + center_count > 0:
+                passive_drawn += 1
+
+        elif len(smd_pads) == 3:
+            # Compact KLC SOT-23 side-rails strictly hugging the 2 body edges (no oversized loose outer boxes)
+            bbs = [p.GetBoundingBox() for p in smd_pads]
+            xs0 = [pcbnew.ToMM(b.GetLeft()) for b in bbs]
+            xs1 = [pcbnew.ToMM(b.GetRight()) for b in bbs]
+            ys0 = [pcbnew.ToMM(b.GetTop()) for b in bbs]
+            ys1 = [pcbnew.ToMM(b.GetBottom()) for b in bbs]
+            cx_s = (min(xs0) + max(xs1)) / 2.0
+            cy_s = (min(ys0) + max(ys1)) / 2.0
+            span_x = max(xs1) - min(xs0)
+            span_y = max(ys1) - min(ys0)
+            if span_x >= span_y:
+                # Pads on left & right; draw crisp top & bottom horizontal body bars between the pad columns
+                hx0, hx1 = cx_s - span_x * 0.26, cx_s + span_x * 0.26
+                _add_silk_seg_clipped((hx0, min(ys0) - 0.16), (hx1, min(ys0) - 0.16), side, silk_layer, min_len=0.40)
+                _add_silk_seg_clipped((hx0, max(ys1) + 0.16), (hx1, max(ys1) + 0.16), side, silk_layer, min_len=0.40)
+            else:
+                # Pads on top & bottom; draw crisp left & right vertical body bars between the pad rows
+                hy0, hy1 = cy_s - span_y * 0.26, cy_s + span_y * 0.26
+                _add_silk_seg_clipped((min(xs0) - 0.16, hy0), (min(xs0) - 0.16, hy1), side, silk_layer, min_len=0.40)
+                _add_silk_seg_clipped((max(xs1) + 0.16, hy0), (max(xs1) + 0.16, hy1), side, silk_layer, min_len=0.40)
+
+    print(f"Silkscreen passives connected: {passive_drawn}/{passive_total} 2-pad passives/diodes")
+
+    # Collect via bounding boxes so RefDes labels strongly prefer clean dark-green solder mask over via rings
+    via_boxes: list[tuple[float, float, float, float]] = []
+    for trk in board.GetTracks():
+        if trk.Type() == pcbnew.PCB_VIA_T:
+            vp = trk.GetPosition()
+            vr = pcbnew.ToMM(trk.GetWidth(pcbnew.F_Cu)) / 2.0 + 0.10
+            vx, vy = pcbnew.ToMM(vp.x), pcbnew.ToMM(vp.y)
+            via_boxes.append((vx - vr, vx + vr, vy - vr, vy + vr))
+
     # 3. Colorlight-style compact 2-direction (0 deg & 90 deg) tight RefDes placement (0.65 mm x 0.12 mm)
-    #    Every label hugs strictly within 0.25..0.70 mm of its own component body (zero wandering labels!).
+    #    Every label hugs strictly within 0.24..0.88 mm of its own component body and avoids via rings where possible.
     def _ref_priority(r: str) -> tuple[int, str]:
         if r.startswith(("U", "J", "K", "T", "LED", "SW", "BZ", "D", "Q", "F", "L", "Y")):
             return (0, r)
@@ -361,16 +507,15 @@ def _finalize_silkscreen_klc(board: pcbnew.BOARD, footprints: dict[str, pcbnew.F
             continue
         bx0, bx1, by0, by1 = b
         cx, cy = (bx0 + bx1) / 2.0, (by0 + by1) / 2.0
-        pad_infl = [(p[0] - 0.28, p[1] + 0.28, p[2] - 0.28, p[3] + 0.28) for p in face_pads[side]]
-        silk_infl = [(s[0] - 0.14, s[1] + 0.14, s[2] - 0.14, s[3] + 0.14) for s in face_silk_boxes[side]]
+        pad_infl = [(p[0] - 0.25, p[1] + 0.25, p[2] - 0.25, p[3] + 0.25) for p in face_pads[side]]
+        silk_infl = [(s[0] - 0.13, s[1] + 0.13, s[2] - 0.13, s[3] + 0.13) for s in face_silk_boxes[side]]
 
         long_dim = max(0.95, len(ref) * txt_h * 0.88 + 0.22)
         short_dim = txt_h + 0.26
 
-        # Try tight offsets (0.28, 0.50, 0.72 mm) in BOTH 0 deg (horizontal) and 90 deg (vertical right-reading)
+        # Try tight offsets (0.24, 0.44, 0.66, 0.88 mm) in BOTH 0 deg (horizontal) and 90 deg (vertical right-reading)
         cands: list[tuple[float, float, float, float, float]] = []
-        for off in (0.28, 0.50, 0.72):
-            # 0 deg (horizontal: tw=long_dim, th=short_dim)
+        for off in (0.24, 0.44, 0.66, 0.88):
             tw0, th0 = long_dim, short_dim
             cands.extend(
                 [
@@ -384,7 +529,6 @@ def _finalize_silkscreen_klc(board: pcbnew.BOARD, footprints: dict[str, pcbnew.F
                     (bx1 - tw0 / 2.0, by1 + th0 / 2.0 + off, 0.0, tw0, th0),
                 ]
             )
-            # 90 deg (vertical right-reading: tw=short_dim, th=long_dim — hugs narrow IC/relay corridors!)
             tw9, th9 = short_dim, long_dim
             cands.extend(
                 [
@@ -398,18 +542,23 @@ def _finalize_silkscreen_klc(board: pcbnew.BOARD, footprints: dict[str, pcbnew.F
             )
 
         chosen_lbl = None
-        for lx, ly, ang, tw, th in cands:
-            tb = (lx - tw / 2.0, lx + tw / 2.0, ly - th / 2.0, ly + th / 2.0)
-            if tb[0] < edge_min_x or tb[1] > edge_max_x or tb[2] < edge_min_y or tb[3] > edge_max_y:
-                continue
-            if any(_boxes_overlap(tb, pb) for pb in pad_infl):
-                continue
-            if any(_boxes_overlap(tb, sb) for sb in silk_infl):
-                continue
-            if any(_boxes_overlap(tb, ob) for ob in face_bodies[side]):
-                continue
-            chosen_lbl = (lx, ly, ang, tb)
-            break
+        for avoid_vias in (True, False):
+            for lx, ly, ang, tw, th in cands:
+                tb = (lx - tw / 2.0, lx + tw / 2.0, ly - th / 2.0, ly + th / 2.0)
+                if tb[0] < edge_min_x or tb[1] > edge_max_x or tb[2] < edge_min_y or tb[3] > edge_max_y:
+                    continue
+                if any(_boxes_overlap(tb, pb) for pb in pad_infl):
+                    continue
+                if any(_boxes_overlap(tb, sb) for sb in silk_infl):
+                    continue
+                if any(_boxes_overlap(tb, ob) for ob in face_bodies[side]):
+                    continue
+                if avoid_vias and any(_boxes_overlap(tb, vb) for vb in via_boxes):
+                    continue
+                chosen_lbl = (lx, ly, ang, tb)
+                break
+            if chosen_lbl is not None:
+                break
 
         if chosen_lbl is not None:
             ref_txt.SetPosition(pcbnew.VECTOR2I(_mm(chosen_lbl[0]), _mm(chosen_lbl[1])))
@@ -905,6 +1054,15 @@ def main() -> int:
     br = float(zones["board"]["corner_radius_mm"])
 
     pcb_path = BUILD_DIR / "safebridge.kicad_pcb"
+    if "--silk-only" in sys.argv:
+        assert pcb_path.is_file(), f"Missing {pcb_path}; run full build_pcb.py first"
+        board = pcbnew.LoadBoard(str(pcb_path))
+        fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
+        _finalize_silkscreen_klc(board, fps, bw, bh)
+        board.Save(str(pcb_path))
+        print(f"Refreshed silkscreen in-place on {pcb_path} (0 copper/placement changes)")
+        return 0
+
     dru_dst = BUILD_DIR / "safebridge.kicad_dru"
     dsn_path = BUILD_DIR / "safebridge.dsn"
     ses_path = BUILD_DIR / "safebridge.ses"
