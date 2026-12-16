@@ -130,14 +130,21 @@ class CopperBoardExtractor:
         # SOT-23 AO3401A: Pin 1=G, Pin 2=S, Pin 3=D -> SPICE M <D> <G> <S> <B>
         return f"M_{ref} {self.node(ref, '3')} {self.node(ref, '1')} {self.node(ref, '2')} {self.node(ref, '2')} M_AO3401"
 
+    def emit_npn_mmbt5551(self, ref: str) -> str:
+        # SOT-23 MMBT5551: Pin 1=B, Pin 2=E, Pin 3=C -> SPICE Q <C> <B> <E>
+        return f"Q_{ref} {self.node(ref, '3')} {self.node(ref, '1')} {self.node(ref, '2')} Q_MMBT5551"
+
 
 _COMMON_MODELS = """
 .model M_BSS138 NMOS(Level=1 Vto=1.3 Kp=0.35 Rd=0.8 Rs=0.8)
 .model M_AO3401 PMOS(Level=1 Vto=-0.9 Kp=12.0 Rd=0.03 Rs=0.03)
 .model M_SP60P11 PMOS(Level=1 Vto=-1.5 Kp=25.0 Rd=0.01 Rs=0.01)
+.model Q_MMBT5551 NPN(Is=1e-14 Bf=160 Vaf=100 Rb=10 Rc=2 Re=0.5)
 .model D_1N4148 D(Is=2.5n Rs=0.568 N=1.75 BV=100)
 .model D_SCH_BAT54 D(Is=2e-7 Rs=1.2 N=1.05 BV=30)
+.model D_B5819W D(Is=1.5e-5 Rs=0.18 N=1.05 BV=40)
 .model D_SS56 D(Is=5e-6 Rs=0.06 N=1.1 BV=60)
+.model D_Z9V1 D(Is=1e-9 Rs=1.5 BV=9.1 IBV=5e-3)
 .model D_Z12V D(Is=1e-9 Rs=1.0 BV=12.0 IBV=5e-3)
 """
 
@@ -232,9 +239,9 @@ quit 0
 
 
 def test_copper_spice_adc_load_dump_clamps_and_ripple_midrail_bias() -> None:
-    """Extract R6/R7/Q2/D9/C3/R38/R39 & R42/R43/D15 from routed PCB and verify 12.4V accuracy + 45V clamp."""
+    """Extract high-side Q17/DZ3/R68/Q2/R69/R70 + R6/R7/D9/C3/R38/R39 & R42/R43/D15 from routed PCB."""
     cb = CopperBoardExtractor(PCB_PATH)
-    n_vbat = cb.node("R6", "1")
+    n_vbat = cb.node("Q17", "2")
     n_p3v3a = cb.node("D9", "2")
     n_div_en = cb.node("U1", "17")
     n_adc_v = cb.node("U1", "22")
@@ -242,15 +249,20 @@ def test_copper_spice_adc_load_dump_clamps_and_ripple_midrail_bias() -> None:
     n_j1_1 = cb.node("J1", "1")
     n_adc_ign = cb.node("U1", "29")
 
+    # Active mode (VBAT_DIV_EN = 3.3V -> Q2 ON -> Q17 ON): 12.4V accuracy + 45V load-dump clamp
     deck = f"""
-* Copper-extracted VBAT precision divider, BAT54S 45V load-dump clamps & mid-rail ripple bias
+* Copper-extracted high-side VBAT precision divider, BAT54S 45V clamps & mid-rail ripple bias
 {_COMMON_MODELS}
 V3v3 {n_p3v3a} 0 DC 3.3
 Vdiv_en {n_div_en} 0 DC 3.3
-* Step VBAT_PROT & J1.1 from 12.4 V nominal to 45.0 V clamped load dump
 Vvbat {n_vbat} 0 PWL(0 12.4 5m 12.4 6m 45.0 15m 45.0)
 Vj1_1 {n_j1_1} 0 PWL(0 12.4 5m 12.4 6m 45.0 15m 45.0)
+{cb.emit_pmos_ao3401("Q17")}
+{cb.emit_diode("DZ3", "D_Z12V")}
+{cb.emit_resistor("R68")}
 {cb.emit_nmos_bss138("Q2")}
+{cb.emit_resistor("R69")}
+{cb.emit_resistor("R70")}
 {cb.emit_resistor("R6")}
 {cb.emit_resistor("R7")}
 {cb.emit_bat54s("D9")}
@@ -273,11 +285,42 @@ quit 0
 .end
 """
     res = _run_ngspice(deck)
-    assert abs(res["v_adc_124"] - 1.127) < 0.02, f"12.4V VBAT divider reading off: {res}"
+    assert abs(res["v_adc_124"] - 1.127) < 0.02, f"12.4V high-side VBAT divider reading off: {res}"
     assert 1.55 < res["v_rip_dc"] < 1.75, f"ADC_VBAT_RIPPLE not biased to mid-rail 1.65V: {res}"
     assert res["v_rip_min"] > 0.0, f"ADC_VBAT_RIPPLE dipped negative below GND: {res}"
     assert res["v_adc_45v"] < 3.70, f"D9 BAT54S failed to clamp ADC_VBAT_SENSE under 45V load dump: {res}"
     assert res["v_ign_45v"] < 3.70, f"D15 BAT54S failed to clamp ADC_PIN1_IGN under 45V load dump: {res}"
+
+    # Sleep mode (VBAT_DIV_EN = 0V -> Q2 OFF -> Q17 OFF): ZERO leakage into R6/D9/P3V3_MCU_A!
+    deck_slp = f"""
+* Copper-extracted high-side VBAT divider EV deep-sleep zero-backfeed check
+{_COMMON_MODELS}
+V3v3 {n_p3v3a} 0 DC 3.3
+Vdiv_en {n_div_en} 0 DC 0.0
+Vvbat {n_vbat} 0 DC 12.6
+{cb.emit_pmos_ao3401("Q17")}
+{cb.emit_diode("DZ3", "D_Z12V")}
+{cb.emit_resistor("R68")}
+{cb.emit_nmos_bss138("Q2")}
+{cb.emit_resistor("R69")}
+{cb.emit_resistor("R70")}
+{cb.emit_resistor("R6")}
+{cb.emit_resistor("R7")}
+{cb.emit_bat54s("D9")}
+.op
+.control
+op
+let v_adc_slp = v({n_adc_v})
+let i_vbat_ua = -i(Vvbat) * 1e6
+let i_p3v3_backfeed_ua = abs(i(V3v3)) * 1e6
+print v_adc_slp i_vbat_ua i_p3v3_backfeed_ua
+.endc
+.end
+"""
+    res_slp = _run_ngspice(deck_slp)
+    assert res_slp["v_adc_slp"] < 0.05, f"High-side Q17 leaked voltage to ADC_VBAT_SENSE in sleep: {res_slp}"
+    assert res_slp["i_vbat_ua"] < 1.0, f"High-side VBAT divider drew >1uA in sleep: {res_slp}"
+    assert res_slp["i_p3v3_backfeed_ua"] < 1.0, f"D9 back-fed P3V3_MCU_A in sleep: {res_slp}"
 
 
 def test_copper_spice_vbus_oring_zero_backfeed_and_sk6805_4v3_rail() -> None:
@@ -390,3 +433,321 @@ quit 0
     assert 70.0 < res["z_cm_50m"] < 82.0 or math.isclose(res["z_cm_50m"], 75.0, abs_tol=8.0), (
         f"Bob Smith common-mode termination impedance off at 50 MHz: {res}"
     )
+
+
+def test_copper_spice_high_side_kline_510r_pullup_and_sleep_isolation() -> None:
+    """Extract Q13/DZ2/R59/Q8/R60/R61/R44A/R44B/D16 from routed PCB: verify 0.5W 500R pull-up, shorted-bus thermal margin & zero OFF sleep drain."""
+    cb = CopperBoardExtractor(PCB_PATH)
+    n_vbat = cb.node("Q13", "2")
+    n_en = cb.node("Q8", "1")
+    n_kline = cb.node("J1", "7")
+    n_pu_hs = cb.node("R44A", "1")
+    n_pu_sw = cb.node("R44A", "2")
+
+    deck = f"""
+* Copper-extracted ISO 9141-2 high-side 2x1k parallel (500 Ohm / 0.50W) K-Line pull-up switch
+{_COMMON_MODELS}
+Vvbat {n_vbat} 0 DC 14.4
+Ven {n_en} 0 PULSE(0 3.3 2m 10u 10u 5m 20m)
+{cb.emit_pmos_ao3401("Q13")}
+{cb.emit_diode("DZ2", "D_Z12V")}
+{cb.emit_resistor("R59")}
+{cb.emit_nmos_bss138("Q8")}
+{cb.emit_resistor("R60")}
+{cb.emit_resistor("R61")}
+{cb.emit_resistor("R44A")}
+{cb.emit_resistor("R44B")}
+{cb.emit_diode("D16", "D_1N4148")}
+* Vehicle ECU K-Line input load (10k to GND)
+Recu {n_kline} 0 10k
+.tran 20u 10m
+.control
+run
+meas tran v_kline_off FIND v({n_kline}) AT=1m
+meas tran v_kline_on FIND v({n_kline}) AT=5m
+quit 0
+.endc
+.end
+"""
+    res = _run_ngspice(deck)
+    assert res["v_kline_off"] < 0.05, f"K-Line high-side switch leaked voltage when OFF: {res}"
+    assert res["v_kline_on"] > 12.5, f"K-Line high-side 2x1k pull-up failed to pull K-Line high: {res}"
+
+    # Shorted-bus fault check (K-Line stuck at 0V @ 14.4V VBAT): each 1k 1206 (0.25W) must dissipate <= 0.21W!
+    deck_short = f"""
+* Copper-extracted K-Line stuck-low fault thermal check (14.4V VBAT, J1.7 shorted to GND)
+{_COMMON_MODELS}
+Vvbat {n_vbat} 0 DC 14.4
+Ven {n_en} 0 DC 3.3
+{cb.emit_pmos_ao3401("Q13")}
+{cb.emit_diode("DZ2", "D_Z12V")}
+{cb.emit_resistor("R59")}
+{cb.emit_nmos_bss138("Q8")}
+{cb.emit_resistor("R60")}
+{cb.emit_resistor("R61")}
+{cb.emit_resistor("R44A")}
+{cb.emit_resistor("R44B")}
+{cb.emit_diode("D16", "D_1N4148")}
+Rshort {n_kline} 0 0.1
+.op
+.control
+op
+let p_each_w = (v({n_pu_hs}) - v({n_pu_sw})) * (v({n_pu_hs}) - v({n_pu_sw})) / 1000.0
+print p_each_w
+.endc
+.end
+"""
+    res_short = _run_ngspice(deck_short)
+    assert 0.14 < res_short["p_each_w"] < 0.21, (
+        f"Each 1206 0.25W resistor (R44A/R44B) exceeded safe thermal margin under 14.4V shorted K-Line: {res_short}"
+    )
+
+
+def test_copper_spice_p3v3_ideal_or_and_sleep_backfeed_block() -> None:
+    """Extract Q14/Q15/R53/R54/R55 from routed PCB: low-drop active bridge & zero sleep/disabled backfeed into P3V3_MAIN."""
+    cb = CopperBoardExtractor(PCB_PATH)
+    n_en = cb.node("R54", "1")
+    n_p3v3_main = cb.node("Q14", "3")
+    n_p3v3_mcu = cb.node("Q14", "2")
+
+    # Active mode: P3V3_MAIN_EN=3.3V (U14 ON), P3V3_MAIN=3.3V -> Q15 turns Q14 ON -> P3V3_MCU within 30 mV of 3.3V @ 250 mA
+    deck_act = f"""
+* Copper-extracted P3V3 ideal-OR active mode (P3V3_MAIN_EN=3.3V, 250mA MCU load)
+{_COMMON_MODELS}
+Ven {n_en} 0 DC 3.3
+Vmain {n_p3v3_main} 0 DC 3.30
+{cb.emit_pmos_ao3401("Q14")}
+{cb.emit_nmos_bss138("Q15")}
+{cb.emit_resistor("R53")}
+{cb.emit_resistor("R54")}
+{cb.emit_resistor("R55")}
+Rmcu_load {n_p3v3_mcu} 0 13.2
+.op
+.control
+op
+let v_mcu = v({n_p3v3_mcu})
+print v_mcu
+.endc
+.end
+"""
+    res_act = _run_ngspice(deck_act)
+    assert res_act["v_mcu"] > 3.24, f"Q14 ideal-OR dropped too much voltage at 250mA active load: {res_act}"
+
+    # Sleep / disabled mode: P3V3_MAIN_EN=0V (even if P5V_MAIN=5V!), P3V3_MCU=3.30V -> Q14 OFF -> zero backfeed!
+    deck_slp = f"""
+* Copper-extracted P3V3 ideal-OR sleep isolation (P3V3_MAIN_EN=0V, P3V3_MCU=3.3V)
+{_COMMON_MODELS}
+Ven {n_en} 0 DC 0.0
+Vmcu {n_p3v3_mcu} 0 DC 3.30
+{cb.emit_pmos_ao3401("Q14")}
+{cb.emit_nmos_bss138("Q15")}
+{cb.emit_resistor("R53")}
+{cb.emit_resistor("R54")}
+{cb.emit_resistor("R55")}
+Rmain_off {n_p3v3_main} 0 1k
+.op
+.control
+op
+let v_main_leak = v({n_p3v3_main})
+print v_main_leak
+.endc
+.end
+"""
+    res_slp = _run_ngspice(deck_slp)
+    assert res_slp["v_main_leak"] < 0.05, f"Q14 leaked P3V3_MCU back into sleeping P3V3_MAIN rail: {res_slp}"
+
+
+def test_copper_spice_j1850_active_vpw_8v_and_pwm_5v_tx_and_rx() -> None:
+    """Extract full active SAE J1850 VPW (~7.5V) + PWM (~4.6V / 0.1V) TX & 10k/22k clamped RX from routed PCB copper."""
+    cb = CopperBoardExtractor(PCB_PATH)
+    n_vbat = cb.node("Q19", "2")
+    n_p5v = cb.node("Q18", "2")
+    n_p3v3 = cb.node("D17", "2")
+    n_tx_vpw = cb.node("Q21", "1")
+    n_tx_pwm = cb.node("Q9", "1")
+    n_tx_n = cb.node("Q10", "1")
+    n_bus_p = cb.node("J1", "2")
+    n_bus_n = cb.node("J1", "10")
+    n_rx = cb.node("R17", "2")
+
+    common_j1850 = "\n".join(
+        [
+            cb.emit_nmos_bss138("Q9"),
+            cb.emit_resistor("R74"),
+            cb.emit_pmos_ao3401("Q18"),
+            cb.emit_resistor("R75"),
+            cb.emit_diode("D19", "D_B5819W"),
+            cb.emit_resistor("R18"),
+            cb.emit_nmos_bss138("Q21"),
+            cb.emit_resistor("R78"),
+            cb.emit_resistor("R79"),
+            cb.emit_pmos_ao3401("Q19"),
+            cb.emit_resistor("R80"),
+            cb.emit_diode("DZ5", "D_Z12V"),
+            cb.emit_resistor("R81"),
+            cb.emit_diode("DZ4", "D_Z9V1"),
+            cb.emit_npn_mmbt5551("Q20"),
+            cb.emit_diode("D20", "D_B5819W"),
+            cb.emit_resistor("R71"),
+            cb.emit_resistor("R17"),
+            cb.emit_resistor("R19"),
+            cb.emit_bat54s("D17"),
+            cb.emit_nmos_bss138("Q10"),
+            cb.emit_resistor("R76"),
+            cb.emit_resistor("R77"),
+        ]
+    )
+
+    # 1. SAE J1850 VPW Dominant-High TX @ 12.6V VBAT into 1 kOhm GM/Chrysler bus load (spec: 6.25 - 8.75 V)
+    deck_vpw = f"""
+* Copper-extracted SAE J1850 VPW active TX (VBAT=12.6V, 1k bus load)
+{_COMMON_MODELS}
+Vvbat {n_vbat} 0 DC 12.6
+Vp5v {n_p5v} 0 DC 5.0
+Vp3v3 {n_p3v3} 0 DC 3.3
+Vtx_vpw {n_tx_vpw} 0 DC 3.3
+Vtx_pwm {n_tx_pwm} 0 DC 0.0
+Vtx_n {n_tx_n} 0 DC 0.0
+{common_j1850}
+Rbus_vpw {n_bus_p} 0 1k
+.op
+.control
+op
+let v_bus_vpw = v({n_bus_p})
+let v_rx_vpw = v({n_rx})
+print v_bus_vpw v_rx_vpw
+.endc
+.end
+"""
+    res_vpw = _run_ngspice(deck_vpw)
+    assert 6.5 <= res_vpw["v_bus_vpw"] <= 8.5, f"SAE J1850 VPW dominant-high outside 6.25-8.75V spec: {res_vpw}"
+    assert 2.8 <= res_vpw["v_rx_vpw"] <= 3.75, f"J1850 RX clamp out of STM32 VIH/safe range during VPW: {res_vpw}"
+
+    # 2. SAE J1850 VPW @ 28V truck VBAT: DZ4/Q20 MUST still regulate J1.2 <= 8.75V!
+    deck_vpw28 = deck_vpw.replace("DC 12.6", "DC 28.0")
+    res_vpw28 = _run_ngspice(deck_vpw28)
+    assert 6.5 <= res_vpw28["v_bus_vpw"] <= 8.75, f"SAE J1850 VPW over-voltaged at 28V VBAT: {res_vpw28}"
+
+    # 3. SAE J1850 PWM Differential TX (Pin 2 = 3.80-5.25V HIGH, Pin 10 <= 1.2V LOW into Ford 10k loads)
+    deck_pwm = f"""
+* Copper-extracted SAE J1850 PWM active differential TX (5V high-side + 0V low-side)
+{_COMMON_MODELS}
+Vvbat {n_vbat} 0 DC 12.6
+Vp5v {n_p5v} 0 DC 5.0
+Vp3v3 {n_p3v3} 0 DC 3.3
+Vtx_vpw {n_tx_vpw} 0 DC 0.0
+Vtx_pwm {n_tx_pwm} 0 DC 3.3
+Vtx_n {n_tx_n} 0 DC 3.3
+{common_j1850}
+Rbus_p {n_bus_p} 0 10k
+Vpull_n n_ford_5v 0 DC 5.0
+Rbus_n n_ford_5v {n_bus_n} 10k
+.op
+.control
+op
+let v_pwm_p = v({n_bus_p})
+let v_pwm_n = v({n_bus_n})
+let v_rx_pwm = v({n_rx})
+print v_pwm_p v_pwm_n v_rx_pwm
+.endc
+.end
+"""
+    res_pwm = _run_ngspice(deck_pwm)
+    assert 3.9 <= res_pwm["v_pwm_p"] <= 5.2, f"SAE J1850 PWM BUS+ outside 3.80-5.25V spec: {res_pwm}"
+    assert res_pwm["v_pwm_n"] < 0.5, f"SAE J1850 PWM BUS- failed to pull low (<1.2V): {res_pwm}"
+    assert 2.4 <= res_pwm["v_rx_pwm"] <= 3.7, f"J1850 RX below STM32 VIH (2.31V) during 4.5V PWM: {res_pwm}"
+
+    # 4. EV Deep Sleep & Recessive Idle: all TX LOW -> < 1 uA VBAT drain & J1.2 < 0.1V
+    deck_idle = f"""
+* Copper-extracted SAE J1850 idle / EV deep sleep leakage check
+{_COMMON_MODELS}
+Vvbat {n_vbat} 0 DC 12.6
+Vp5v {n_p5v} 0 DC 0.0
+Vp3v3 {n_p3v3} 0 DC 3.3
+Vtx_vpw {n_tx_vpw} 0 DC 0.0
+Vtx_pwm {n_tx_pwm} 0 DC 0.0
+Vtx_n {n_tx_n} 0 DC 0.0
+{common_j1850}
+Rbus_p {n_bus_p} 0 1k
+.op
+.control
+op
+let i_vbat_ua = abs(i(Vvbat)) * 1e6
+let v_bus_idle = v({n_bus_p})
+print i_vbat_ua v_bus_idle
+.endc
+.end
+"""
+    res_idle = _run_ngspice(deck_idle)
+    assert res_idle["i_vbat_ua"] < 1.0, f"J1850 VPW driver leaked VBAT current in EV sleep: {res_idle}"
+    assert res_idle["v_bus_idle"] < 0.1, f"J1850 BUS+ not recessive when idle: {res_idle}"
+
+
+def test_copper_spice_magnetic_buzzer_mosfet_driver_and_flyback() -> None:
+    """Extract Q16/R62/R63/D18/BZ1 from routed PCB: verify GPIO isolation, coil drive & inductive flyback clamp."""
+    cb = CopperBoardExtractor(PCB_PATH)
+    n_p3v3 = cb.node("R63", "1")
+    n_pwm = cb.node("Q16", "1")
+    n_bz_pos = cb.node("BZ1", "1")
+    n_bz_neg = cb.node("BZ1", "2")
+
+    deck = f"""
+* Copper-extracted MLT-5020 magnetic buzzer MOSFET driver + 1N4148W flyback clamp
+{_COMMON_MODELS}
+V3v3 {n_p3v3} 0 DC 3.3
+Vpwm {n_pwm} 0 PULSE(0 3.3 1m 2u 2u 2m 10m)
+{cb.emit_nmos_bss138("Q16")}
+{cb.emit_resistor("R62")}
+{cb.emit_resistor("R63")}
+{cb.emit_diode("D18", "D_1N4148")}
+* MLT-5020 datasheet coil: 12 Ohm + 2 mH across actual routed BZ1 pads
+Rcoil {n_bz_pos} n_bz_mid 12
+Lcoil n_bz_mid {n_bz_neg} 2m
+.tran 2u 5m
+.control
+run
+let i_coil_ma = abs(v({n_bz_pos}) - v(n_bz_mid)) / 12 * 1000
+let i_gpio_ma = abs(i(Vpwm)) * 1000
+meas tran i_bz_on_ma FIND i_coil_ma AT=2.5m
+meas tran v_fly_pk MAX v({n_bz_neg}) FROM=2.9m TO=4.0m
+meas tran i_gpio_pk_ma MAX i_gpio_ma
+quit 0
+.endc
+.end
+"""
+    res = _run_ngspice(deck)
+    assert 40.0 <= res["i_bz_on_ma"] <= 90.0, f"BZ1 coil drive current out of MLT-5020 safe window: {res}"
+    assert res["v_fly_pk"] < 4.5, f"D18 failed to clamp BZ1 inductive flyback spike: {res}"
+    assert res["i_gpio_pk_ma"] < 0.2, f"STM32 PB10 GPIO overloaded driving Q16: {res}"
+
+
+def test_copper_spice_esp32_nrst_open_drain_isolation_buffer() -> None:
+    """Extract Q12/R57/R24 from routed PCB: unpowered ESP32 (0V) MUST NOT clamp STM32 MCU_NRST low."""
+    cb = CopperBoardExtractor(PCB_PATH)
+    n_p3v3_mcu = cb.node("R24", "1")
+    n_nrst = cb.node("U1", "14")
+    n_esp_drv = cb.node("Q12", "1")
+
+    deck = f"""
+* Copper-extracted open-drain NRST buffer (Q12 2N7002 + R57 100k + R24 10k)
+{_COMMON_MODELS}
+V3v3 {n_p3v3_mcu} 0 DC 3.3
+* 0V (ESP32 powered OFF / idle) -> 3.3V (ESP32 asserts reset for OTA) -> 0V (release)
+Vesp {n_esp_drv} 0 PULSE(0 3.3 2m 10u 10u 3m 10m)
+{cb.emit_nmos_bss138("Q12")}
+{cb.emit_resistor("R57")}
+{cb.emit_resistor("R24")}
+.tran 20u 8m
+.control
+run
+meas tran v_nrst_esp_off FIND v({n_nrst}) AT=1m
+meas tran v_nrst_assert FIND v({n_nrst}) AT=3.5m
+meas tran v_nrst_rel FIND v({n_nrst}) AT=7m
+quit 0
+.endc
+.end
+"""
+    res = _run_ngspice(deck)
+    assert res["v_nrst_esp_off"] > 3.25, f"Unpowered ESP32 clamped STM32 MCU_NRST low!: {res}"
+    assert res["v_nrst_assert"] < 0.20, f"Q12 failed to pull MCU_NRST low when ESP32 asserts reset: {res}"
+    assert res["v_nrst_rel"] > 3.25, f"MCU_NRST failed to release high: {res}"

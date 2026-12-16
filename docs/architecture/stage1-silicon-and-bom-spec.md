@@ -1,19 +1,19 @@
 # Stage-1 Silicon Selection, Locked Rev A BOM & Budgets
 
-**Last Updated:** 2026-12-07 *(aligned with `hardware/product/spec.yaml` & `product/reviews/gate-stage1-2026-12-06-final.md`)*
-**Product:** `SafeBridge VCI` (Direct-Plug J1962 OBD-II VCI with Flush USB-C + Wi-Fi 6 / BLE 5.3)
-**Scope:** Locked EVT Rev A critical silicon (`137` total PCB parts across `159` nets: `132` JLCPCB SMT parts / `52` unique LCSC lines + externally sourced `U1`, `U2`, `J1`), dual-sourcing, J1962 pin-mux topology, EV sleep budget (`< 0.50 mA`), thermal envelope, and direct-plug mechanical envelope.
+**Last Updated:** 2026-12-16 *(aligned with `hardware/product/spec.yaml` & `product/reviews/gate-stage2-2026-12-16-final.md`)*
+**Product:** `SafeBridge VCI` (Direct-Plug J1962 OBD-II VCI with Flush USB-C + Wi-Fi 4 / BLE 5.0 + Native USB OTG)
+**Scope:** Locked EVT Rev A critical silicon (`195` total PCB parts across `185` nets: `193` JLCPCB SMT parts / `64` unique LCSC lines incl. `U1` & `U2` + hand-fit `J1` & screws), dual-sourcing, J1962 pin-mux topology, EV sleep budget (`< 0.50 mA`), thermal envelope, and direct-plug mechanical envelope.
 
 ---
 
 ## 1. Locked EVT Rev A Critical BOM (Synced to `hardware/product/spec.yaml`)
 
-*All stock/pricing snapshots checked during Stage-1 & Dec 2026 gate review; audited landed COGS (`€189.00 @ 5u`, `€80.50 @ 50u`, `€50.50 @ 500u`) live in `product/economics.yaml`.*
+*All stock/pricing snapshots checked during Dec 2026 Stage-2 gate review; audited landed COGS (`€184.00 @ 5u`, `€80.50 @ 50u`, `€50.50 @ 500u`) live in `product/economics.yaml`.*
 
 | Subsystem | Ref | Locked Rev A MPN | Mfr | Package (Max H) | LCSC # / Assembly | Procurement & Dual Source (Dec 2026 Gate Review) | Key Engineering Rationale |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **RT Protocol MCU** | U1 | **`STM32H735VGT6`** | ST | LQFP-100 14×14 mm (`1.60 mm`) | `HAND_FIT` (Consign / Reflow) | **RS `2102687` (166 in stock @ £8.26)**; Mouser `511-STM32H735VGT6`; DigiKey `497-STM32H735VGT6-ND` (OOS); pin-compat crypto alt **`STM32H733VGT6`** | 550 MHz Cortex-M7, **HW CRYP AES-GCM / HASH / PKA** for DoIP TLS 1.3 & EU CRA secure boot, 3× FDCAN, 10/100 RMII Ethernet, USB OTG, 16-bit ADC |
-| **Wi-Fi 6 / BLE 5.3** | U2 | **`ESP32-C6-MINI-1-N8`** | Espressif | SMD-53 LGA 13.2×16.6 mm (`2.40 mm`) | `HAND_FIT` (Consign / Reflow) | Mouser `492-ESP32-C6-MINI-1-N8`; DigiKey `1965-ESP32-C6-MINI-1-N8-ND`; pin/8 MB-identical alt **`ESP32-C6-MINI-1-H8`** (`$5.46` @ Mouser, `-40..+105 °C`) | Mandatory **8 MB Flash** for offline Web-UI + OTA staging; pre-certified **CE RED `SN23C0148`** & **FCC `2AC7Z-ESPC6MINI1`**; load-switched to `0 µA` in wired flash & EV sleep |
+| **RT Protocol MCU** | U1 | **`STM32H723VGT6`** *(PVT drop-in: `STM32H733VGT6`)* | ST | LQFP-100 14×14 mm (`1.60 mm`) | `C730142` (Ext) | LCSC `C730142` (`2,219+` in stock); pin-identical DS13313 crypto drop-in **`STM32H733VGT6`** (`C730160`) for PVT DoIP TLS 1.3 & EU CRA | 550 MHz Cortex-M7, 3× FDCAN, 10/100 RMII Ethernet, USB OTG FS, 16-bit ADC; DS13313 LDO-only LQFP-100 (80 I/Os) |
+| **Wi-Fi 4 / BLE 5.0 + USB OTG** | U2 | **`ESP32-S3-MINI-1-N8`** | Espressif | SMD-65 LGA 15.4×20.5 mm (`2.40 mm`) | `C2913206` (Ext, Standard PCBA + X-ray) | LCSC `C2913206` (`7,420+` in stock); Mouser/DigiKey; PSRAM alt `ESP32-S3-MINI-1-N4R2` | Mandatory **8 MB Flash** + **native USB OTG** (`U15 SEL=0` direct Zero-App `CDC-NCM` Web-UI with zero STM32 load); pre-certified **CE RED** & **FCC `2AC7Z-ESP32S3MINI1`**; load-switched to `0 µA` in wired flash & EV sleep |
 | **CAN-FD SIC (×3)** | U3–U5 | **`TJA1462AT/0Z`** | NXP | SOIC-8 (`1.75 mm`) | `C3234095` (Ext) | Mouser `771-TJA1462AT/0Z`; TI **`TCAN1462VDRQ1`** alt; future pin-for-pin drop-in NXP `TJA1482` (20 Mbps CAN SIC XL) | **ISO 11898-2:2024 CAN-FD SIC up to 8 Mbps**, AEC-Q100, ±40 V bus fault, **2 µA standby**, eliminates star-bus ringing on MY2025–2030+ cars |
 | **DoIP Ethernet PHY** | U6 | **`LAN8742AI-CZ-TR`** | Microchip | VQFN-24 4×4 mm (`0.90 mm`) | `C621425` (Ext) | LCSC `C621425` (7k+); DigiKey `LAN8742AI-CZ-CT-ND`; alt **`KSZ8081RNAIA-TR`** (`C145623`) | Industrial **`-40°C to +85°C`**, RMII (`nINTSEL=0` → `50 MHz` `REFCLKO` to `PA1`), Auto-MDIX, flexPWR sleep |
 | **DoIP Magnetics** | T1 | **`HX1188NLT`** | Pulse | SOIC-16W (`5.97 mm`) | `C9363` (Ext) | LCSC `C9363` (56k+); alt `HX1188NL` (`C6176011`) / HanRun `H1102NLT` (`C18584`) | Mandatory **1650 Vrms galvanic isolation** on 100BASE-TX DoIP pairs (`-40..+85 °C`) |
@@ -28,7 +28,7 @@
 | **Reverse-Polarity FET** | Q1 | **`SP60P11P8`** | Siliup | SOIC-8 / SOP-8L (`1.75 mm`) | `C41355205` (Ext) | LCSC `C41355205` (792+); PVT dual-source `SQJ461EP-T1_GE3` / `FDS6679AZ` | `-60 V`, `-12 A`, `11.5 mΩ` P-MOSFET providing low-drop reverse-polarity protection on `VBAT` |
 | **J1962 16-Pin Male Plug** | J1 | **`OBD-M-PCB-16P`** | Cactus / OBD2-Shop | THT edge-straddle (`17.5 mm`) | `HAND_FIT` (THT) | OBD2-Shop `110169` / Cactus `OBD-M-PCB-16P` / M4KEY `J1962-M-90` | Direct-plug mechanical anchor with early-make GND pins 4/5; load transferred via shell ribs |
 | **Flush USB-C Receptacle** | J2 | **`TYPE-C-31-M-12`** | HRO | SMD 16-pin (`3.26 mm`) | **`C165948` (BASIC)** | LCSC `C165948`; alt GCT `USB4105-GF-A` / Molex `2169900001` | Flush-mounted on `+X` rear edge with `USBLC6-2SC6` ESD and anti-backfeed power-OR |
-| **Legacy J1850** | Q/U_J1850 | **Discrete Automotive FET/Comparator** | Generic / TI | SOT-23 + SOIC-8 | JLCPCB Basic/Ext | Commodity multi-sourced discretes | Zero-royalty open-firmware J1850 driven by `U1` TIM1 *(EVT Rev A: pull-down/RX-only validation; 8 V high-side VPW TX deferred to Rev B)* |
+| **Legacy J1850** | Q9–Q10, Q18–Q21, DZ4–DZ5 | **Active Discrete VPW (~7.5 V) + PWM (~4.6 V / 0.1 V)** | Changjiang / AOS / BORN | SOT-23 + SOD-123 | Basic (`C2145`/`C15127`/`C8598`) + `C2123`/`C431496` | Commodity multi-sourced discretes | Full active SAE J1850 VPW & PWM TX/RX driven by `U1` (`PE9`/`PE11`/`PE12`/`PD11`), `0 nA` EV sleep via high-side `Q19` `SI2309` |
 
 ---
 
@@ -51,7 +51,7 @@ Using 3 miniature SMD DPDT signal relays (`10.0 × 6.5 × 5.2 mm` each) cleanly 
 - **Rev A Decision:** Wire `J2` directly to `U1` embedded **USB OTG Full-Speed (`PA11`/`PA12`)** with `USBLC6-2SC6` ESD protection + **strict power-OR isolation** so USB 5 V never back-feeds Pin 16 `VBAT` (`< 0.1 V` verified in `ngspice`). DoIP Ethernet is **inherently 1650 Vrms isolated** via `T1` (`HX1188NLT`). Offer an optional external USB isolator accessory for shops using ungrounded mains battery chargers.
 
 ### C. Legacy J1850 & 18 V FEPS (Rev A Scope)
-- **Rev A Decision:** Keep K3 NC cleanly routed to CAN-FD Ch3 without an active 18 V FEPS boost stage on EVT Rev A (zero parasitic loading on DoIP TX-), and keep J1850 as a discrete pull-down/RX validation path (`P8V_J1850` / active 8 V VPW TX evaluated for Rev B after Stage-2 bench bring-up).
+- **Rev A Decision:** Keep K3 NC cleanly routed to CAN-FD Ch3 without an active 18 V FEPS boost stage on EVT Rev A (zero parasitic loading on DoIP TX-), and implement **full active SAE J1850 VPW (`~7.5 V`) & PWM (`~4.6 V / 0.1 V`) TX + `10 kΩ / 22 kΩ` clamped RX** via `Q9/Q10/Q18–Q21` (`PD11` repurposed to `J1850_TX_VPW`, `0 nA` EV sleep).
 
 ---
 
@@ -59,15 +59,15 @@ Using 3 miniature SMD DPDT signal relays (`10.0 × 6.5 × 5.2 mm` each) cleanly 
 
 | Operating State | Active Rails / Blocks | Est. Current @ 12.6 V | Power Dissipation | Compliance vs. Target |
 | :--- | :--- | :--- | :--- | :--- |
-| **EV Deep Sleep** (IGN off / bus idle) | `U12` Always-on LDO (`5 µA`) + `STM32H735` STOP/STANDBY (`35 µA`) + `TJA1462A` ×3 Standby (`6 µA`) + `TPS54360B` Shutdown (`2 µA`) + load-switched VBAT divider (`0 µA` off) + TVS leakage | **`< 0.20 mA`** design target (`< 0.50 mA` hard limit, **to be proven on EVT bench**) | `< 2.5 mW` | **Target PASS** (Stage-2 `bench/results/` gate) |
-| **Wireless Scan** (CAN-FD + Wi-Fi/BLE) | `STM32H735` + `ESP32-C6-MINI-1-N8` + 1× CAN-FD + RGB LEDs | `~140–220 mA` (est.) | `~1.8–2.8 W` | Acceptable (`ΔT < 22 °C` est. inside 78.9×46.8×21.4 mm shell) |
-| **Wired J2534 DoIP Flash** (Worst-Case Continuous) | `STM32H735` 550 MHz + `LAN8742AI` + 2× `G6K-2F-Y` coils (`40 mA`) + `W25Q256` + USB (`ESP32-C6` powered OFF = `0 µA`) | `~160–210 mA` (est.) | `~2.0–2.6 W` | **Target PASS** (`< 2.8 W` worst-case; verify thermal rise on EVT bench) |
+| **EV Deep Sleep** (IGN off / bus idle) | `U12` Always-on LDO (`5 µA`) + `STM32H723/H733` STOP/STANDBY (`35 µA`) + `TJA1462A` ×3 Standby (`6 µA`) + `TPS54360B` Shutdown (`2 µA`) + high-side switched VBAT divider & J1850 (`0 µA` off) + TVS leakage | **`< 0.20 mA`** design target (`< 0.50 mA` hard limit, **to be proven on EVT bench**) | `< 2.5 mW` | **Target PASS** (Stage-2 `bench/results/` gate) |
+| **Wireless Scan** (CAN-FD + Wi-Fi/BLE) | `STM32H723/H733` + `ESP32-S3-MINI-1-N8` + 1× CAN-FD + RGB LEDs | `~140–220 mA` (est.) | `~1.8–2.8 W` | Acceptable (`ΔT < 22 °C` est. inside 88.9×46.8×21.4 mm shell) |
+| **Wired J2534 DoIP Flash** (Worst-Case Continuous) | `STM32H723/H733` 550 MHz + `LAN8742AI` + 2× `G6K-2F-Y` coils (`40 mA`) + `W25Q128` + USB (`ESP32-S3` powered OFF = `0 µA`) | `~160–210 mA` (est.) | `~2.0–2.6 W` | **Target PASS** (`< 2.8 W` worst-case; verify thermal rise on EVT bench) |
 
 ---
 
 ## 4. Direct-Plug Mechanical Envelope (Locked Rev A CAD)
 
-- **Outer Housing Dimensions:** **`78.9 mm (L: 62.7 mm main body + 16.2 mm SAE J1962 wide-top snout) × 46.8 mm (W) × 21.4 mm (H)`** — 3-part Wide-Top Exo-Visor (`Night Graphite` lower chassis + `Matte White` flush optical core + `1.05 mm` glued `Signal Orange #F05A1A` U-Visor), housing the **4-layer FR4 PCB (`56.0 × 41.0 × 1.6 mm`, `1.8 mm` corner fillets)** with clean RF keepout for the `ESP32-C6-MINI-1` PCB antenna along the `+Y` edge away from vehicle sheet metal.
+- **Outer Housing Dimensions:** **`88.9 mm (L: 72.7 mm main body + 16.2 mm SAE J1962 wide-top snout) × 46.8 mm (W) × 21.4 mm (H)`** — 3-part Wide-Top Exo-Visor (`Night Graphite` lower chassis + `Matte White` flush optical core + `1.05 mm` glued `Signal Orange #F05A1A` U-Visor), housing the **4-layer FR4 PCB (`66.0 × 41.0 × 1.6 mm`, `1.8 mm` corner fillets, `0805` Basic passives)** with clean RF keepout for the `ESP32-S3-MINI-1` PCB antenna along the `+Y` edge away from vehicle sheet metal.
 - **USB-C Placement:** Flush rounded pill/stadium cutout (`10.0 × 4.0 mm` with `0.65 mm` blind-mate bevel) on the `+X` rear wall aligned 1:1 with overhanging `J2` (`TYPE-C-31-M-12`), allowing short-barrel USB-C cables to mate cleanly.
 - **PCB Retention & 360° J1962 Corpus Capture:** 6-DOF boss capture (`4× M2.5` screws entering `bottom_shell` counterbores through PCB `MH1–MH4` into `top_shell` blind bosses) + **`1.56 mm` 360° enclosure collar clamping directly into `OBD2-Shop 110169`'s `1.70 mm` corpus retention crevice** (`34.0 × 14.5 mm` floor, `2.60 mm` rear flange) so 100% of plug/unplug loads transfer into the corpus with zero load on solder pins.
 - **Enclosed User Interface on Flush Matte White Top (`+Z = 21.40 mm`):**

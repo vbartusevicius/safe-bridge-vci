@@ -39,9 +39,9 @@
 
 | Dimension | Rev A Specification / Status |
 | :--- | :--- |
-| **Program Stage** | `STAGE_2_EVT_PROCUREMENT_AND_BRINGUP` (`0` physical units built — pre-EVT Gate Review: **`GO`**; bench proof lands in `bench/results/` at EVT bring-up, see [`gate-stage1-2026-12-06-final.md`](product/reviews/gate-stage1-2026-12-06-final.md)) |
-| **Hardware Platform** | `STM32H735VGT6` (550 MHz M7) + `ESP32-C6-MINI-1-N8` (Wi-Fi 6 / BLE 5.3) · `56.0 × 41.0 mm` 4-Layer PCB (`137` parts, `162` nets, `DRC = 0`) |
-| **Enclosure** | `78.9 × 46.8 × 21.4 mm` 3-part Wide-Top Exo-Visor: Night Graphite base + Matte White optical core + `1.05 mm` Signal Orange U-Visor (`Solids = 1`, `0.0 mm³` interference) |
+| **Program Stage** | `STAGE_2_EVT_PROCUREMENT_AND_BRINGUP` (`0` physical units built — bench proof lands in `bench/results/` at EVT bring-up; see [`product/reviews/`](product/reviews/)) |
+| **Hardware Platform** | `STM32H723VGT6` (`H733VGT6` PVT drop-in, 550 MHz M7) + `ESP32-S3-MINI-1-N8` (Wi-Fi 4 / BLE 5.0 + native USB OTG) · `66.0 × 41.0 mm` 4-Layer PCB (`0805` Basic passives, `DRC = 0`) |
+| **Enclosure** | `88.9 × 46.8 × 21.4 mm` 3-part Wide-Top Exo-Visor: Night Graphite base + Matte White optical core + `1.05 mm` Signal Orange U-Visor (`Solids = 1`, `0.0 mm³` interference) |
 | **Vehicle Coverage** | `37` OEM platform packs across `20` brand groups (`1,856` procedures) + universal `1996–2030+` OBD-II / OBDonUDS / ZEVonUDS ([`COMPATIBILITY.md`](COMPATIBILITY.md)) |
 | **Open-Source License** | 100% open hardware, firmware, software &amp; data: **`CERN-OHL-S-2.0`** (PCB/CAD) · **`GPL-3.0-or-later`** (FW/SW/WebUI) · **`CC-BY-SA-4.0`** (OEM packs &amp; community reports) — [`LICENSE.md`](LICENSE.md) |
 | **Offline Sovereignty** | Zero cloud activation, zero forced subscriptions — core OBD-II, J2534/D-PDU, SocketCAN, raw UDS &amp; local workflows run 100% offline |
@@ -64,7 +64,7 @@ docker compose -f compose.yaml --profile lint run --rm -T -p 127.0.0.1:8765:8765
 
 ## Community-Verified Compatibility
 
-Inspired by [HeishaMon's community-confirmed heat-pump list](https://github.com/heishamon/HeishaMon/blob/main/HeatPumpType.md), every part-replacement and calibration procedure in SafeBridge VCI tracks real-vehicle community test reports. When you build the **Companion WebUI** or pack the **ESP32-C6 Offline WebUI**, every procedure automatically displays its live community badge (`VERIFIED`, `CAVEATS`, `ISSUE`, `OEM GATE`, or `UNTESTED`).
+Inspired by [HeishaMon's community-confirmed heat-pump list](https://github.com/heishamon/HeishaMon/blob/main/HeatPumpType.md), every part-replacement and calibration procedure in SafeBridge VCI tracks real-vehicle community test reports. When you build the **Companion WebUI** or pack the **ESP32-S3 Offline WebUI**, every procedure automatically displays its live community badge (`VERIFIED`, `CAVEATS`, `ISSUE`, `OEM GATE`, or `UNTESTED`).
 
 <!-- COMMUNITY_STATS:START -->
 | Metric | Count |
@@ -88,7 +88,7 @@ Browse the full per-platform matrix in **[`COMPATIBILITY.md`](COMPATIBILITY.md)*
 
 ## Workbench & HIL Simulator
 
-Both the companion workbench (`software/webui/`) and the embedded ESP32-C6 offline AP console (`webui/src/`, `8.0 KB` gzipped) share the **Hybrid Tactile Instrument** design system (**Night Bay** matte graphite &amp; **Daylight Bench** Braun stone) with Signal Orange actions, Precision Blue telemetry, and Emerald/Yellow/Crimson vehicle-health indicators.
+Both the companion workbench (`software/webui/`) and the embedded ESP32-S3 offline AP/USB-C console (`webui/src/`, `8.0 KB` gzipped) share the **Hybrid Tactile Instrument** design system (**Night Bay** matte graphite &amp; **Daylight Bench** Braun stone) with Signal Orange actions, Precision Blue telemetry, and Emerald/Yellow/Crimson vehicle-health indicators.
 
 | 1. Vehicle Network &amp; ECU Topology (Daylight Bench) | 2. Precondition-Guided Part Replacement |
 | :---: | :---: |
@@ -104,29 +104,29 @@ Both the companion workbench (`software/webui/`) and the embedded ESP32-C6 offli
 
 ```mermaid
 flowchart LR
-  J["Vehicle SAE J1962<br/>1996–2030+ OBD-II"] --> PHY["Physical Layers &amp; Mux<br/>3× CAN-FD SIC · DoIP Opt 1/2<br/>K/L-Line · SW-CAN · J1850"]
-  PHY --> MCU["STM32H735 (550 MHz)<br/>Hard Write-Interlock<br/>12.4 V · Sag · 0 km/h"]
+  J["Vehicle SAE J1962<br/>1996–2030+ OBD-II"] --> PHY["Physical Layers &amp; Mux<br/>3× CAN-FD SIC · DoIP Opt 1/2<br/>K/L-Line · SW-CAN · Active J1850"]
+  PHY --> MCU["STM32H723 / H733 (550 MHz)<br/>Hard Write-Interlock<br/>12.4 V · Sag · 0 km/h"]
   MCU --> NOR["16 MB SPI NOR Vault<br/>Pre-Write ECU Backups"]
-  MCU --> USB["U15 USB-C Mux<br/>Deterministic J2534 / DoIP"]
-  MCU --> ESP["ESP32-C6-MINI-1<br/>Wi-Fi 6 · Offline Web UI"]
-  USB --> WB["Companion Workbench<br/>&amp; Diagnostic Tools"]
+  MCU --> USB["U15 USB-C Mux<br/>SEL=0: ESP32 Web-UI · SEL=1: J2534/DoIP"]
+  MCU --> ESP["ESP32-S3-MINI-1<br/>Wi-Fi 4 · Native USB OTG Web-UI"]
+  USB --> WB["Zero-App Browser UI<br/>&amp; OEM Diagnostic Tools"]
   ESP --> WB
 ```
 
 - **Anti-Brick Hardware Interlock &amp; Vault:** Blocks ECU writes below `12.4 V`, above `300 mV / 100 ms` sag, or while moving (`> 0 km/h`); saves CRC-32/SHA-256 verified backups to onboard `16 MB` SPI NOR (`W25Q128JVSIQ`) before every mutation.
-- **Complete `1996–2030+` Physical Layer:** `3× NXP TJA1462AT/0Z` CAN-FD SIC (`8 Mbps`), `LAN8742AI` + `1650 Vrms` magnetics with `3× Omron G6K-2F-Y` relays for automatic DoIP Option 1/2 (`0 mA` default), dual `TJA1027T` K/L-Line, `NCV7356` GM SW-CAN, and discrete `J1850` RX.
-- **1-Cable USB-C Bring-Up (`U15 FSUSB42MUX`):** Defaults USB-C to `ESP32-C6` USB-Serial/JTAG for blank flashing and ST AN2606 recovery, then switches cleanly to `STM32H735` USB OTG FS (`PE1 = HIGH`) while powering `ESP32-C6` completely off (`0 µA`).
+- **Complete `1996–2030+` Physical Layer:** `3× NXP TJA1462AT/0Z` CAN-FD SIC (`8 Mbps`), `LAN8742AI` + `1650 Vrms` magnetics with `3× Omron G6K-2F-Y` relays for automatic DoIP Option 1/2 (`0 mA` default), dual `TJA1027T` K/L-Line (`0.50 W` high-side pull-up), `NCV7356` GM SW-CAN, and full active `SAE J1850` VPW (`~7.5 V`) + PWM (`~4.6 V / 0.1 V`) TX/RX.
+- **Zero-App Wired &amp; Wireless Web-UI (`U15 FSUSB42MUX`):** Defaults USB-C (`SEL = 0`) straight to `ESP32-S3` native USB OTG (`CDC-NCM` browser Web-UI with zero STM32 Web-UI load + 1-cable blank flashing), and switches cleanly to `STM32H723/H733` USB OTG FS (`PE1 = HIGH`) for deterministic wired J2534/DoIP while powering `ESP32-S3` completely off (`0 µA`).
 - **EV-Safe Deep Sleep &amp; Legal Red Lines:** `< 0.50 mA` sleep target protects EV 12 V batteries; acts as a legal J2534/D-PDU/DoIP bridge for signed OEM gates (SFD2, Secure Coding 2.0, ZenZefi, SGW, SERMI) while hard-blocking emissions defeats and odometer rollback (`LEG-1`..`LEG-7`).
 
 ---
 
 ## Rev A Hardware & Enclosure
 
-| 4-Layer Direct-Plug PCB (`56.0 × 41.0 × 1.6 mm`) | 3-Part Wide-Top Exo-Visor (`78.9 × 46.8 × 21.4 mm`) |
+| 4-Layer Direct-Plug PCB (`66.0 × 41.0 × 1.6 mm`) | 3-Part Wide-Top Exo-Visor (`88.9 × 46.8 × 21.4 mm`) |
 | :---: | :---: |
 | [<img src="docs/assets/pcb-rev-a-layout.png" alt="SafeBridge VCI Rev A 4-Layer PCB Top and Bottom Layout" width="100%">](docs/assets/pcb-rev-a-layout.png) | [<img src="docs/assets/enclosure-rev-a-cad.png" alt="SafeBridge VCI Rev A Direct-Plug Enclosure Assembled and Exploded CAD" width="100%">](docs/assets/enclosure-rev-a-cad.png) |
 
-- **Automated PCB pipeline:** Generated from [`hardware/product/spec.yaml`](hardware/product/spec.yaml) via SKiDL, 2-stage OR-Tools CP-SAT placement, FastRoute, octilinear smoothing, and copper `ngspice` (**`137` parts, `162` nets, `DRC = 0`, `0` unrouted, `10/10` ngspice PASS, `0` CPL failures**).
+- **Automated PCB pipeline:** Generated from [`hardware/product/spec.yaml`](hardware/product/spec.yaml) via SKiDL, 2-stage OR-Tools CP-SAT placement, FastRoute, octilinear smoothing, and copper `ngspice` (**`66.0 × 41.0 mm`, `0805` Basic passives, `DRC = 0`, `0` unrouted, `10/10` copper `ngspice` PASS, `0` CPL failures**).
 - **3-part direct-plug shell ([`mechanical/cad/enclosure.py`](mechanical/cad/enclosure.py)):** Locks `360°` into the `OBD2-Shop 110169` J1962 retention crevice (`0` pin load), pairing a Night Graphite base, Matte White flush optical core (`0.45 mm` shine-through RGB skin, C-spring `SW1`, Braun 3×3 `BZ1` dots), and a glued `1.05 mm` Signal Orange (`#F05A1A`) U-Visor (`Solids = 1`, `0.0 mm³` clash).
 
 <details>
@@ -136,14 +136,14 @@ flowchart LR
 
 | Subsystem | Rev A Component (`hardware/product/spec.yaml`) | Function |
 | :--- | :--- | :--- |
-| **Real-Time MCU** | `STM32H735VGT6` (550 MHz Cortex-M7, LQFP-100) | 3× FDCAN, RMII Ethernet, USB OTG FS, HW CRYP/HASH/PKA (DoIP TLS 1.3 &amp; EU CRA) |
-| **Wireless &amp; On-Device UI** | `ESP32-C6-MINI-1-N8` (`-H8` alt, 8 MB Flash) | Pre-certified Wi-Fi 6 / BLE 5.3, gzipped offline console (`8.0 KB`), SPI2 bridge &amp; AN2606 OTA |
-| **1-Cable USB-C Mux** | `TYPE-C-31-M-12` + `USBLC6-2SC6` + `onsemi FSUSB42MUX` (`U15`) | Default routes USB-C to `ESP32-C6` USB-JTAG for 1-cable blank flashing; `PE1=1` switches to `STM32H735` |
+| **Real-Time MCU** | `STM32H723VGT6` (EVT) / `STM32H733VGT6` (PVT drop-in, 550 MHz M7, DS13313 LQFP-100) | 3× FDCAN, RMII Ethernet, USB OTG FS; H733 adds HW CRYP/HASH/PKA (DoIP TLS 1.3 &amp; EU CRA) |
+| **Wireless &amp; On-Device UI** | `ESP32-S3-MINI-1-N8` (8 MB Flash, native USB OTG + FSPI IOMUX) | Pre-certified Wi-Fi 4 / BLE 5.0, Zero-App unified Web-UI over Wi-Fi &amp; USB-C, AN2606 OTA |
+| **1-Cable USB-C Mux** | `TYPE-C-31-M-12` + `USBLC6-2SC6` + `onsemi FSUSB42MUX` (`U15`) | `SEL=0` routes USB-C straight to `ESP32-S3` OTG Web-UI/JTAG; `PE1=1` switches to `STM32H723/H733` |
 | **CAN-FD SIC (×3)** | `3× NXP TJA1462AT/0Z` (SOIC-8, AEC-Q100) | ISO 11898-2:2024 CAN-FD SIC up to `8 Mbps`, `±40 V` bus fault, `2 µA` standby |
 | **DoIP Ethernet &amp; Mux** | `LAN8742AI` + `HX1188NLT` (`1650 Vrms`) + `3× Omron G6K-2F-Y` | Automatic DoIP Option 1 (Pins 3/11) &amp; Option 2 (Pins 1/9) `100BASE-TX` switching (`0 mA` default) |
-| **Legacy &amp; Single-Wire** | `2× NXP TJA1027T/20/1J` + `onsemi NCV7356` + `TS3A24159` | ISO 9141-2 / KWP2000 K/L-Line, GM SW-CAN, discrete `SAE J1850` RX path |
+| **Legacy &amp; Single-Wire** | `2× NXP TJA1027T/20/1J` + `onsemi NCV7356` + `TS3A24159` + Active `J1850` VPW/PWM TX/RX | ISO 9141-2 / KWP2000 K/L-Line (`0.50 W` pull-up), GM SW-CAN, full active `SAE J1850` VPW (`~7.5 V`) &amp; PWM (`~4.6 V / 0.1 V`) |
 | **Backup Flash Vault** | `Winbond W25Q128JVSIQ` (`16 MB` SPI4 NOR, JLCPCB Basic) | Pre-write ECU coding/adaptation backup &amp; atomic rollback |
-| **Automotive Power** | `SP60P11P8` + `5.0SMDJ24CA` (`5 kW` TVS) + `TPS54360BDDAR` + `TPS7A1633DGNR` | `6–32 V` (12 V &amp; 24 V vehicles), ISO 7637-2 Pulse 5b clamping, `< 0.50 mA` EV sleep target |
+| **Automotive Power** | `SP60P11P8` + `5.0SMDJ24CA` (`5 kW` TVS) + `TPS54360BDDAR` + `SY8089AAAC` + `TPS7A1633DGNR` | `6–32 V` (12 V &amp; 24 V vehicles), ISO 7637-2 Pulse 5b clamping, `< 0.50 mA` EV sleep target |
 
 </details>
 
@@ -171,7 +171,7 @@ flowchart LR
 # 1. Compile community/verifications/ -> community_matrix.json, COMPATIBILITY.md & README stats
 python3 scripts/drun.py lint "python3 scripts/build_community_matrix.py"
 
-# 2. Repack ESP32-C6 offline Web UI (bakes community status badges -> firmware/generated/WebAssets.hpp, < 16 KB gzip)
+# 2. Repack ESP32-S3 offline Web UI (bakes community status badges -> firmware/generated/WebAssets.hpp, < 16 KB gzip)
 python3 scripts/drun.py fw "python3 webui/scripts/pack_webui.py"
 
 # 3. Companion software, 37 OEM packs, community matrix, WriteGuard, Guided Procedures & REST API + linter

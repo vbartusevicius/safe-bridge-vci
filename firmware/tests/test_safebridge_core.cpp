@@ -435,6 +435,26 @@ void test_spi_bridge_frame_crc32_and_corruption_rejection() {
   wire[SpiBridgeFrame::kHeaderBytes + 2U] ^= 0x04U;
   assert(!SpiBridgeFrame::decode(wire, n, &rx_hdr, &rx_payload));
 
+  // Full 1518 B L2 Ethernet frame tunneling (USB CDC-NCM <-> SPI2 <-> ESP32-C6)
+  std::vector<uint8_t> eth_frame(SpiBridgeFrame::kMaxEthFrameBytes);
+  for (size_t i = 0U; i < eth_frame.size(); ++i) {
+    eth_frame[i] = static_cast<uint8_t>((i * 13U + 7U) & 0xFFU);
+  }
+  std::vector<uint8_t> eth_wire(SpiBridgeFrame::kOverheadBytes + SpiBridgeFrame::kMaxPayloadBytes);
+  const SpiBridgeHeader eth_tx{SpiBridgeFrame::kProtocolVersion, SpiMsgType::EthFrameToEsp, 77U,
+                               static_cast<uint16_t>(eth_frame.size())};
+  const size_t eth_n = SpiBridgeFrame::encode(eth_tx, eth_frame.data(), eth_wire.data(), eth_wire.size());
+  assert(eth_n == SpiBridgeFrame::kOverheadBytes + SpiBridgeFrame::kMaxEthFrameBytes);
+  assert(SpiBridgeFrame::decode(eth_wire.data(), eth_n, &rx_hdr, &rx_payload));
+  assert(rx_hdr.msg_type == SpiMsgType::EthFrameToEsp && rx_hdr.seq == 77U &&
+         rx_hdr.payload_len == SpiBridgeFrame::kMaxEthFrameBytes);
+  assert(std::memcmp(rx_payload, eth_frame.data(), eth_frame.size()) == 0);
+
+  // Oversized payload (> kMaxPayloadBytes) MUST be rejected cleanly
+  const SpiBridgeHeader too_big{SpiBridgeFrame::kProtocolVersion, SpiMsgType::EthFrameFromEsp, 78U,
+                                static_cast<uint16_t>(SpiBridgeFrame::kMaxPayloadBytes + 1U)};
+  assert(SpiBridgeFrame::encode(too_big, eth_frame.data(), eth_wire.data(), eth_wire.size()) == 0U);
+
   std::printf("[PASS] test_spi_bridge_frame_crc32_and_corruption_rejection\n");
 }
 

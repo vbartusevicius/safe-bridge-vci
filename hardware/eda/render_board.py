@@ -200,7 +200,9 @@ def main() -> int:
     _draw_pads_and_holes(c_top, board, pcbnew.F_Cu)
     _draw_fab_bodies(c_top, board, pcbnew.F_Fab)
     _draw_silk(c_top, board, pcbnew.F_SilkS, pcbnew.F_Cu, flipped_side=False)
-    c_top.text(MARGIN, HEADER * 0.55, "SafeBridge VCI TOP (F.Cu + KLC Silk)  |  56 x 41 mm 4L", SILK, 1.25, absolute=True, anchor="start")
+    bw_mm = bounds[2] - bounds[0]
+    bh_mm = bounds[3] - bounds[1]
+    c_top.text(MARGIN, HEADER * 0.55, f"SafeBridge VCI TOP (F.Cu + KLC Silk)  |  {bw_mm:.0f} x {bh_mm:.0f} mm 4L", SILK, 1.25, absolute=True, anchor="start")
     c_top.text(c_top.w - MARGIN, HEADER * 0.55, status, badge_color, 1.25, absolute=True, anchor="end")
     c_top.save(OUT_DIR / "pcb_top")
 

@@ -51,8 +51,8 @@ def _solve_batch(
     obj_terms: list = []
 
     for p in batch:
-        w0 = max(1, _g(p.w_mm + 0.15))
-        h0 = max(1, _g(p.h_mm + 0.15))
+        w0 = max(1, _g(p.w_mm + 0.05))
+        h0 = max(1, _g(p.h_mm + 0.05))
         is_vert = model.NewBoolVar(f"vert_{p.ref}")
         on_top = model.NewBoolVar(f"top_{p.ref}")
         on_bot = model.NewBoolVar(f"bot_{p.ref}")
@@ -124,8 +124,8 @@ def _solve_batch(
     out: dict[str, tuple[float, float, float, str]] = {}
     for ref, (x_lo, y_lo, is_vert, on_top, p) in vars_by_ref.items():
         vert = bool(solver.Value(is_vert))
-        w_eff = (p.h_mm + 0.15) if vert else (p.w_mm + 0.15)
-        h_eff = (p.w_mm + 0.15) if vert else (p.h_mm + 0.15)
+        w_eff = (p.h_mm + 0.05) if vert else (p.w_mm + 0.05)
+        h_eff = (p.w_mm + 0.05) if vert else (p.h_mm + 0.05)
         cx = solver.Value(x_lo) / SCALE + w_eff / 2.0
         cy = solver.Value(y_lo) / SCALE + h_eff / 2.0
         rot = 90.0 if vert else 0.0
@@ -161,8 +161,8 @@ def solve_passive_placement_cpsat(
         for mx, my, mr in mounting_holes:
             obs_list.append((mx - mr, mx + mr, my - mr, my + mr))
         for ox0, ox1, oy0, oy1 in obs_list:
-            gx0, gx1 = _g(ox0 - 0.15), _g(ox1 + 0.15)
-            gy0, gy1 = _g(oy0 - 0.15), _g(oy1 + 0.15)
+            gx0, gx1 = _g(ox0 - 0.05), _g(ox1 + 0.05)
+            gy0, gy1 = _g(oy0 - 0.05), _g(oy1 + 0.05)
             if gx1 > gx0 and gy1 > gy0:
                 static_obs[side].append((gx0, gx1, gy0, gy1))
 
@@ -182,7 +182,7 @@ def solve_passive_placement_cpsat(
         result.update(solved)
         for p in batch:
             cx, cy, rot, side = solved[p.ref]
-            hw = (p.h_mm if rot == 90.0 else p.w_mm) / 2.0 + 0.15
-            hh = (p.w_mm if rot == 90.0 else p.h_mm) / 2.0 + 0.15
+            hw = (p.h_mm if rot == 90.0 else p.w_mm) / 2.0 + 0.05
+            hh = (p.w_mm if rot == 90.0 else p.h_mm) / 2.0 + 0.05
             static_obs[side].append((_g(cx - hw), _g(cx + hw), _g(cy - hh), _g(cy + hh)))
     return result

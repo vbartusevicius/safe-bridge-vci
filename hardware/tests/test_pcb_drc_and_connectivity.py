@@ -118,12 +118,12 @@ def test_klc_pin1_dots_ui_alignment_and_flush_usbc() -> None:
     bb = board.GetBoardEdgesBoundingBox()
     cx = (pcbnew.ToMM(bb.GetLeft()) + pcbnew.ToMM(bb.GetRight())) / 2.0
 
-    # 1. Verify LED1, LED2, and SW1 share identical X = +24.4 mm and J2 is flush at X = +26.6 mm (16-pad stock USB-C!)
+    # 1. Verify LED1, LED2, and SW1 share identical X = +29.4 mm and J2 is flush at X = +30.75 mm (16-pad stock USB-C!)
     fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
     xs_ui = {r: round(pcbnew.ToMM(fps[r].GetPosition().x) - cx, 2) for r in ("LED1", "LED2", "SW1")}
-    assert xs_ui["LED1"] == xs_ui["LED2"] == xs_ui["SW1"] == 24.4, f"UI column misaligned: {xs_ui}"
+    assert xs_ui["LED1"] == xs_ui["LED2"] == xs_ui["SW1"] == 29.4, f"UI column misaligned: {xs_ui}"
     j2_x = round(pcbnew.ToMM(fps["J2"].GetPosition().x) - cx, 2)
-    assert abs(j2_x - 25.75) <= 0.1, f"J2 USB-C not flush-positioned (expected 25.75, got {j2_x})"
+    assert abs(j2_x - 30.75) <= 0.1, f"J2 USB-C not flush-positioned (expected 30.75, got {j2_x})"
     assert len(list(fps["J2"].Pads())) >= 16, f"J2 USB-C must use real 16+ pad footprint, got {len(list(fps['J2'].Pads()))}"
 
     # 2. Verify filled Pin-1 silkscreen dots exist for polarized/multi-pin components
@@ -137,9 +137,10 @@ def test_klc_pin1_dots_ui_alignment_and_flush_usbc() -> None:
     expected_polarized = [r for r in fps if r.startswith(("U", "T", "K", "J", "Q", "D", "LED"))]
     assert len(dots) >= len(expected_polarized), f"Missing Pin-1 dots: {len(dots)} dots vs {len(expected_polarized)} polarized parts"
 
-    # 3. Verify U2 uses full real 61-pad (53-pin) ESP32-C6-MINI-1 footprint so no vias can ever touch unused LGA pads
+    # 3. Verify U2 uses full real 65-pad ESP32-S3-MINI-1 footprint so no vias can ever touch unused LGA pads
     u2_pads = list(fps["U2"].Pads())
-    assert len(u2_pads) >= 53, f"U2 footprint missing physical LGA pads: only {len(u2_pads)} pads found"
+    assert len(u2_pads) >= 65, f"U2 ESP32-S3-MINI-1 footprint missing physical LGA pads: only {len(u2_pads)} pads found"
+    assert "J3" in fps and len(list(fps["J3"].Pads())) >= 6, "J3 Tag-Connect TC2030 6-pin SWD footprint missing"
 
     # 4. Verify real datasheet footprints for SW1 (4-pad TS-1187A), D1 (SMC 5.0SMDJ24CA), and U10 (SOIC-8-208mil W25Q128)
     assert len(list(fps["SW1"].Pads())) == 4, f"SW1 TS-1187A must have 4 corner pads, got {len(list(fps['SW1'].Pads()))}"
@@ -164,8 +165,9 @@ def test_jlcpcb_cpl_rotations_and_usbc_centroid_regression() -> None:
 
     expected_rot = {
         "K1": "0", "K2": "0", "K3": "0",
-        "T1": "90",
-        "U6": "180",
+        "T1": "180",
+        "U1": "0", "U2": "0",
+        "U6": "270",
         "LED1": "180", "LED2": "180",
         "Q1": "0", "U11": "0", "U12": "0", "BZ1": "0", "D1": "0",
         "SW1": "90",
@@ -190,5 +192,5 @@ def test_jlcpcb_cpl_rotations_and_usbc_centroid_regression() -> None:
     # Verify J2 USB-C centroid shifts -1.495 mm along -X to align 16 leads & 4 shield legs onto pads
     j2_mx, j2_my, j2_layer, j2_rot = compute_jlc_cpl_pose(fps["J2"], lcsc_by_ref["J2"])
     assert j2_layer == "Top" and j2_rot == "90"
-    assert abs(j2_mx - 124.255) < 0.05, f"J2 CPL Mid X expected ~124.255mm, got {j2_mx:.3f}mm"
+    assert abs(j2_mx - 129.255) < 0.05, f"J2 CPL Mid X expected ~129.255mm, got {j2_mx:.3f}mm"
     assert abs(j2_my - (-109.000)) < 0.05, f"J2 CPL Mid Y expected -109.000mm, got {j2_my:.3f}mm"

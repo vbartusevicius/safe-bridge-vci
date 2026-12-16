@@ -1,7 +1,7 @@
 # System Architecture Specification (Rev A)
 
 **Product:** `SafeBridge VCI` — Universal Anti-Brick OBD-II VCI & Guided Part-Replacer
-**Form Factor:** Ultra-slim 3-part Wide-Top Exo-Visor direct-plug J1962 OBD-II VCI (`78.9 × 46.8 × 21.4 mm`) with flush USB-C + Wi-Fi 6 / BLE 5.3
+**Form Factor:** 3-part Wide-Top Exo-Visor direct-plug J1962 OBD-II VCI (`88.9 × 46.8 × 21.4 mm`, `66.0 × 41.0 mm` 4-layer PCB w/ `0805` passives) with flush USB-C + Wi-Fi 4 / BLE 5.0 + native USB OTG (`ESP32-S3`)
 **Last Updated:** 2026-12-07
 **Status:** Stage-1 Locked & Gate-Reviewed (`GO` for unbranded EVT-5) → Stage-2 EVT Procurement & Bench Bring-Up *(SSOT: `hardware/product/spec.yaml`)*
 
@@ -36,7 +36,7 @@
 | J1962 Pin | Standard / OEM Function | Locked Rev A Hardware Interface (`spec.yaml`) |
 | :--- | :--- | :--- |
 | **1** | GM SW-CAN (GMLAN) / **DoIP Option 2 ETH_RX+** / OEM IGN sense | **Relay K2 (`G6K-2F-Y`)**: NC → GM SW-CAN (`NCV7356D1R2G` via `TS3A24159` FDCAN3 mux) + analog IGN sense tap (`PA5`); NO → DoIP Option 2 RX+ (`HX1188NLT`) |
-| **2** | SAE J1850 Bus+ (PWM / VPW) | Discrete automotive J1850 circuit driven/captured by STM32H735 TIM1 (`PE9`/`PE11`/`PE12`) *(EVT Rev A: pull-down/RX-only)* |
+| **2** | SAE J1850 Bus+ (PWM / VPW) | Discrete automotive J1850 circuit driven/captured by STM32H723/H733 TIM1 (`PE9`/`PE11`/`PE12`) *(EVT Rev A: pull-down/RX-only)* |
 | **3** | Ford MS-CAN+ / **DoIP Option 1 ETH_RX+** / Vendor CAN+ | **Relay K1 (`G6K-2F-Y`)**: NC → CAN-FD SIC Ch2 (`TJA1462AT/0Z`, `U4`); NO → DoIP Option 1 RX+ (`HX1188NLT`) |
 | **4** | Chassis Ground | Star-grounded chassis return with `-60 V` P-MOSFET (`SP60P11P8`) reverse-polarity protection |
 | **5** | Signal Ground | Clean signal reference ground (Kelvin-tied to Pin 4 at power entry) |
@@ -58,19 +58,19 @@
 
 ## 3. Compute & Radio Architecture (Locked Rev A Dual-Domain Split)
 
-To guarantee deterministic automotive bus timing (eliminating USB/BLE jitter and mid-flash bricking seen on cheap dongles) while fitting an ultra-slim `78.9 × 46.8 × 21.4 mm` direct-plug envelope, Rev A implements a **two-chip real-time + wireless split**:
+To guarantee deterministic automotive bus timing (eliminating USB/BLE jitter and mid-flash bricking seen on cheap dongles) while fitting a compact `88.9 × 46.8 × 21.4 mm` direct-plug envelope, Rev A implements a **two-chip real-time + wireless split**:
 
-1. **Real-Time Automotive Protocol MCU (`U1` — `STM32H735VGT6`, LQFP-100):**
-   - **Specs:** 550 MHz Cortex-M7, 1 MB Flash, 564 KB SRAM, **hardware crypto (`CRYP` AES-GCM / `HASH` / `PKA`)** for DoIP TLS 1.3 & EU CRA secure boot, **3× native FDCAN (up to 8 Mbps)**, **10/100 RMII Ethernet MAC** (paired with `LAN8742AI-CZ-TR` industrial PHY), embedded USB OTG FS, multi-UART for K/L-Line & AN2606 OTA, and **16 MB SPI4 Snapshot Vault (`W25Q128JVSIQ`)**.
-   - **Role:** Owns 100% of vehicle bus timing (ISO-TP, CAN-FD SIC, DoIP v2/v3/v4 TCP/UDP + TLS 1.3, KWP2000, J1850), VBAT + `0 km/h` safety interlock, relay pin-mux mutual exclusion, and onboard Snapshot Vault.
-   - **Why dedicated RT-MCU:** Immune to Wi-Fi/BLE radio interrupt latency, OS scheduling jitter, or host app crashes.
-2. **Wireless Companion & Offline Web-UI Host (`U2` — `ESP32-C6-MINI-1-N8`, 8 MB Flash; `-H8` alt):**
-   - **Specs:** Pre-certified **CE RED `SN23C0148`** & **FCC `2AC7Z-ESPC6MINI1`**, Wi-Fi 6 (2.4 GHz AP+STA) + BLE 5.3.
-   - **Role:** Serves the gzipped on-device offline Web-UI (`webui/`, 4.8 KB packed into `firmware/generated/WebAssets.hpp`), bridges wireless clients over `SPI2` (`SpiBridgeFrame`), and supports wireless recovery/OTA flashing of `U1` via `USART1` (`PA9`/`PA10`) using ST AN2606 ROM bootloader (`Stm32An2606Flasher`). Powered completely OFF (`0 µA` via `ESP_PWR_EN`) during wired USB-C flashing or EV deep sleep.
+1. **Real-Time Automotive Protocol MCU (`U1` — `STM32H723VGT6`, DS13313 LDO-only LQFP-100; pin-identical `STM32H733VGT6` HW-CRYP drop-in):**
+   - **Specs:** 550 MHz Cortex-M7, 1 MB Flash, 564 KB SRAM, 80 I/O LDO-only LQFP-100 (`STM32H733VGT6` adds hardware `CRYP` AES-GCM / `HASH` / `PKA` for DoIP TLS 1.3 & EU CRA on the exact same pinout), **3× native FDCAN (up to 8 Mbps)**, **10/100 RMII Ethernet MAC** (paired with `LAN8742AI-CZ-TR` industrial PHY), embedded USB OTG FS, multi-UART for K/L-Line & AN2606 OTA, `J3` Tag-Connect `TC2030` SWD, and **16 MB SPI4 Snapshot Vault (`W25Q128JVSIQ`)**.
+   - **Role:** Owns 100% of vehicle bus timing (ISO-TP, CAN-FD SIC, DoIP v2/v3/v4 TCP/UDP + TLS 1.3, KWP2000, J1850), VBAT + `0 km/h` safety interlock, relay pin-mux mutual exclusion, and onboard Snapshot Vault. Runs **zero HTTP / zero Web-UI / zero USB Ethernet bridging**.
+   - **Why dedicated RT-MCU:** Completely immune to Wi-Fi/BLE/Web-UI interrupt latency, OS scheduling jitter, or host browser crashes.
+2. **Wireless Companion & Direct Zero-App Web-UI Host (`U2` — `ESP32-S3-MINI-1-N8`, 8 MB Flash, 512 KB SRAM; pin-identical `-N4R2` 2 MB PSRAM alt):**
+   - **Specs:** Pre-certified **CE RED** & **FCC `2AC7Z-ESP32S3MINI1`**, dual-core LX7, Wi-Fi 4 (2.4 GHz AP+STA) + BLE 5.0, **native programmable USB OTG + USB-Serial/JTAG (`IO19 D-` / `IO20 D+`)**, native **`SPI2` (FSPI) IOMUX (`IO10–IO13`)** + 2-pin hardware handshake (`ESP_IRQ` `IO4` + `ESP_HANDSHAKE` `IO5`), and open-drain `Q12` reset isolation to `U1` `MCU_NRST`.
+   - **Role:** Runs the **single unified HTTP/WebSocket Web-UI server** for **both** wireless Wi-Fi (`192.168.4.1` / STA) and **direct wired USB-C** (`192.168.7.1` via TinyUSB `CDC-NCM` directly on `ESP32-S3` USB OTG, Wi-Fi/BLE radio OFF in software) — **zero user-installed apps and zero Web-UI load on `STM32`**. Hosts pre-compiled gzipped Pro Web-UI (`~60 KB` gz) and lazy per-platform `.json.gz` OEM packs (`~148 KB` gz total), exchanges compact binary diagnostic commands with `U1` over `20+ MHz` native FSPI `SPI2` (`SpiBridgeFrame`), and supports 1-cable recovery/OTA flashing of `U1` via `USART1` (`PA9`/`PA10`, ST AN2606). Hard-powered OFF (`0 µA` via `Q3` `ESP_PWR_EN`) during wired external J2534/DoIP pass-through or EV deep sleep.
 3. **USB-C Wired Host & 1-Cable Dual-MCU Flashing (`J2` + `U15` `FSUSB42MUX`, `C11355`):**
    - `J2` (`TYPE-C-31-M-12`) feeds `USBLC6-2SC6` (`D8`) ESD + strict power-OR isolation (`D7`, `< 0.1 V` backfeed to `VBAT`) into **`U15` (`onsemi FSUSB42MUX`, 480 Mbps USB 2.0 2:1 switch, MSOP-10, `-40..+85 °C`)**:
-     - **`USB_MUX_SEL = 0` (default via `R47` `100 kΩ` pull-down when `U1` is blank/reset):** Routes `J2` directly to **`U2` (`ESP32-C6` native USB-Serial/JTAG Pin 17 `IO12/D-` & Pin 18 `IO13/D+`)** for 1-cable blank-board flashing, after which `U2` flashes `U1` via ST AN2606 over `USART1` (`PA9`/`PA10`).
-     - **`USB_MUX_SEL = 1` (driven by `U1` `PE1`):** Routes `J2` directly to **`U1` (`STM32H735` `PA11`/`PA12`)** for deterministic wired J2534 / D-PDU / DoIP pass-through (`U2` can be powered OFF at `0 µA`).
+     - **`USB_MUX_SEL = 0` (Default via `R47` `100 kΩ` pull-down):** Routes `J2` directly to **`U2` (`ESP32-S3` Pin 23 `IO19/D-` & Pin 24 `IO20/D+`)** for **both** Zero-App wired browser Web-UI (`CDC-NCM` USB Ethernet + Microsoft OS 2.0 descriptor `http://192.168.7.1`, zero STM32 involvement) **and** 1-cable blank-board flashing + wired ST AN2606 OTA of `U1` over `USART1` (Web-UI stays live throughout STM32 OTA!).
+     - **`USB_MUX_SEL = 1` (Driven by `U1` `PE1` when Pass-Through armed):** Routes `J2` directly to **`U1` (`STM32H723`/`H733` embedded USB OTG Full-Speed `PA11`/`PA12`, `12 Mbps` signaling / `~7–8 Mbps` effective payload)** for deterministic wired third-party **J2534 / D-PDU / DoIP** OEM flashing while **`U2` is powered completely OFF (`0 µA`)**. Vehicle DoIP (`169.254.x.x` on `LAN8742AI`) stays strictly isolated from `U2`'s Web-UI subnet (`192.168.7.x`).
    - DoIP Ethernet provides 1650 Vrms galvanic isolation via `T1` (`HX1188NLT`).
 
 ---
@@ -99,6 +99,6 @@ All Stage-1 EE, CAD, and firmware digital gates passed (`product/reviews/gate-st
 1. **EV Deep Sleep Current:** Measure `< 0.50 mA` across `Q1`, `D1`, `F1`, `U12`, `U1` STOP/STANDBY, and load-switched VBAT divider.
 2. **DoIP 100BASE-TX & `50 MHz` `REFCLKO`:** Verify `LAN8742AI` (`U6.14`) → `PA1` clock integrity and 100BASE-TX eye diagram through `G6K-2F-Y` relay contacts.
 3. **ISO 7637-2 & Thermal Rise:** Verify Pulse 5b clamping and steady-state enclosure ΔT under simultaneous DoIP + CAN-FD load.
-4. **Wireless Dual-MCU OTA:** Verify `ESP32-C6` → `STM32H735` AN2606 flashing over `USART1` (`PA9`/`PA10`) + `TC2030` SWD access.
+4. **Wireless Dual-MCU OTA:** Verify `ESP32-S3` → `STM32H723`/`H733` AN2606 flashing over `USART1` (`PA9`/`PA10`) + `J3` `TC2030` SWD access.
 5. **Physical 3-Part Wide-Top Exo-Visor Fit:** Verify `OBD2-Shop 110169` 360° `1.70 mm` crevice retention, flush USB-C insertion, `SW1` C-spring click life, `LED1`/`LED2` visibility through the `0.45 mm` Matte White diffuser skin, `BZ1` 4 kHz SPL through `1.0 mm` diaphragm, `1.05 mm` Signal Orange U-Visor bonding, and M2.5 blind boss torque.
 6. **CAN1 Termination A/B Test:** Compare real-vehicle HS-CAN loading with `R8/R9` 120 Ω populated vs. depopulated on 2 of 5 EVT boards.

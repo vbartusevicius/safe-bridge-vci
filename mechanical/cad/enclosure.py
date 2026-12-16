@@ -3,7 +3,7 @@
 
 Driven strictly from hardware/product/spec.yaml and the OBD2-Shop 110169 (SAE J1962 Type-A)
 manufacturer mechanical drawing (obd2-shop.eu/files/plug_pcb_tth_drawing.jpg):
-  - Ultra-slim 78.9 x 46.8 x 21.4 mm wide-top trapezoidal profile (wide PIN 1-8 side on TOP,
+  - Ultra-slim 88.9 x 46.8 x 21.4 mm wide-top trapezoidal profile (wide PIN 1-8 side on TOP,
     never upside down; only 1.8 mm below & 1.6 mm above the 18.0 mm OBD-II connector corpus).
   - 360-degree corpus crevice capture: 1.56 mm enclosure front collar locks directly into the
     connector's 1.70 mm retention groove (34.0 x 14.5 mm floor, 2.60 mm rear flange) — zero gap,
@@ -40,12 +40,12 @@ def load_params() -> dict[str, float]:
     pcb_top = pcb_z + pcb_t          # 5.45 mm
     j_z_bot = 1.80                   # 0.40 mm above 1.40 mm floor (lower pin arm at 6.30 > 5.45 F.Cu!)
     j_z_top = j_z_bot + 18.00        # 19.80 mm (exact OBD2-Shop 110169 18.0 mm corpus height)
-    x_pcb_front = -float(pcb["width"]) / 2.0  # -28.00 mm
-    x_rear_face = x_pcb_front - 0.20          # -28.20 mm (0.20 mm clear of PCB front edge)
-    x_crevice_back = x_rear_face - 2.60       # -30.80 mm (2.60 mm rear retention flange)
-    x_front_wall = x_crevice_back - 1.70      # -32.50 mm (1.70 mm 360-deg retention crevice)
+    x_pcb_front = -float(pcb["width"]) / 2.0  # -33.00 mm (66.0 mm PCB)
+    x_rear_face = x_pcb_front - 0.20          # -33.20 mm (0.20 mm clear of PCB front edge)
+    x_crevice_back = x_rear_face - 2.60       # -35.80 mm (2.60 mm rear retention flange)
+    x_front_wall = x_crevice_back - 1.70      # -37.50 mm (1.70 mm 360-deg retention crevice)
     shroud_l = float(enc["j1962_shroud_protrusion"])  # 16.20 mm
-    x_rear_wall = 30.20                       # Flush with J2 USB-C at X = +30.10 mm
+    x_rear_wall = float(pcb["width"]) / 2.0 + 2.20    # +35.20 mm (flush w/ J2 USB-C at X = +35.10 mm)
     return {
         "body_l": x_rear_wall - x_front_wall,           # 62.70 mm
         "shroud_l": shroud_l,                           # 16.20 mm
@@ -188,7 +188,7 @@ def build_bottom_shell(p: dict[str, float]) -> cq.Workplane:
     bx, by = p["boss_x"], p["boss_y"]
 
     master = _build_master_hull(p, inset_xy=0.0, inset_top=0.0)
-    bot_clip = cq.Workplane("XY").workplane(offset=-1.0).box(120.0, 80.0, sz + 1.0, centered=(True, True, False))
+    bot_clip = cq.Workplane("XY").workplane(offset=-1.0).box(150.0, 80.0, sz + 1.0, centered=(True, True, False))
     shell = master.intersect(bot_clip).cut(_pcb_cavity_box(ft, sz + 0.8, p))
 
     # Perimeter alignment rabbet lip along SPLIT_Z
@@ -255,21 +255,22 @@ def build_top_shell(p: dict[str, float]) -> cq.Workplane:
     master = _build_master_hull(p, inset_xy=0.0, inset_top=0.0)
     recessed_master = _build_master_hull(p, inset_xy=recess, inset_top=recess)
 
-    top_clip = cq.Workplane("XY").workplane(offset=sz).box(120.0, 80.0, bh - sz + 2.0, centered=(True, True, False))
-    rim_clip = cq.Workplane("XY").workplane(offset=sz).box(120.0, 80.0, 1.15, centered=(True, True, False))
+    top_clip = cq.Workplane("XY").workplane(offset=sz).box(150.0, 80.0, bh - sz + 2.0, centered=(True, True, False))
+    rim_clip = cq.Workplane("XY").workplane(offset=sz).box(150.0, 80.0, 1.15, centered=(True, True, False))
     collar_clip = (
         cq.Workplane("XY")
         .workplane(offset=sz)
         .center((p["x_front_wall"] + p["x_crevice_back"] + 0.2) / 2.0, 0.0)
         .box(2.5, 80.0, shelf_z - sz, centered=(True, True, False))
     )
-    # Central Matte White deck rises ALL THE WAY FLUSH to ROOF_Z (21.40 mm) & X_REAR_WALL (+30.20 mm)
-    # with crisp 0.15 mm glue/fit clearance inside the Signal Orange U-Visor window (X >= -19.85, |Y| <= 16.65)!
+    # Central Matte White deck rises ALL THE WAY FLUSH to ROOF_Z (21.40 mm) & X_REAR_WALL (+35.20 mm)
+    # with crisp 0.15 mm glue/fit clearance inside the Signal Orange U-Visor window (X >= x_front_wall + 12.65, |Y| <= 16.65)!
+    x_deck_start = p["x_front_wall"] + 12.65
     center_flush_clip = (
         cq.Workplane("XY")
         .workplane(offset=sz)
-        .center((-19.85 + p["x_rear_wall"] + 2.0) / 2.0, 0.0)
-        .box((p["x_rear_wall"] + 2.0) - (-19.85), 33.30, bh - sz + 2.0, centered=(True, True, False))
+        .center((x_deck_start + p["x_rear_wall"] + 2.0) / 2.0, 0.0)
+        .box((p["x_rear_wall"] + 2.0) - x_deck_start, 33.30, bh - sz + 2.0, centered=(True, True, False))
     )
 
     white_body = (
@@ -324,9 +325,9 @@ def build_top_shell(p: dict[str, float]) -> cq.Workplane:
     # Exact 360-deg OBD2-Shop 110169 retention crevice capture
     shell = shell.cut(_crevice_cutout_solid(p))
 
-    # 1. C-shaped living-hinge cantilever button spring tab over SW1 (X=24.4, Y=-0.5, flush on Z=21.40 mm!)
-    sw_x, sw_y = 24.4, -0.5
-    btn_root_x = 19.9  # L = 4.5 mm -> peak strain for 0.35 mm click = 2.07% <= 2.5% limit
+    # 1. C-shaped living-hinge cantilever button spring tab over SW1 (X=29.4, Y=-0.5, flush on Z=21.40 mm!)
+    sw_x, sw_y = p["pcb_l"] / 2.0 - 3.6, -0.5  # +29.4 mm on 66 mm PCB
+    btn_root_x = sw_x - 4.5  # L = 4.5 mm -> peak strain for 0.35 mm click = 2.07% <= 2.5% limit
     btn_pad_d, btn_arm_w, btn_slot, btn_thick = 4.4, 2.4, 0.65, 0.80
     tab_top_z = bh - 0.50
     tab_bot_z = tab_top_z - btn_thick
@@ -376,7 +377,7 @@ def build_top_shell(p: dict[str, float]) -> cq.Workplane:
     # 2. 2x Matte White Light-Baffle Tubes + 0.45 mm Sealed White Shine-Through Diffuser Skin (ZERO epoxy!)
     led_win_d, baffle_wall, led_skin = 2.4, 0.8, 0.45
     baffle_bot_z = p["pcb_top"] + 0.90 + 0.30  # 6.65 mm
-    for lx, ly in ((24.4, 11.0), (24.4, 5.5)):
+    for lx, ly in ((sw_x, 11.0), (sw_x, 5.5)):
         tube = (
             cq.Workplane("XY")
             .workplane(offset=baffle_bot_z)
@@ -393,18 +394,18 @@ def build_top_shell(p: dict[str, float]) -> cq.Workplane:
         )
         shell = shell.union(tube).cut(bore)
 
-    # 3. Sealed internal blind 1.0 mm acoustic diaphragm above BZ1 (13.0, -7.5) + Braun 3x3 blind cosmetic dots
-    # Note: flush center roof is 3.05 mm thick (21.40 - 18.35), so carve internal acoustic well to 1.0 mm thickness!
+    # 3. Sealed internal blind 1.0 mm acoustic diaphragm above BZ1 (16.0, -7.5) + Braun 3x3 blind cosmetic dots
+    bz_x, bz_y = 16.0, -7.5
     bz_diaphragm = (
         cq.Workplane("XY")
         .workplane(offset=shelf_z - w - 0.3)
-        .center(13.0, -7.5)
+        .center(bz_x, bz_y)
         .circle(4.0)
         .extrude((bh - 1.00) - (shelf_z - w - 0.3))
     )
     shell = shell.cut(bz_diaphragm)
 
-    dot_pts = [(13.0 + dx * 2.2, -7.5 + dy * 2.2) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
+    dot_pts = [(bz_x + dx * 2.2, bz_y + dy * 2.2) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
     shell = shell.cut(
         cq.Workplane("XY").workplane(offset=bh - 0.25).pushPoints(dot_pts).circle(0.55).extrude(0.45)
     )
@@ -422,7 +423,7 @@ def build_orange_visor(p: dict[str, float], *, deboss_brand: bool = True) -> cq.
     visor_zone = (
         cq.Workplane("XY")
         .workplane(offset=sz + 1.30)
-        .box(120.0, 80.0, bh - (sz + 1.30) + 2.0, centered=(True, True, False))
+        .box(150.0, 80.0, bh - (sz + 1.30) + 2.0, centered=(True, True, False))
     )
     collar_clear = (
         cq.Workplane("XY")
@@ -430,12 +431,14 @@ def build_orange_visor(p: dict[str, float], *, deboss_brand: bool = True) -> cq.
         .center((p["x_front_wall"] + p["x_crevice_back"] + 0.35) / 2.0, 0.0)
         .box(2.8, 80.0, (bh - skin_t) - sz, centered=(True, True, False))
     )
-    # Sharp zero-fillet open center cockpit window (X >= -20.0, |Y| <= 16.8 -> 0.15 mm clearance around flush White top!)
+    # Sharp zero-fillet open center cockpit window (X >= x_front_wall + 12.5, |Y| <= 16.8 -> 0.15 mm clearance around flush White top!)
+    x_cockpit_0 = p["x_front_wall"] + 12.50
+    x_cockpit_1 = p["x_rear_wall"] + 4.50
     cockpit_open = (
         cq.Workplane("XY")
         .workplane(offset=sz)
-        .center(7.25, 0.0)
-        .box(54.5, 33.6, bh - sz + 2.0, centered=(True, True, False))
+        .center((x_cockpit_0 + x_cockpit_1) / 2.0, 0.0)
+        .box(x_cockpit_1 - x_cockpit_0, 33.6, bh - sz + 2.0, centered=(True, True, False))
     )
     visor = (
         master.intersect(visor_zone)
@@ -450,7 +453,7 @@ def build_orange_visor(p: dict[str, float], *, deboss_brand: bool = True) -> cq.
         visor_brand = (
             cq.Workplane("XY")
             .workplane(offset=bh - 0.35)
-            .center(-25.8, 0.0)
+            .center(p["x_front_wall"] + 6.70, 0.0)
             .transformed(rotate=(0, 0, 90))
             .text("SafeBridge VCI", fontsize=4.1, distance=0.80, halign="center", valign="center", kind="bold")
         )
@@ -491,18 +494,19 @@ def build_pcb_assembly(p: dict[str, float]) -> cq.Workplane:
     pcb = pcb.cut(holes)
 
     top_z = p["pcb_top"]
+    ui_x = pl / 2.0 - 3.6  # +29.4 mm on 66 mm PCB
     components = [
-        (0.0, 0.0, 14.0, 14.0, 1.60),       # U1 STM32H735VGT6 LQFP-100
-        (15.3, 11.7, 13.2, 16.6, 2.40),     # U2 ESP32-C6-MINI-1 (antenna along +Y)
-        (-17.0, -9.8, 10.6, 9.4, 5.20),     # K1 Omron G6K-2F-Y
-        (-17.0, 0.0, 10.6, 9.4, 5.20),      # K2 Omron G6K-2F-Y
-        (-17.0, 9.8, 10.6, 9.4, 5.20),      # K3 Omron G6K-2F-Y
-        (-4.9, 14.1, 12.7, 9.4, 5.97),      # T1 Pulse HX1188NLT DoIP Magnetics
-        (-14.5, -17.1, 7.2, 6.3, 2.62),     # D1 5.0SMDJ24CA SMC/DO-214AB TVS
-        (24.4, -0.5, 5.1, 5.1, 1.50),       # SW1 XKB TS-1187A tactile switch
-        (24.4, 11.0, 2.0, 2.0, 0.90),       # LED1 SK6805-EC20 RGB
-        (24.4, 5.5, 2.0, 2.0, 0.90),        # LED2 SK6805-EC20 RGB
-        (13.0, -7.5, 5.0, 5.0, 1.20),       # BZ1 4 kHz piezo buzzer
+        (-5.5, -2.5, 14.0, 14.0, 1.60),     # U1 STM32H723VGT6 LQFP-100
+        (18.5, 10.2, 15.4, 20.5, 2.40),     # U2 ESP32-S3-MINI-1 (antenna along +Y)
+        (-21.8, -9.2, 10.6, 9.4, 5.20),     # K1 Omron G6K-2F-Y
+        (-21.8, 0.4, 10.6, 9.4, 5.20),      # K2 Omron G6K-2F-Y
+        (-21.8, 10.0, 10.6, 9.4, 5.20),     # K3 Omron G6K-2F-Y
+        (-9.5, 13.5, 12.7, 9.4, 5.97),      # T1 Pulse HX1188NLT DoIP Magnetics
+        (-19.5, -17.2, 7.2, 6.3, 2.62),     # D1 5.0SMDJ24CA SMC/DO-214AB TVS
+        (ui_x, -0.5, 5.1, 5.1, 1.50),       # SW1 XKB TS-1187A tactile switch
+        (ui_x, 11.0, 2.0, 2.0, 0.90),       # LED1 SK6805-EC20 RGB
+        (ui_x, 5.5, 2.0, 2.0, 0.90),        # LED2 SK6805-EC20 RGB
+        (16.0, -7.5, 5.0, 5.0, 1.20),       # BZ1 4 kHz magnetic buzzer
     ]
     for cx, cy, dx, dy, h in components:
         blk = (
@@ -513,10 +517,10 @@ def build_pcb_assembly(p: dict[str, float]) -> cq.Workplane:
         )
         pcb = pcb.union(blk)
 
-    # Flush rounded pill USB-C receptacle (J2, TYPE-C-31-M-12: 8.94 x 3.26 mm obround, flush at X=+30.1 mm)
+    # Flush rounded pill USB-C receptacle (J2, TYPE-C-31-M-12: 8.94 x 3.26 mm obround, flush at X=+35.10 mm)
     j2_shroud = (
         cq.Workplane("YZ")
-        .workplane(offset=21.9)
+        .workplane(offset=p["x_rear_wall"] - 8.30)
         .center(p["usbc_y"], top_z + 1.63)
         .slot2D(8.94, 3.26, 0)
         .extrude(8.2)

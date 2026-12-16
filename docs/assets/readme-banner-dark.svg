@@ -36,7 +36,7 @@
     <text x="0" y="68" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="14.5" fill="#9AA4B2">Hardware write-interlock, 16 MB backup vault &amp; 1996–2030+ offline workbench</text>
     <g transform="translate(0,88)" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.2" font-weight="600">
       <rect x="0" y="0" width="142" height="24" rx="4" fill="#0D1015" stroke="#262C36"/>
-      <text x="71" y="16" text-anchor="middle" fill="#F2F4F7">STM32H735 + C6</text>
+      <text x="71" y="16" text-anchor="middle" fill="#F2F4F7">STM32H7 + S3</text>
       <rect x="152" y="0" width="146" height="24" rx="4" fill="#0D1015" stroke="#262C36"/>
       <text x="225" y="16" text-anchor="middle" fill="#4F8BFF">3× CAN-FD · DoIP</text>
       <rect x="308" y="0" width="128" height="24" rx="4" fill="#0D1015" stroke="#262C36"/>

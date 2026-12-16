@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "hardware" / "product" / "spec.yaml"
 BUILD_DIR = ROOT / "hardware" / "build"
 
-# Verified real 0805 JLCPCB Basic / in-stock LCSC codes (zero 0402 code mismatches!)
+# Verified real 0805 JLCPCB Basic / in-stock LCSC codes (hand-solderable & automotive thermal-cycle reliable!)
 LCSC_0805: dict[str, str] = {
     "100k": "C17407",
     "100k_0.1%": "C17407",
@@ -38,6 +38,16 @@ LCSC_0805: dict[str, str] = {
     "10k_1%": "C17414",
     "10k_0.1%": "C17414",
     "1k": "C17513",
+    "2.2k": "C17520",      # UNI-ROYAL 0805W8F2201T5E 2.2k 1% 0805 (JLCPCB Basic)
+    "100": "C17408",       # UNI-ROYAL 0805W8F1000T5E 100R 1% 0805 (JLCPCB Basic)
+    "4.7k": "C17673",      # UNI-ROYAL 0805W8F4701T5E 4.7k 1% 0805 (JLCPCB Basic)
+    "22k": "C17560",       # UNI-ROYAL 0805W8F2202T5E 22k 1% 0805 (JLCPCB Basic)
+    "47k": "C17710",       # UNI-ROYAL 0805W8F4702T5E 47k 1% 0805 (JLCPCB Basic)
+    "47k_1%": "C17710",    # UNI-ROYAL 0805W8F4702T5E 47k 1% 0805 (JLCPCB Basic)
+    "150k": "C17464",      # UNI-ROYAL 0805W8F1503T5E 150k 1% 0805 (JLCPCB Basic)
+    "22": "C17561",        # UNI-ROYAL 0805W8F220JT5E 22R 1% 0805 (JLCPCB Basic)
+    "5.1k": "C27834",      # UNI-ROYAL 0805W8F5101T5E 5.1k 1% 0805 (JLCPCB Basic)
+    "33R_0805": "C25307",  # UNI-ROYAL 0805W8F330JT5E 33R 1% 0805 (JLCPCB Basic)
     "510": "C17735",
     "330": "C17630",
     "75": "C17816",
@@ -100,6 +110,9 @@ LCSC_0603: dict[str, str] = {
     "5.1k_1%": "C23186",
     "9.1k": "C23260",      # UNI-ROYAL 0603WAF9101T5E 9.1k 1% 0603 (JLCPCB Basic, 355k in stock)
     "12.1k_1%": "C123417", # YAGEO RC0603FR-0712K1L 12.1k 1% 0603 (184k in stock)
+    "4.7k": "C23162",      # UNI-ROYAL 0603WAF4701T5E 4.7k 1% 0603 (JLCPCB Basic, 3.1M in stock)
+    "22k": "C31850",       # UNI-ROYAL 0603WAF2202T5E 22k 1% 0603 (JLCPCB Basic, 2.9M in stock)
+    "47k": "C25819",       # UNI-ROYAL 0603WAF4702T5E 47k 1% 0603 (JLCPCB Basic, 4.9M in stock)
     "47k_1%": "C25819",    # UNI-ROYAL 0603WAF4702T5E 47k 1% 0603 (JLCPCB Basic, 4.9M in stock)
     "150k": "C22807",      # UNI-ROYAL 0603WAF1503T5E 150k 1% 0603 (JLCPCB Basic)
     "100nF_50V": "C14663",  # YAGEO CC0603KRX7R9BB104 100nF 50V 0603 X7R (JLCPCB Basic)
@@ -114,14 +127,26 @@ LCSC_0603: dict[str, str] = {
 }
 
 
+LCSC_0402 = {
+    "10k": "C25744",        # UNI-ROYAL 0402WGF1002TCE 10k 1% 0402 (JLCPCB Basic, 30M+ stock)
+    "100k": "C25741",       # UNI-ROYAL 0402WGF1003TCE 100k 1% 0402 (JLCPCB Basic, 8M+ stock)
+    "4.7k": "C25900",       # UNI-ROYAL 0402WGF4701TCE 4.7k 1% 0402 (JLCPCB Basic)
+    "1k": "C11702",         # UNI-ROYAL 0402WGF1001TCE 1k 1% 0402 (JLCPCB Basic)
+    "22": "C25092",         # UNI-ROYAL 0402WGF220JTCE 22R 1% 0402 (JLCPCB Basic)
+    "5.1k": "C25905",       # UNI-ROYAL 0402WGF5101TCE 5.1k 1% 0402 (JLCPCB Basic)
+    "100nF": "C1525",       # Samsung CL05B104KO5NNNC 100nF 16V X7R 0402 (JLCPCB Basic, 34M+ stock; <=5V rails only!)
+}
+
+
 def _passive(ref: str, kind: str, value: str, fp: str, lcsc: str = "") -> Part:
-    # Use hand-solderable 0603 Basic parts for general R/C signal passives (keep 0805+ for high-power/22uF/1206/1210/FB!)
-    if fp in ("R_0805", "C_0805") and value not in ("22uF_16V", "HNTC0805-103F3380FB"):
-        fp = "R_0603" if fp == "R_0805" else "C_0603"
-        resolved_lcsc = lcsc if (lcsc and fp not in ("R_0603", "C_0603")) else LCSC_0603.get(value, "C25804")
+    # Default all general R/C passives to hand-reworkable 0805 JLCPCB Basic parts on the 66x41 mm board;
+    # keep explicit larger packages (1206/1210/1812) for high-power/high-voltage/bulk parts.
+    if fp in ("R_0805", "C_0805", "R_0603", "C_0603") and value in LCSC_0805:
+        fp = "R_0805" if kind == "R" else ("C_0805" if kind == "C" else fp)
+        resolved_lcsc = lcsc or LCSC_0805[value]
     else:
         resolved_lcsc = lcsc or LCSC_0805.get(value, "C17414")
-    h_mm = 0.65 if "0603" in fp else (0.85 if "0805" in fp else 1.25)
+    h_mm = 0.85 if "0805" in fp else (0.65 if "0603" in fp else 1.25)
     return _make_part(
         ref=ref,
         name=kind,
@@ -173,6 +198,35 @@ def _nmos_bss138(ref: str) -> Part:
         manufacturer="Changjiang Electronics",
         lcsc="C8545",
         height_mm=1.1,
+    )
+
+
+def _pmos_si2309(ref: str) -> Part:
+    """High-voltage -60V 2A P-MOSFET (SOT-23, Pin1=G, Pin2=S, Pin3=D) for VBAT_PROT high-side switches."""
+    return _make_part(
+        ref,
+        "SI2309",
+        "SOT-23",
+        [(1, "G", PinTypes.INPUT), (2, "S", PinTypes.PASSIVE), (3, "D", PinTypes.PASSIVE)],
+        mpn="SI2309",
+        manufacturer="BORN",
+        lcsc="C431496",
+        dual_source="CJ2309 | JSMSEMI SI2309 (C49046457)",
+        height_mm=1.15,
+    )
+
+
+def _zener_12v(ref: str) -> Part:
+    """12V SOD-123 Zener clamp (Pin1=K, Pin2=A) protecting high-side P-MOSFET Vgs up to 45V load dump."""
+    return _make_part(
+        ref,
+        "BZT52C12",
+        "SOD-123",
+        [(1, "K", PinTypes.PASSIVE), (2, "A", PinTypes.PASSIVE)],
+        mpn="BZT52C12",
+        manufacturer="Changjiang Electronics",
+        lcsc="C12826",
+        height_mm=1.15,
     )
 
 
@@ -307,7 +361,7 @@ def build_circuit(spec: dict) -> dict[str, Net]:
         value="BZT52C12",
         mpn="BZT52C12",
         manufacturer="Changjiang Electronics",
-        lcsc="C43491",
+        lcsc="C12826",
         height_mm=1.2,
     )
     q1["4"] += n("Q1_GATE")
@@ -411,52 +465,101 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     c_u12_out[1] += p3v3_aon
     c_u12_out[2] += gnd
 
-    # Switched 3.3V high-current LDO (P5V_MAIN -> P3V3_MAIN) + input/output caps
-    u14 = _make_part(
+    # Switched 3.33V 2A Synchronous Step-Down Buck (Silergy SY8089AAAC, P5V_MAIN -> P3V3_MAIN, ~90% eff., <0.15W heat)
+    # Replaces 600mA AP2112K LDO that would enter thermal shutdown during Wi-Fi TX peaks + LAN8742 + STM32!
+    u14 = _bom_part(
+        spec,
         "U14",
-        "AP2112K-3.3",
-        "SOT-23-5",
         [
-            (1, "VIN", PinTypes.PWRIN),
+            (1, "EN", PinTypes.INPUT),
             (2, "GND", PinTypes.PWRIN),
-            (3, "EN", PinTypes.INPUT),
-            (4, "NC", PinTypes.NOCONNECT),
-            (5, "VOUT", PinTypes.PWROUT),
+            (3, "LX", PinTypes.PWROUT),
+            (4, "IN", PinTypes.PWRIN),
+            (5, "FB", PinTypes.INPUT),
         ],
-        mpn="AP2112K-3.3TRG1",
-        manufacturer="Diodes Inc",
-        lcsc="C51118",
-        height_mm=1.45,
     )
-    u14["1"] += p5v
+    u14["4"] += p5v
     u14["2"] += gnd
-    u14["3"] += n("P3V3_MAIN_EN")
-    u14["5"] += p3v3_main
-    c_u14_in = _passive("C28", "C", "1uF_25V", "C_0805")
+    u14["1"] += n("P3V3_MAIN_EN")
+    u14["3"] += n("U14_LX")
+    u14["5"] += n("U14_FB")
+    l2 = _make_part(
+        "L2",
+        "2.2uH_2.8A_SHLD",
+        "Inductor_4x4mm",
+        [(1, "1", PinTypes.PASSIVE), (2, "2", PinTypes.PASSIVE)],
+        value="2.2uH_2.8A",
+        mpn="FNR4020S2R2MT",
+        manufacturer="cjiang",
+        lcsc="C167825",
+        dual_source="cjiang FNR4018S2R2MT (C167804) | SMNR4020-2.2UH (C135262)",
+        height_mm=2.0,
+    )
+    l2["1"] += n("U14_LX")
+    l2["2"] += p3v3_main
+    # SY8089 Vref = 0.6V -> Vout = 0.6 * (1 + 100k / 22k) = 3.327 V (both JLCPCB Basic E24 resistors!)
+    r_u14_fb1 = _passive("R51", "R", "100k", "R_0805")
+    r_u14_fb2 = _passive("R52", "R", "22k", "R_0805")
+    r_u14_fb1[1] += p3v3_main
+    r_u14_fb1[2] += n("U14_FB")
+    r_u14_fb2[1] += n("U14_FB")
+    r_u14_fb2[2] += gnd
+    c_u14_in = _passive("C28", "C", "22uF_16V", "C_0805")
     c_u14_in[1] += p5v
     c_u14_in[2] += gnd
-    c_u14_out = _passive("C29", "C", "1uF_25V", "C_0805")
-    c_u14_out[1] += p3v3_main
-    c_u14_out[2] += gnd
+    c_u14_out1 = _passive("C29", "C", "22uF_16V", "C_0805")
+    c_u14_out1[1] += p3v3_main
+    c_u14_out1[2] += gnd
+    c_u14_out2 = _passive("C33", "C", "22uF_16V", "C_0805")
+    c_u14_out2[1] += p3v3_main
+    c_u14_out2[2] += gnd
     # Default-ON bias on U14 EN via 100k pull-up to P5V_MAIN so USB-only boot brings up 3.3V immediately!
     r_u14_en = _passive("R45", "R", "100k", "R_0805")
     r_u14_en[1] += n("P3V3_MAIN_EN")
     r_u14_en[2] += p5v
 
-    # Coherent P3V3_MCU OR-ed from P3V3_AON & P3V3_MAIN (BAT54C) + Ferrite-filtered analog rails
+    # Zero-drop coherent P3V3_MCU OR-ing:
+    # - EV Deep Sleep (P5V=0V): D3 (B5819W 1A Basic Schottky) feeds ~40uA from P3V3_AON -> P3V3_MCU (~3.12V);
+    #   Q14 (AO3401A, S=P3V3_MCU, D=P3V3_MAIN) is OFF with body diode reverse-biased (blocks backfeed to P3V3_MAIN!).
+    # - Active (P5V=5V): Q15 turns ON -> pulls Q14 gate LOW (Vgs=-3.3V) -> Q14 bridges P3V3_MAIN->P3V3_MCU at ~50mOhm (<15mV drop!).
     d_or = _make_part(
         "D3",
-        "BAT54C",
-        "SOT-23",
-        [(1, "A1", PinTypes.PASSIVE), (2, "A2", PinTypes.PASSIVE), (3, "K", PinTypes.PASSIVE)],
-        mpn="BAT54C",
-        manufacturer="Nexperia",
-        lcsc="C37704",
-        height_mm=1.1,
+        "B5819W",
+        "SOD-123",
+        [(1, "K", PinTypes.PASSIVE), (2, "A", PinTypes.PASSIVE)],
+        mpn="B5819W SL",
+        manufacturer="Changjiang Electronics",
+        lcsc="C8598",
+        height_mm=1.15,
     )
-    d_or["1"] += p3v3_aon
-    d_or["2"] += p3v3_main
-    d_or["3"] += p3v3_mcu
+    d_or["2"] += p3v3_aon
+    d_or["1"] += p3v3_mcu
+    q_or = _make_part(
+        "Q14",
+        "AO3401A_MCU_OR",
+        "SOT-23",
+        [(1, "G", PinTypes.INPUT), (2, "S", PinTypes.PASSIVE), (3, "D", PinTypes.PASSIVE)],
+        mpn="AO3401A",
+        manufacturer="AOS",
+        lcsc="C15127",
+        height_mm=1.15,
+    )
+    q_or["2"] += p3v3_mcu
+    q_or["3"] += p3v3_main
+    q_or["1"] += n("Q14_OR_GATE")
+    r_q14_pu = _passive("R53", "R", "100k", "R_0805")
+    r_q14_pu[1] += p3v3_mcu
+    r_q14_pu[2] += n("Q14_OR_GATE")
+    q_or_drv = _nmos_bss138("Q15")
+    q_or_drv["1"] += n("Q15_P5V_DET")
+    q_or_drv["2"] += gnd
+    q_or_drv["3"] += n("Q14_OR_GATE")
+    r_q15_in = _passive("R54", "R", "10k", "R_0805")
+    r_q15_in[1] += n("P3V3_MAIN_EN")
+    r_q15_in[2] += n("Q15_P5V_DET")
+    r_q15_pd = _passive("R55", "R", "100k", "R_0805")
+    r_q15_pd[1] += n("Q15_P5V_DET")
+    r_q15_pd[2] += gnd
 
     fb1 = _passive("FB1", "FERRITE", "600R@100MHz", "L_0805")
     fb1[1] += p3v3_mcu
@@ -465,16 +568,32 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     fb2[1] += p3v3_main
     fb2[2] += p3v3_eth_a
 
-    # 4. Anti-Brick Precision VBAT 11:1 Divider + BAT54S Over-Voltage Clamp + Mid-Rail Biased AC Ripple Tap
+    # 4. Anti-Brick Precision VBAT 11:1 Divider (HIGH-SIDE -60V P-MOSFET Q17 + Q2 level-shifter -> ZERO sleep backfeed into D9!)
+    q_vbat_hs = _pmos_si2309("Q17")
+    q_vbat_hs["2"] += vbat_prot
+    q_vbat_hs["3"] += n("VBAT_DIV_SW")
+    q_vbat_hs["1"] += n("Q17_VBAT_G")
+    r_q17_pu = _passive("R68", "R", "47k", "R_0805")
+    r_q17_pu[1] += vbat_prot
+    r_q17_pu[2] += n("Q17_VBAT_G")
+    dz_q17 = _zener_12v("DZ3")
+    dz_q17["1"] += vbat_prot
+    dz_q17["2"] += n("Q17_VBAT_G")
     q_div = _nmos_bss138("Q2")
     q_div["1"] += n("VBAT_DIV_EN")
     q_div["2"] += gnd
+    r_q2_pd = _passive("R70", "R", "100k", "R_0805")
+    r_q2_pd[1] += n("VBAT_DIV_EN")
+    r_q2_pd[2] += gnd
+    r_q17_drv = _passive("R69", "R", "10k", "R_0805")
+    r_q17_drv[1] += q_div["3"]
+    r_q17_drv[2] += n("Q17_VBAT_G")
     r_vbat_top = _passive("R6", "R", "100k_0.1%", "R_0805")
     r_vbat_bot = _passive("R7", "R", "10k_0.1%", "R_0805")
-    r_vbat_top[1] += vbat_prot
+    r_vbat_top[1] += n("VBAT_DIV_SW")
     r_vbat_top[2] += n("ADC_VBAT_SENSE")
     r_vbat_bot[1] += n("ADC_VBAT_SENSE")
-    r_vbat_bot[2] += q_div["3"]
+    r_vbat_bot[2] += gnd
     _bat54s_clamp("D9", n("ADC_VBAT_SENSE"), p3v3_mcu_a, gnd)
 
     c_rip = _passive("C3", "C", "100nF_50V", "C_0805")
@@ -499,14 +618,14 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     for cref, net_c, val_c, cfp, clcsc in (
         ("C4", n("MCU_VCAP1"), "2.2uF_16V", "C_0805", "C49216"),
         ("C5", n("MCU_VCAP2"), "2.2uF_16V", "C_0805", "C49216"),
-        ("C15", p3v3_mcu, "100nF_50V", "C_0603", "C14663"),
-        ("C16", p3v3_mcu, "100nF_50V", "C_0603", "C14663"),
-        ("C17", p3v3_mcu, "100nF_50V", "C_0603", "C14663"),
-        ("C18", p3v3_mcu, "100nF_50V", "C_0603", "C14663"),
-        ("C19", p3v3_mcu, "100nF_50V", "C_0603", "C14663"),
-        ("C20", p3v3_mcu, "100nF_50V", "C_0603", "C14663"),
+        ("C15", p3v3_mcu, "100nF", "C_0805", "C49678"),
+        ("C16", p3v3_mcu, "100nF", "C_0805", "C49678"),
+        ("C17", p3v3_mcu, "100nF", "C_0805", "C49678"),
+        ("C18", p3v3_mcu, "100nF", "C_0805", "C49678"),
+        ("C19", p3v3_mcu, "100nF", "C_0805", "C49678"),
+        ("C20", p3v3_mcu, "100nF", "C_0805", "C49678"),
         ("C21", p3v3_mcu_a, "1uF_25V", "C_0805", "C28323"),
-        ("C22", p3v3_mcu_a, "100nF_50V", "C_0805", "C49678"),
+        ("C22", p3v3_mcu_a, "100nF", "C_0805", "C49678"),
     ):
         cc = _passive(cref, "C", val_c, cfp, lcsc=clcsc)
         cc[1] += net_c
@@ -557,8 +676,11 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     u10["6"] += n("FLASH_SCK")
     u10["7"] += n("FLASH_HOLD_N")
     u10["8"] += p3v3_main
+    c_u10 = _passive("C38", "C", "100nF", "C_0805", lcsc="C49678")
+    c_u10[1] += p3v3_main
+    c_u10[2] += gnd
 
-    # 7. Wireless Co-Processor (ESP32-C6-MINI-1, official 53-pin LGA) + fail-safe power bias + factory test pads
+    # 7. Unified Web-UI & Wireless Co-Processor (ESP32-S3-MINI-1-N8, 65-pin LGA, native USB OTG + SPI2 FSPI IOMUX)
     q_esp = _make_part(
         "Q3",
         "AO3401A_LOAD_SW",
@@ -578,44 +700,71 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     r_esp_en = _passive("R30", "R", "10k", "R_0805")
     r_esp_en[1] += n("ESP_EN")
     r_esp_en[2] += p3v3_esp
-    c_esp_en = _passive("C30", "C", "100nF_50V", "C_0805")
+    c_esp_en = _passive("C30", "C", "100nF", "C_0805")
     c_esp_en[1] += n("ESP_EN")
     c_esp_en[2] += gnd
+    # Local Wi-Fi TX bulk + RF decoupling right at U2 Pin 3 (P3V3_ESP) to prevent RF calibration brownouts
+    c_esp_bulk = _passive("C31", "C", "22uF_16V", "C_0805")
+    c_esp_bulk[1] += p3v3_esp
+    c_esp_bulk[2] += gnd
+    c_esp_hf = _passive("C32", "C", "100nF", "C_0805", lcsc="C49678")
+    c_esp_hf[1] += p3v3_esp
+    c_esp_hf[2] += gnd
+    # Explicit strapping pull-up on IO0 (Pin 4, SPI boot = HIGH, USB/UART download = LOW)
+    r_esp_boot = _passive("R58", "R", "10k", "R_0805")
+    r_esp_boot[1] += n("ESP_BOOT_N")
+    r_esp_boot[2] += p3v3_esp
 
-    esp_gnd_pins = [1, 2, 11, 14, *range(36, 54)]
+    # Open-drain isolation buffer (Q12 2N7002) for ESP32-S3 -> STM32 MCU_NRST:
+    # Prevents unpowered U2 ESD diodes from clamping MCU_NRST low when P3V3_ESP=0V!
+    q_nrst = _nmos_bss138("Q12")
+    q_nrst["1"] += n("ESP_MCU_NRST_DRV")
+    q_nrst["2"] += gnd
+    q_nrst["3"] += n("MCU_NRST")
+    r_nrst_drv_pd = _passive("R57", "R", "100k", "R_0805")
+    r_nrst_drv_pd[1] += n("ESP_MCU_NRST_DRV")
+    r_nrst_drv_pd[2] += gnd
+    r_boot0_ser = _passive("R56", "R", "1k", "R_0805")
+    r_boot0_ser[1] += n("ESP_MCU_BOOT0")
+    r_boot0_ser[2] += n("MCU_BOOT0")
+
+    # ESP32-S3-MINI-1 Datasheet v1.7 (65-pin LGA; GND = 1,2,42,43,46..65; USB OTG = 23/24; FSPI IOMUX = 14..17)
+    esp_gnd_pins = [1, 2, 42, 43, *range(46, 66)]
     esp_pin_defs: list[tuple[int | str, str, PinTypes]] = [
         (3, "3V3", PinTypes.PWRIN),
-        (5, "IO2_IRQ", PinTypes.OUTPUT),
-        (8, "EN", PinTypes.INPUT),
-        (9, "IO4_SCK", PinTypes.INPUT),
-        (10, "IO5_MISO", PinTypes.OUTPUT),
-        (15, "IO6_MOSI", PinTypes.INPUT),
-        (16, "IO7_CS", PinTypes.INPUT),
-        (17, "IO12_USB_DM", PinTypes.BIDIR),
-        (18, "IO13_USB_DP", PinTypes.BIDIR),
-        (19, "IO14_U1_BOOT0", PinTypes.OUTPUT),
-        (20, "IO15_U1_NRST", PinTypes.BIDIR),
-        (23, "IO9_BOOT", PinTypes.INPUT),
-        (30, "RXD0", PinTypes.INPUT),
-        (31, "TXD0", PinTypes.OUTPUT),
+        (4, "IO0_BOOT", PinTypes.INPUT),
+        (8, "IO4_IRQ", PinTypes.OUTPUT),
+        (9, "IO5_HANDSHAKE", PinTypes.BIDIR),
+        (10, "IO6_U1_BOOT0", PinTypes.OUTPUT),
+        (11, "IO7_U1_NRST", PinTypes.OUTPUT),
+        (14, "IO10_FSPICS0", PinTypes.INPUT),
+        (15, "IO11_FSPID_MOSI", PinTypes.INPUT),
+        (16, "IO12_FSPICLK", PinTypes.INPUT),
+        (17, "IO13_FSPIQ_MISO", PinTypes.OUTPUT),
+        (23, "IO19_USB_DM", PinTypes.BIDIR),
+        (24, "IO20_USB_DP", PinTypes.BIDIR),
+        (39, "TXD0", PinTypes.OUTPUT),
+        (40, "RXD0", PinTypes.INPUT),
+        (45, "EN", PinTypes.INPUT),
     ] + [(gp, f"GND_{gp}", PinTypes.PWRIN) for gp in esp_gnd_pins]
     u2 = _bom_part(spec, "U2", esp_pin_defs)
     for gp in esp_gnd_pins:
         u2[str(gp)] += gnd
     u2["3"] += p3v3_esp
-    u2["8"] += n("ESP_EN")
-    u2["9"] += n("ESP_SPI_SCK")
-    u2["10"] += n("ESP_SPI_MISO")
+    u2["4"] += n("ESP_BOOT_N")
+    u2["8"] += n("ESP_IRQ")
+    u2["9"] += n("ESP_HANDSHAKE")
+    u2["10"] += n("ESP_MCU_BOOT0")
+    u2["11"] += n("ESP_MCU_NRST_DRV")
+    u2["14"] += n("ESP_SPI_NSS")
     u2["15"] += n("ESP_SPI_MOSI")
-    u2["16"] += n("ESP_SPI_NSS")
-    u2["17"] += n("ESP_USB_DM")
-    u2["18"] += n("ESP_USB_DP")
-    u2["19"] += n("MCU_BOOT0")
-    u2["20"] += n("MCU_NRST")
-    u2["23"] += n("ESP_BOOT_N")
-    u2["5"] += n("ESP_IRQ")
-    u2["30"] += n("ESP_UART_TX")
-    u2["31"] += n("ESP_UART_RX")
+    u2["16"] += n("ESP_SPI_SCK")
+    u2["17"] += n("ESP_SPI_MISO")
+    u2["23"] += n("ESP_USB_DM")
+    u2["24"] += n("ESP_USB_DP")
+    u2["39"] += n("ESP_UART_RX")
+    u2["40"] += n("ESP_UART_TX")
+    u2["45"] += n("ESP_EN")
 
     # 8. 3x CAN-FD SIC Transceivers (NXP TJA1462AT/0Z, 8 Mbps, SOIC-8) + PESD2CAN ESD Protection (D10-D12)
     can_pin_defs = [
@@ -872,7 +1021,13 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     r_ign_bot[2] += gnd
     _bat54s_clamp("D15", n("ADC_PIN1_IGN"), p3v3_mcu_a, gnd)
 
-    # 10. K-Line (U7) + Switchable 510 Ohm ISO 9141 Pull-Up + L-Line (U8) — NXP TJA1027T/20/1J
+    # Per-IC 100nF decoupling for CAN-FD transceivers U3-U5 & LAN8742AI U6
+    for cref, net_p in (("C34", p5v), ("C35", p5v), ("C36", p5v), ("C37", p3v3_eth_a)):
+        cc_ic = _passive(cref, "C", "100nF", "C_0805", lcsc="C49678")
+        cc_ic[1] += net_p
+        cc_ic[2] += gnd
+
+    # 10. K-Line (U7) + High-Side -60V Switchable 510 Ohm ISO 9141 Pull-Up + L-Line (U8) — NXP TJA1027T/20/1J
     lin_pins = [
         (1, "RXD", PinTypes.OUTPUT),
         (2, "SLP_N", PinTypes.INPUT),
@@ -890,15 +1045,39 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     u7["5"] += gnd
     u7["6"] += j1["7"]
     u7["7"] += vbat_prot
+    # TJA1027 RXD is open-drain (NXP TJA1027 Rev 3 Table 3) -> mandatory 4.7k pull-up to P3V3_MCU!
+    r_kline_rx_pu = _passive("R64", "R", "4.7k", "R_0805")
+    r_kline_rx_pu[1] += p3v3_mcu
+    r_kline_rx_pu[2] += n("KLINE_RX")
 
-    # Switchable 510 Ohm ISO 9141/KWP2000 K-Line pull-up (Q8 BSS138 + R44 510R)
+    # High-side -60V P-MOSFET (Q13 SI2309 + DZ2 12V Vgs clamp + Q8 2N7002 level-shifter) + 0.25W 1206 510R pull-up:
+    # Eliminates low-side shunt smoke hazard & gives 0 nA K-Line leakage in EV sleep!
+    q_kpu_hs = _pmos_si2309("Q13")
+    q_kpu_hs["2"] += vbat_prot
+    q_kpu_hs["3"] += n("KLINE_PU_HS")
+    q_kpu_hs["1"] += n("Q13_KPU_G")
+    r_q13_pu = _passive("R59", "R", "47k", "R_0805")
+    r_q13_pu[1] += vbat_prot
+    r_q13_pu[2] += n("Q13_KPU_G")
+    dz_q13 = _zener_12v("DZ2")
+    dz_q13["1"] += vbat_prot
+    dz_q13["2"] += n("Q13_KPU_G")
     q_kpu = _nmos_bss138("Q8")
     q_kpu["1"] += n("KLINE_PULLUP_EN")
     q_kpu["2"] += gnd
-    r_kpu = _passive("R44", "R", "510", "R_0805")
-    r_kpu[1] += vbat_prot
-    r_kpu[2] += n("KLINE_PU_SW")
-    q_kpu["3"] += n("KLINE_PU_SW")
+    r_q8_pd = _passive("R60", "R", "100k", "R_0805")
+    r_q8_pd[1] += n("KLINE_PULLUP_EN")
+    r_q8_pd[2] += gnd
+    r_q13_drv = _passive("R61", "R", "10k", "R_0805")
+    r_q13_drv[1] += q_kpu["3"]
+    r_q13_drv[2] += n("Q13_KPU_G")
+    # Parallel 2x 1k 1206 (0.25W each = 500 Ohm / 0.50W continuous, JLCPCB Basic C4410) survives a dead-shorted 14.4V K-Line!
+    r_kpu_a = _passive("R44A", "R", "1k", "R_1206", lcsc="C4410")
+    r_kpu_a[1] += n("KLINE_PU_HS")
+    r_kpu_a[2] += n("KLINE_PU_SW")
+    r_kpu_b = _passive("R44B", "R", "1k", "R_1206", lcsc="C4410")
+    r_kpu_b[1] += n("KLINE_PU_HS")
+    r_kpu_b[2] += n("KLINE_PU_SW")
     d_kpu = _diode_1n4148w("D16")
     d_kpu["2"] += n("KLINE_PU_SW")
     d_kpu["1"] += j1["7"]
@@ -910,8 +1089,11 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     u8["5"] += gnd
     u8["6"] += j1["15"]
     u8["7"] += vbat_prot
+    r_lline_rx_pu = _passive("R65", "R", "4.7k", "R_0805")
+    r_lline_rx_pu[1] += p3v3_mcu
+    r_lline_rx_pu[2] += n("LLINE_RX")
 
-    # 11. GM Single-Wire CAN (onsemi NCV7356D1R2G) + FDCAN3 Dual SPDT Switch (TS3A24157)
+    # 11. GM Single-Wire CAN (onsemi NCV7356D1R2G) + FDCAN3 Dual SPDT Switch (TS3A24159)
     u9 = _bom_part(
         spec,
         "U9",
@@ -933,6 +1115,10 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     u9["5"] += vbat_prot
     u9["7"] += n("SWCAN_BUS")
     u9["8"] += gnd
+    # NCV7356 RXD is open-drain -> mandatory 4.7k pull-up to P3V3_MCU!
+    r_swcan_rx_pu = _passive("R66", "R", "4.7k", "R_0805")
+    r_swcan_rx_pu[1] += p3v3_mcu
+    r_swcan_rx_pu[2] += n("SWCAN_RX")
     r_swl = _passive("R16", "R", "9.1k", "R_0805")
     r_swl[1] += u9["6"]
     r_swl[2] += gnd
@@ -964,24 +1150,130 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     u13["7"] += n("CAN3_MUX_TX")
     u13["10"] += n("SWCAN_TX")
 
-    # 12. Safe Isolated SAE J1850 PWM/VPW Front-End (NO 35V LM78L08! Buffered MOSFET TX + Clamped RX Divider)
-    q_j18 = _nmos_bss138("Q9")
-    q_j18["1"] += n("J1850_TX_DRV")
-    q_j18["2"] += gnd
-    r_j18_drv = _passive("R18", "R", "1k", "R_0805")
-    r_j18_drv[1] += q_j18["3"]
+    # 12. Full Active SAE J1850 VPW (~7.5V high-side) & PWM (~4.6V high-side / 0.1V low-side) + Clamped RX Divider
+    #     - PWM High-Side on Pin 2 (PE11 J1850_TX_DRV): Q9 level-shifts -> Q18 AO3401A (S=P5V_MAIN) -> D19 B5819W -> R18 100R -> J1.2
+    #     - PWM Low-Side  on Pin 10 (PE12 J1850_MODE_PWM): Q10 2N7002 -> R77 100R -> J1.10
+    #     - VPW High-Side on Pin 2 (PD11 J1850_TX_VPW): Q21 -> Q19 SI2309 (-60V, 0 nA EV sleep) -> Q20 MMBT5551 (160V NPN, 9.1V DZ4) -> D20 B5819W -> R71 75R -> J1.2
+    #     - RX Divider on Pin 2 (PE9 J1850_RX_CAP): 10k/22k (0.688x) + BAT54S clamp D17 -> valid STM32 VIH/VIL for both 4.5V PWM and 7.5V VPW!
+    q_j18_pwm = _nmos_bss138("Q9")
+    q_j18_pwm["1"] += n("J1850_TX_DRV")
+    q_j18_pwm["2"] += gnd
+    q_j18_pwm["3"] += n("J1850_PWM_G")
+    r_j18_pwm_pd = _passive("R74", "R", "100k", "R_0805")
+    r_j18_pwm_pd[1] += n("J1850_TX_DRV")
+    r_j18_pwm_pd[2] += gnd
+    q_j18_hs5 = _make_part(
+        "Q18",
+        "AO3401A",
+        "SOT-23",
+        [(1, "G", PinTypes.INPUT), (2, "S", PinTypes.PASSIVE), (3, "D", PinTypes.PASSIVE)],
+        mpn="AO3401A",
+        manufacturer="AOS",
+        lcsc="C15127",
+        height_mm=1.15,
+    )
+    q_j18_hs5["1"] += n("J1850_PWM_G")
+    q_j18_hs5["2"] += p5v
+    q_j18_hs5["3"] += n("J1850_PWM_OUT")
+    r_j18_hs5_pu = _passive("R75", "R", "10k", "R_0805")
+    r_j18_hs5_pu[1] += p5v
+    r_j18_hs5_pu[2] += n("J1850_PWM_G")
+    d_j18_pwm = _make_part(
+        "D19",
+        "B5819W",
+        "SOD-123",
+        [(1, "K", PinTypes.PASSIVE), (2, "A", PinTypes.PASSIVE)],
+        mpn="B5819W SL",
+        manufacturer="Changjiang Electronics",
+        lcsc="C8598",
+        height_mm=1.15,
+    )
+    d_j18_pwm["2"] += n("J1850_PWM_OUT")
+    d_j18_pwm["1"] += n("J1850_PWM_D")
+    r_j18_drv = _passive("R18", "R", "100", "R_0805")
+    r_j18_drv[1] += n("J1850_PWM_D")
     r_j18_drv[2] += j1["2"]
-    r_j18_rx_top = _passive("R17", "R", "100k", "R_0805")
-    r_j18_rx_bot = _passive("R19", "R", "10k", "R_0805")
+
+    q_j18_vpw_drv = _nmos_bss138("Q21")
+    q_j18_vpw_drv["1"] += n("J1850_TX_VPW")
+    q_j18_vpw_drv["2"] += gnd
+    r_j18_vpw_pd = _passive("R78", "R", "100k", "R_0805")
+    r_j18_vpw_pd[1] += n("J1850_TX_VPW")
+    r_j18_vpw_pd[2] += gnd
+    r_j18_vpw_g = _passive("R79", "R", "10k", "R_0805")
+    r_j18_vpw_g[1] += q_j18_vpw_drv["3"]
+    r_j18_vpw_g[2] += n("J1850_VPW_G")
+    q_j18_vpw_hs = _pmos_si2309("Q19")
+    q_j18_vpw_hs["1"] += n("J1850_VPW_G")
+    q_j18_vpw_hs["2"] += vbat_prot
+    q_j18_vpw_hs["3"] += n("J1850_VPW_SW")
+    r_j18_vpw_pu = _passive("R80", "R", "100k", "R_0805")
+    r_j18_vpw_pu[1] += vbat_prot
+    r_j18_vpw_pu[2] += n("J1850_VPW_G")
+    dz_j18_gs = _zener_12v("DZ5")
+    dz_j18_gs["1"] += vbat_prot
+    dz_j18_gs["2"] += n("J1850_VPW_G")
+    r_j18_vpw_zb = _passive("R81", "R", "2.2k", "R_0805")
+    r_j18_vpw_zb[1] += n("J1850_VPW_SW")
+    r_j18_vpw_zb[2] += n("J1850_VPW_B")
+    dz_j18_9v1 = _make_part(
+        "DZ4",
+        "BZT52C9V1",
+        "SOD-123",
+        [(1, "K", PinTypes.PASSIVE), (2, "A", PinTypes.PASSIVE)],
+        mpn="BZT52C9V1",
+        manufacturer="Changjiang Electronics",
+        lcsc="C2123",
+        height_mm=1.2,
+    )
+    dz_j18_9v1["1"] += n("J1850_VPW_B")
+    dz_j18_9v1["2"] += gnd
+    q_j18_vpw_ef = _make_part(
+        "Q20",
+        "MMBT5551",
+        "SOT-23",
+        [(1, "B", PinTypes.INPUT), (2, "E", PinTypes.PASSIVE), (3, "C", PinTypes.PASSIVE)],
+        mpn="MMBT5551",
+        manufacturer="Changjiang Electronics",
+        lcsc="C2145",
+        height_mm=1.15,
+    )
+    q_j18_vpw_ef["1"] += n("J1850_VPW_B")
+    q_j18_vpw_ef["3"] += n("J1850_VPW_SW")
+    q_j18_vpw_ef["2"] += n("J1850_VPW_E")
+    d_j18_vpw = _make_part(
+        "D20",
+        "B5819W",
+        "SOD-123",
+        [(1, "K", PinTypes.PASSIVE), (2, "A", PinTypes.PASSIVE)],
+        mpn="B5819W SL",
+        manufacturer="Changjiang Electronics",
+        lcsc="C8598",
+        height_mm=1.15,
+    )
+    d_j18_vpw["2"] += n("J1850_VPW_E")
+    d_j18_vpw["1"] += n("J1850_VPW_D")
+    r_j18_vpw_lim = _passive("R71", "R", "75", "R_0805")
+    r_j18_vpw_lim[1] += n("J1850_VPW_D")
+    r_j18_vpw_lim[2] += j1["2"]
+
+    r_j18_rx_top = _passive("R17", "R", "10k", "R_0805")
+    r_j18_rx_bot = _passive("R19", "R", "22k", "R_0805")
     r_j18_rx_top[1] += j1["2"]
     r_j18_rx_top[2] += n("J1850_RX_CAP")
     r_j18_rx_bot[1] += n("J1850_RX_CAP")
     r_j18_rx_bot[2] += gnd
     _bat54s_clamp("D17", n("J1850_RX_CAP"), p3v3_mcu, gnd)
+
     q_j18_n = _nmos_bss138("Q10")
     q_j18_n["1"] += n("J1850_MODE_PWM")
     q_j18_n["2"] += gnd
-    q_j18_n["3"] += j1["10"]
+    r_j18_n_pd = _passive("R76", "R", "100k", "R_0805")
+    r_j18_n_pd[1] += n("J1850_MODE_PWM")
+    r_j18_n_pd[2] += gnd
+    r_j18_n_lim = _passive("R77", "R", "100", "R_0805")
+    r_j18_n_lim[1] += q_j18_n["3"]
+    r_j18_n_lim[2] += j1["10"]
 
     # MCU Support: NRST RC, BOOT0/BOOT1 pull-downs, NTC board temp, Wake button, SWD header J3
     r_nrst = _passive("R24", "R", "10k", "R_0805")
@@ -1008,6 +1300,35 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     r_btn[2] += n("BTN_WAKE_N")
     sw1[1] += n("BTN_WAKE_N")
     sw1[2] += gnd
+    # Q11 (DOIP_ACT_5V_EN) gate pull-down prevents J1 Pin 8 glitches while STM32 is in reset/Hi-Z
+    r_doip_en_pd = _passive("R67", "R", "100k", "R_0805")
+    r_doip_en_pd[1] += n("DOIP_ACT_5V_EN")
+    r_doip_en_pd[2] += gnd
+    # Tag-Connect TC2030-IDC-NL 6-pin SWD pogo-pad footprint (J3, $0 BOM, full STM32 debug/recovery access!)
+    j3 = _make_part(
+        "J3",
+        "TC2030_SWD",
+        "Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical",
+        [
+            (1, "VCC", PinTypes.PWRIN),
+            (2, "SWDIO", PinTypes.BIDIR),
+            (3, "NRST", PinTypes.INPUT),
+            (4, "SWCLK", PinTypes.INPUT),
+            (5, "GND", PinTypes.PWRIN),
+            (6, "SWO", PinTypes.INPUT),
+        ],
+        value="TC2030-IDC-NL",
+        mpn="TC2030-IDC-NL",
+        manufacturer="Tag-Connect",
+        lcsc="PCB_PAD",
+        height_mm=0.05,
+    )
+    j3["1"] += p3v3_mcu
+    j3["2"] += n("SWDIO")
+    j3["3"] += n("MCU_NRST")
+    j3["4"] += n("SWCLK")
+    j3["5"] += gnd
+    j3["6"] += n("SWO")
 
     # 13. Real 16-Pad Flush USB-C Receptacle (J2) + VBUS OR-ing (D7) + USBLC6 ESD (D8) + FSUSB42MUX 2:1 USB Switch (U15)
     j2 = _bom_part(
@@ -1095,8 +1416,8 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     d_usb_esd["5"] += vbus_5v
 
     # onsemi FSUSB42MUX 480 Mbps USB 2.0 2:1 Switch (U15, MSOP-10, C11355):
-    # SEL=LOW (default via R47 100k PD when U1 is blank/reset) -> J2 routes to U2 ESP32-C6 native USB-Serial/JTAG!
-    # SEL=HIGH (driven by U1 PE1) -> J2 routes directly to U1 STM32H735 USB OTG FS for deterministic wired J2534!
+    # SEL=LOW (default via R47 100k PD) -> J2 routes to U2 ESP32-S3 native USB OTG (Zero-App Web-UI + 1-cable flashing)!
+    # SEL=HIGH (driven by U1 PE1) -> J2 routes directly to U1 STM32H723/H733 USB OTG FS for deterministic wired J2534!
     u15 = _bom_part(
         spec,
         "U15",
@@ -1126,6 +1447,9 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     r_usbmux_pd = _passive("R47", "R", "100k", "R_0805")
     r_usbmux_pd[1] += n("USB_MUX_SEL")
     r_usbmux_pd[2] += gnd
+    c_u15 = _passive("C39", "C", "100nF", "C_0805", lcsc="C49678")
+    c_u15[1] += p3v3_main
+    c_u15[2] += gnd
 
     # 14. 2x Addressable RGB LEDs (SK6805-EC20) on 4.3V diode-dropped rail (D13 -> VIH=3.01V < 3.3V!) + Piezo Buzzer
     d_led_drop = _diode_1n4148w("D13")
@@ -1171,13 +1495,27 @@ def build_circuit(spec: dict) -> dict[str, Net]:
     led2["1"] += p4v3_led
     led2["3"] += gnd
     led2["4"] += n("LED_RGB_D2")
-    c_rgb = _passive("C10", "C", "100nF_50V", "C_0805")
+    c_rgb = _passive("C10", "C", "100nF", "C_0805")
     c_rgb[1] += p4v3_led
     c_rgb[2] += gnd
 
-    bz1 = _passive("BZ1", "PIEZO_BUZZER", "MLT-5020_4kHz", "Buzzer_5x5mm", lcsc="C94598")
-    bz1[1] += n("BUZZER_PWM")
-    bz1[2] += gnd
+    # MLT-5020 is an electromagnetic 12-Ohm / 100mA coil buzzer -> MUST use low-side MOSFET Q16 + flyback D18 + 33R limit!
+    q_bz = _nmos_bss138("Q16")
+    q_bz["1"] += n("BUZZER_PWM")
+    q_bz["2"] += gnd
+    q_bz["3"] += n("BZ1_NEG")
+    r_bz_pd = _passive("R62", "R", "100k", "R_0805")
+    r_bz_pd[1] += n("BUZZER_PWM")
+    r_bz_pd[2] += gnd
+    r_bz_lim = _passive("R63", "R", "33R_0805", "R_0805", lcsc="C25307")
+    r_bz_lim[1] += p3v3_main
+    r_bz_lim[2] += n("BZ1_POS")
+    d_bz_fb = _diode_1n4148w("D18")
+    d_bz_fb["1"] += n("BZ1_POS")
+    d_bz_fb["2"] += n("BZ1_NEG")
+    bz1 = _passive("BZ1", "MAG_BUZZER", "MLT-5020_4kHz", "Buzzer_5x5mm", lcsc="C94598")
+    bz1[1] += n("BZ1_POS")
+    bz1[2] += n("BZ1_NEG")
 
     return n.map  # type: ignore[attr-defined]
 

@@ -116,12 +116,38 @@ def test_netlist_polarity_chirality_and_protocol_wiring() -> None:
     assert "U13.5" in nets["CAN3_MUX_RX"] and "U13.7" in nets["CAN3_MUX_TX"]
     assert "U13.2" in nets["SWCAN_RX"] and "U13.10" in nets["SWCAN_TX"]
 
-    # Real 16-pad USB-C (TYPE-C-31-M-12) 5.1k CC pull-downs + U15 FSUSB42MUX 2:1 USB switch (SEL=0 -> U2 ESP32, SEL=1 -> U1 STM32)
+    # Real 16-pad USB-C (TYPE-C-31-M-12) 5.1k CC pull-downs + U15 FSUSB42MUX 2:1 USB switch (SEL=0 -> U2 ESP32-S3, SEL=1 -> U1 STM32)
     assert "R20.2" in nets["GND"] and "R21.2" in nets["GND"]
     assert "J2.A6" in nets["USB_CONN_DP"] and "J2.B6" in nets["USB_CONN_DP"]
     assert "J2.A7" in nets["USB_CONN_DM"] and "J2.B7" in nets["USB_CONN_DM"]
     assert "U15.3" in nets["USB_CONN_DP"] and "U15.4" in nets["USB_CONN_DM"]
     assert "U15.7" in nets["ESP_USB_DP"] and "U15.6" in nets["ESP_USB_DM"]
-    assert "U2.18" in nets["ESP_USB_DP"] and "U2.17" in nets["ESP_USB_DM"]
+    assert "U2.24" in nets["ESP_USB_DP"] and "U2.23" in nets["ESP_USB_DM"]
     assert "U15.9" in nets["USB_FS_DP"] and "U15.8" in nets["USB_FS_DM"]
     assert "U15.2" in nets["USB_MUX_SEL"] and "R47.1" in nets["USB_MUX_SEL"] and "R47.2" in nets["GND"]
+
+    # ESP32-S3 native SPI2 (FSPI) IOMUX + 2-pin hardware handshake + open-drain NRST buffer (Q12)
+    assert "U2.14" in nets["ESP_SPI_NSS"] and "U2.15" in nets["ESP_SPI_MOSI"]
+    assert "U2.16" in nets["ESP_SPI_SCK"] and "U2.17" in nets["ESP_SPI_MISO"]
+    assert "U2.8" in nets["ESP_IRQ"] and "U2.9" in nets["ESP_HANDSHAKE"]
+    assert "Q12.3" in nets["MCU_NRST"] and "U2.20" not in nets["MCU_NRST"], "ESP32 must NOT wire directly to MCU_NRST!"
+
+    # J3 Tag-Connect TC2030 SWD debug access (SWDIO, SWCLK, SWO, NRST, VTREF, GND)
+    assert "J3.2" in nets["SWDIO"] and "U1.72" in nets["SWDIO"]
+    assert "J3.4" in nets["SWCLK"] and "U1.76" in nets["SWCLK"]
+    assert "J3.6" in nets["SWO"] and "U1.89" in nets["SWO"]
+    assert "J3.3" in nets["MCU_NRST"] and "J3.1" in nets["P3V3_MCU"] and "J3.5" in nets["GND"]
+
+    # Open-drain RX pull-ups (R64 KLINE_RX, R65 LLINE_RX, R66 SWCAN_RX) & Q11 gate pull-down (R67)
+    assert "R64.2" in nets["KLINE_RX"] and "R64.1" in nets["P3V3_MCU"]
+    assert "R65.2" in nets["LLINE_RX"] and "R65.1" in nets["P3V3_MCU"]
+    assert "R66.2" in nets["SWCAN_RX"] and "R66.1" in nets["P3V3_MCU"]
+    assert "R67.1" in nets["DOIP_ACT_5V_EN"] and "R67.2" in nets["GND"]
+
+    # High-side VBAT divider (Q17), high-side K-Line 2x1k=500R/0.5W (Q13/R44A/R44B), P3V3 ideal-OR (Q14/Q15 gated by P3V3_MAIN_EN), BZ1 driver (Q16/D18), and active J1850 VPW/PWM TX (Q18-Q21)
+    assert "Q17.2" in nets["VBAT_PROT"] and "Q13.2" in nets["VBAT_PROT"] and "Q19.2" in nets["VBAT_PROT"]
+    assert "R44A.1" in nets["KLINE_PU_HS"] and "R44B.1" in nets["KLINE_PU_HS"]
+    assert "Q14.2" in nets["P3V3_MCU"] and "Q14.3" in nets["P3V3_MAIN"] and "R54.1" in nets["P3V3_MAIN_EN"]
+    assert "Q18.2" in nets["P5V_MAIN"] and "Q21.1" in nets["J1850_TX_VPW"] and "FEPS_18V_EN" not in nets
+    assert "Q16.1" in nets["BUZZER_PWM"] and "BZ1.1" not in nets["BUZZER_PWM"] and "BZ1.2" not in nets["BUZZER_PWM"]
+    assert "D18.1" in nets["BZ1_POS"] and "D18.2" in nets["BZ1_NEG"]

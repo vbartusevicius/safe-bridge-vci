@@ -59,41 +59,41 @@ def test_is_inside_probes_for_j1962_crevice_usbc_leds_button_and_blind_bosses() 
     top = _load_step("top_shell")
     visor = _load_step("orange_visor")
 
-    # 0. 360-deg OBD2-Shop 110169 retention crevice capture (1.56 mm collar inside 1.70 mm groove at X = -31.65 mm):
-    assert bot.isInside(cq.Vector(-31.65, 0.0, 2.7)), "Bottom collar misses 110169 bottom retention crevice!"
-    assert bot.isInside(cq.Vector(-31.65, 18.0, 8.5)), "Bottom collar misses 110169 side retention crevice!"
-    assert top.isInside(cq.Vector(-31.65, 0.0, 18.9)), "Top collar misses 110169 top retention crevice!"
-    assert top.isInside(cq.Vector(-31.65, 18.5, 15.0)), "Top collar misses 110169 upper side retention crevice!"
-    assert not bot.isInside(cq.Vector(-31.65, 0.0, 8.5)), "Crevice bore blocked in bottom_shell!"
-    assert not top.isInside(cq.Vector(-31.65, 0.0, 15.0)), "Crevice bore blocked in top_shell!"
+    # 0. 360-deg OBD2-Shop 110169 retention crevice capture (1.56 mm collar inside 1.70 mm groove at X = -36.65 mm):
+    assert bot.isInside(cq.Vector(-36.65, 0.0, 2.7)), "Bottom collar misses 110169 bottom retention crevice!"
+    assert bot.isInside(cq.Vector(-36.65, 18.0, 8.5)), "Bottom collar misses 110169 side retention crevice!"
+    assert top.isInside(cq.Vector(-36.65, 0.0, 18.9)), "Top collar misses 110169 top retention crevice!"
+    assert top.isInside(cq.Vector(-36.65, 18.5, 15.0)), "Top collar misses 110169 upper side retention crevice!"
+    assert not bot.isInside(cq.Vector(-36.65, 0.0, 8.5)), "Crevice bore blocked in bottom_shell!"
+    assert not top.isInside(cq.Vector(-36.65, 0.0, 15.0)), "Crevice bore blocked in top_shell!"
 
-    # 1. Flush rounded pill-shaped USB-C cutout on +X rear wall (X=29.2, Y=-9.0, Z_mid=7.10 mm, 10.0 x 4.0 mm):
-    assert not bot.isInside(cq.Vector(29.2, -9.0, 7.10)), "USB-C aperture center is blocked!"
-    assert bot.isInside(cq.Vector(29.2, -9.0 + 4.8, 7.10 + 1.8)), "USB-C cutout corners are not rounded (pill profile)!"
-    assert bot.isInside(cq.Vector(29.2, 0.0, 7.5)), "Rear +X wall missing adjacent to USB-C!"
+    # 1. Flush rounded pill-shaped USB-C cutout on +X rear wall (X=34.2, Y=-9.0, Z_mid=7.10 mm, 10.0 x 4.0 mm):
+    assert not bot.isInside(cq.Vector(34.2, -9.0, 7.10)), "USB-C aperture center is blocked!"
+    assert bot.isInside(cq.Vector(34.2, -9.0 + 4.8, 7.10 + 1.8)), "USB-C cutout corners are not rounded (pill profile)!"
+    assert bot.isInside(cq.Vector(34.2, 0.0, 7.5)), "Rear +X wall missing adjacent to USB-C!"
 
-    # 2. C-shaped living-hinge button spring over SW1 (24.4, -0.5, flush on Z=21.40 mm Matte White deck):
-    assert top.isInside(cq.Vector(24.4, -0.5, 21.1)), "SW1 finger bump missing!"
-    assert top.isInside(cq.Vector(24.4, -0.5, 11.0)), "SW1 descending plunger missing!"
-    assert not top.isInside(cq.Vector(24.4, -0.5, 6.7)), "SW1 plunger hits switch actuator!"
-    assert not top.isInside(cq.Vector(26.9, -0.5, 20.5)), "SW1 C-spring slot is fused!"
-    assert top.isInside(cq.Vector(20.1, -0.5, 20.5)), "SW1 cantilever root bridge is broken!"
+    # 2. C-shaped living-hinge button spring over SW1 (29.4, -0.5, flush on Z=21.40 mm Matte White deck):
+    assert top.isInside(cq.Vector(29.4, -0.5, 21.1)), "SW1 finger bump missing!"
+    assert top.isInside(cq.Vector(29.4, -0.5, 11.0)), "SW1 descending plunger missing!"
+    assert not top.isInside(cq.Vector(29.4, -0.5, 6.7)), "SW1 plunger hits switch actuator!"
+    assert not top.isInside(cq.Vector(31.9, -0.5, 20.5)), "SW1 C-spring slot is fused!"
+    assert top.isInside(cq.Vector(25.1, -0.5, 20.5)), "SW1 cantilever root bridge is broken!"
     strain = 3.0 * 0.80 * 0.35 / (2.0 * 4.5**2)
     assert strain <= 0.025, f"SW1 cantilever bending strain {strain:.4f} exceeds 2.5%"
 
     # 3. 2x Matte White RGB LED baffle tubes + 0.45 mm sealed white shine-through diffuser skin at Z=21.40 mm
     for ly in (11.0, 5.5):
-        assert not top.isInside(cq.Vector(24.4, ly, 11.0)), f"LED light bore at Y={ly} blocked!"
-        assert top.isInside(cq.Vector(24.4 + 1.6, ly, 11.0)), f"LED baffle wall at Y={ly} missing!"
-        assert top.isInside(cq.Vector(24.4, ly, 21.2)), f"LED 0.45 mm white diffuser skin at Y={ly} pierced!"
-        assert not visor.isInside(cq.Vector(24.4, ly, 21.2)), f"Orange visor covers LED white diffuser at Y={ly}!"
+        assert not top.isInside(cq.Vector(29.4, ly, 11.0)), f"LED light bore at Y={ly} blocked!"
+        assert top.isInside(cq.Vector(29.4 + 1.6, ly, 11.0)), f"LED baffle wall at Y={ly} missing!"
+        assert top.isInside(cq.Vector(29.4, ly, 21.2)), f"LED 0.45 mm white diffuser skin at Y={ly} pierced!"
+        assert not visor.isInside(cq.Vector(29.4, ly, 21.2)), f"Orange visor covers LED white diffuser at Y={ly}!"
 
-    # 4. Sealed blind 1.0 mm acoustic diaphragm over BZ1 (13.0, -7.5) — ZERO open dust-admitting top grills!
-    assert not top.isInside(cq.Vector(13.0, -7.5, 19.6)), "BZ1 internal acoustic thinning recess missing!"
-    assert top.isInside(cq.Vector(13.0, -7.5, 20.8)), "Roof pierced above BZ1 — top shell must stay sealed!"
+    # 4. Sealed blind 1.0 mm acoustic diaphragm over BZ1 (16.0, -7.5) — ZERO open dust-admitting top grills!
+    assert not top.isInside(cq.Vector(16.0, -7.5, 19.6)), "BZ1 internal acoustic thinning recess missing!"
+    assert top.isInside(cq.Vector(16.0, -7.5, 20.8)), "Roof pierced above BZ1 — top shell must stay sealed!"
 
     # 5. Real non-vacuous blind M2.5 bore probes INSIDE top_shell boss (Z=11.0 mm) & solid roof (Z=19.2 mm)
-    for bx, by in ((-24.5, -17.0), (-24.5, 17.0), (24.5, -17.0), (24.5, 17.0)):
+    for bx, by in ((-29.5, -17.0), (-29.5, 17.0), (29.5, -17.0), (29.5, 17.0)):
         assert not top.isInside(cq.Vector(bx, by, 11.0)), f"Blind bore missing inside top_shell boss at ({bx},{by},11.0)!"
         assert top.isInside(cq.Vector(bx + 1.8, by, 11.0)), f"Top boss wall missing at ({bx},{by},11.0)!"
         assert top.isInside(cq.Vector(bx, by, 19.2)), f"Blind bore pierced top roof at ({bx},{by})!"

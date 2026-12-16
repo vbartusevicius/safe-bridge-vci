@@ -7,8 +7,8 @@ product:
 
 mechanical:
   enclosure_mm:
-    length_incl_shroud: 78.9
-    body_length: 62.7
+    length_incl_shroud: 88.9
+    body_length: 72.7
     j1962_shroud_protrusion: 16.2
     width: 46.8
     height: 21.4
@@ -17,16 +17,16 @@ mechanical:
     pcb_x_clearance_per_side: 0.2
     material: "3-Part Multi-Color: Night Graphite Base (PA12-FR/PETG-CF) + Matte White Optical Core (0.45 mm RGB diffuser) + 1.05 mm Glued Signal Orange U-Visor (#F05A1A)"
     pcb_mounting_hole_dia: 2.7
-    pcb_mounting_pitch_x: 49.0
+    pcb_mounting_pitch_x: 59.0
     pcb_mounting_pitch_y: 34.0
   pcb_mm:
-    width: 56.0
+    width: 66.0
     height: 41.0
     thickness: 1.6
     layers: 4
     copper_outer_oz: 1.0
     copper_inner_oz: 1.0
-    surface_finish: "ENIG-RoHS (mandatory for LGA ESP32-C6-MINI, WSON-8, QFN-24 LAN8742, LQFP-100, 0.5 mm USB-C)"
+    surface_finish: "ENIG-RoHS (mandatory for LGA ESP32-S3-MINI-1, QFN-24 LAN8742, LQFP-100, 0.5 mm USB-C)"
     conformal_coating: "None (indoor automotive cabin; dry OBD-II port)"
     max_component_height_top_mm: 8.5
     max_component_height_bot_mm: 3.0
@@ -48,34 +48,34 @@ power_rails:
   VBAT_PROT: "Post reverse-polarity P-MOSFET + 5.0SMDJ24CA ISO 7637-2 TVS + polyfuse"
   P5V_MAIN: "TPS54360BDDAR 5.0 V 3.5 A buck (shutdown by MAIN_5V_BUCK_EN in EV sleep)"
   P3V3_AON: "Always-on 60 V ultra-low-Iq LDO (TPS7A1633, <5 uA Iq) feeding P3V3_MCU in sleep"
-  P3V3_MCU: "Always-coherent MCU domain (ideal-diode OR of P3V3_AON in sleep & P3V3_MAIN when active; guarantees |VDD-VDDA|<0.05V)"
-  P3V3_MAIN: "Switched 3.3 V high-current digital rail from P5V_MAIN for active peripherals (Flash, CAN VIO, PHY, MUX)"
+  P3V3_MCU: "Always-coherent MCU domain (P-MOSFET zero-drop OR of P3V3_MAIN when active + B5819W from P3V3_AON in sleep; |VDD-VDDA|<0.05V)"
+  P3V3_MAIN: "Switched 3.33 V 2 A synchronous buck rail (SY8089AAAC from P5V_MAIN) for active peripherals (ESP32-S3, Flash, CAN VIO, PHY, MUX)"
   P3V3_ETH_A: "Ferrite-filtered 3.3 V analog rail from P3V3_MAIN for LAN8742AI VDD1A/VDD2A & 49.9R terminations"
-  P3V3_ESP: "High-side load-switched 3.3 V rail for ESP32-C6-MINI-1 (0 uA in wired flash / sleep)"
+  P3V3_ESP: "High-side load-switched 3.3 V rail for ESP32-S3-MINI-1 (0 uA in wired pass-through / sleep, 22uF+100nF local bypass)"
   VBUS_5V: "USB-C 5 V host sense & isolated OR-ing rail (never back-feeds VBAT_PROT)"
-  P8V_J1850: "Switched 8.0 V LDO rail for SAE J1850 VPW TX driver"
+  J1850_FRONTEND: "Active SAE J1850 VPW (~7.5 V regulated high-side via Q19 SI2309 + Q20 MMBT5551 + DZ4 9.1V Zener, 0 nA EV sleep) + PWM (~4.6 V high-side Q18 AO3401A / 0.1 V low-side Q10) + 10k/22k BAT54S-clamped RX divider"
 
 critical_bom:
   U1:
-    role: "Real-Time Automotive Protocol MCU (550MHz Cortex-M7 + HW CRYP AES-GCM / HASH / PKA for DoIP TLS 1.3 & EU CRA)"
-    mpn: "STM32H735VGT6"
+    role: "Real-Time Automotive Protocol MCU (550MHz Cortex-M7, 1MB Flash, 564KB SRAM, 80 I/O LDO-only LQFP-100; pin-identical drop-in for STM32H733VGT6 w/ HW CRYP)"
+    mpn: "STM32H723VGT6"
     manufacturer: "STMicroelectronics"
-    lcsc: "HAND_FIT"
-    jlc_class: "ConsignOrHandFit"
-    dual_source: "DigiKey 497-STM32H735VGT6-ND | Mouser 511-STM32H735VGT6"
+    lcsc: "C730142"
+    jlc_class: "Extended"
+    dual_source: "STM32H733VGT6 (C730160, pin-for-pin HW CRYP drop-in) | DigiKey 497-STM32H723VGT6-ND | Mouser 511-STM32H723VGT6"
     package: "LQFP-100_14x14mm_P0.5mm"
     height_mm: 1.60
-    datasheet_ref: "ST DS13312 Rev 4 (ordered externally via DigiKey/Mouser; consign to JLCPCB or hot-air reflow)"
+    datasheet_ref: "ST DS13313 Rev 5 (STM32H723xE/G, 80 I/O LDO-only LQFP-100; 2,261 in stock @ LCSC C730142; STM32H733VGT6 DS13314 is 100% pin-compatible)"
   U2:
-    role: "Wi-Fi 6 + BLE 5.3 Sophisticated Web-UI & OTA Host Module (8 MB Flash, CE RED SN23C0148 / FCC 2AC7Z-ESPC6MINI1)"
-    mpn: "ESP32-C6-MINI-1-N8"
+    role: "Unified Web-UI, Wi-Fi 4 + BLE 5.0, Direct USB-C OTG (CDC-NCM) & OTA Host Module (8 MB Flash, Dual-Core LX7, CE RED / FCC 2AC7Z-ESP32S3MINI1)"
+    mpn: "ESP32-S3-MINI-1-N8"
     manufacturer: "Espressif Systems"
-    lcsc: "HAND_FIT"
-    jlc_class: "ConsignOrHandFit"
-    dual_source: "Mouser 492-ESP32-C6-MINI-1-N8 | DigiKey 1965-ESP32-C6-MINI-1-N8-ND"
-    package: "ESP32-C6-MINI-1_13.2x16.6mm"
+    lcsc: "C2913206"
+    jlc_class: "Extended"
+    dual_source: "ESP32-S3-MINI-1-N4R2 (C3013941, 4MB Flash + 2MB PSRAM, pin-identical) | Mouser 356-ESP32-S3-MINI-1N8 | DigiKey 1965-ESP32-S3-MINI-1-N8-ND"
+    package: "ESP32-S3-MINI-1_15.4x20.5mm"
     height_mm: 2.40
-    datasheet_ref: "Espressif ESP32-C6-MINI-1 Datasheet v1.5 (8 MB Flash mandatory; ordered via Mouser/DigiKey)"
+    datasheet_ref: "Espressif ESP32-S3-MINI-1 Datasheet v1.7 (65-pin LGA, 15.4x20.5x2.4 mm, same land pattern as ESP32-S2-MINI-1; 7,637 in stock @ LCSC C2913206)"
   U3:
     role: "CAN-FD SIC Transceiver Ch1 (Primary HS-CAN Pins 6/14, 8 Mbps; pin-for-pin ready for NXP TJA1482 20Mbps CAN SIC XL)"
     mpn: "TJA1462AT/0Z"
@@ -266,8 +266,18 @@ critical_bom:
     package: "USB_C_Receptacle_HRO_TYPE-C-31-M-12"
     height_mm: 3.26
     datasheet_ref: "HRO TYPE-C-31-M-12"
+  U14:
+    role: "Switched 3.33 V 2 A Synchronous Step-Down Buck (P5V_MAIN -> P3V3_MAIN, 1 MHz, ~90% eff., <0.15 W heat)"
+    mpn: "SY8089AAAC"
+    manufacturer: "Silergy Corp"
+    lcsc: "C78988"
+    jlc_class: "Extended"
+    dual_source: "Silergy SY8089AAC (C78989) | MPS MP2155 | TI TPS62162"
+    package: "SOT-23-5"
+    height_mm: 1.45
+    datasheet_ref: "Silergy AN_SY8089 Rev 0.9A (2.7-5.5V in, 2A cont / 3A peak, Vref=0.6V, R1=100k/R2=22k -> 3.327V)"
   U15:
-    role: "USB 2.0 480 Mbps 2:1 Switch (SEL=0 default -> U2 ESP32-C6 first-time USB-C flash; SEL=1 -> U1 STM32H735 wired J2534)"
+    role: "USB 2.0 480 Mbps 2:1 Switch (SEL=0 default -> U2 ESP32-S3 native USB OTG CDC-NCM Web-UI & blank flash; SEL=1 -> U1 STM32H723 wired J2534/DoIP)"
     mpn: "FSUSB42MUX"
     manufacturer: "onsemi"
     lcsc: "C11355"
@@ -278,9 +288,9 @@ critical_bom:
     datasheet_ref: "onsemi FSUSB42/D Rev 3 (MSOP-10, 720 MHz, 3.7 pF, 3.9 Ohm, -40..+85 C, LCSC C11355)"
 
 derived:
-  mcu_part: "STM32H735VGT6"
+  mcu_part: "STM32H723VGT6"
   mcu_package: "LQFP-100"
-  # Authoritative zero-conflict pinout verified against ST DS13313 Rev 5
+  # Authoritative zero-conflict pinout verified 1:1 against ST DS13313 Rev 5 (STM32H723/733VGT6 80-I/O LDO-only LQFP-100)
   mcu_pins:
     # SPI4 — Onboard Snapshot Vault (W25Q128JVSIQ, zero conflict with FDCAN3)
     1:  {port: "PE2",  net: "FLASH_SCK",        af: "AF5_SPI4_SCK",     dir: "OUT"}
@@ -330,8 +340,8 @@ derived:
     42: {port: "PE12", net: "J1850_MODE_PWM",   af: "GPIO_OUT",         dir: "OUT"}
     43: {port: "PE13", net: "LED_RGB_DIN",      af: "TIM1_CH3",         dir: "OUT"}
     44: {port: "PE14", net: "USB_VBUS_SENSE",   af: "GPIO_IN",          dir: "IN"}
-    45: {port: "PE15", net: "J1850_PWR_EN",     af: "GPIO_OUT",         dir: "OUT"}
-    # Buzzer + RMII TX + SPI2 to ESP32-C6
+    45: {port: "PE15", net: "ESP_HANDSHAKE",    af: "GPIO_BI",          dir: "BI"}
+    # Buzzer + RMII TX + SPI2 to ESP32-S3 (native FSPI IOMUX + 2-pin flow control)
     46: {port: "PB10", net: "BUZZER_PWM",       af: "AF1_TIM2_CH3",     dir: "OUT"}
     47: {port: "PB11", net: "ETH_TX_EN",        af: "AF11_ETH_TX_EN",   dir: "OUT"}
     48: {port: "VCAP", net: "MCU_VCAP1",        af: "PWR_CAP",          dir: "PWR"}
@@ -345,7 +355,7 @@ derived:
     55: {port: "PD8",  net: "RLY_K1_DOIP_OPT1", af: "GPIO_OUT",         dir: "OUT"}
     56: {port: "PD9",  net: "RLY_K2_DOIP_OPT2", af: "GPIO_OUT",         dir: "OUT"}
     57: {port: "PD10", net: "RLY_K3_DOIP_TX",   af: "GPIO_OUT",         dir: "OUT"}
-    58: {port: "PD11", net: "FEPS_18V_EN",      af: "GPIO_OUT",         dir: "OUT"}
+    58: {port: "PD11", net: "J1850_TX_VPW",     af: "GPIO_OUT",         dir: "OUT"}
     59: {port: "PD12", net: "FDCAN3_RX",        af: "AF5_FDCAN3_RX",    dir: "IN"}
     60: {port: "PD13", net: "FDCAN3_TX",        af: "AF5_FDCAN3_TX",    dir: "OUT"}
     61: {port: "PD14", net: "DOIP_ACT_5V_EN",   af: "GPIO_OUT",         dir: "OUT"}
@@ -395,5 +405,5 @@ derived:
     U15:
       part: "FSUSB42MUX (C11355, MSOP-10, 480 Mbps USB 2.0, -40..+85 C)"
       sel_net: "USB_MUX_SEL (U1 PE1 + R47 100k pull-down to GND)"
-      sel_low_default: "J2 USB-C -> U2 ESP32-C6 native USB-Serial/JTAG (Pin 17 IO12/D-, Pin 18 IO13/D+) for 1-cable blank-board flashing"
-      sel_high_active: "J2 USB-C -> U1 STM32H735 USB OTG FS (PA11/PA12) for deterministic wired J2534/D-PDU/DoIP pass-through"
+      sel_low_default: "J2 USB-C -> U2 ESP32-S3 native USB OTG FS + USB-Serial/JTAG (Pin 23 IO19/D-, Pin 24 IO20/D+) for zero-STM32-load USB CDC-NCM Web-UI & 1-cable blank flashing"
+      sel_high_active: "J2 USB-C -> U1 STM32H723 USB OTG FS (PA11/PA12) for deterministic wired J2534/D-PDU/DoIP pass-through (ESP32-S3 powered OFF at 0 uA)"

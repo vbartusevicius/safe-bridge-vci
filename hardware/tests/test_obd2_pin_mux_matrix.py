@@ -205,23 +205,28 @@ def test_pre_evt_gate_fixes_relays_caps_esd_straps_and_0805_bom() -> None:
 
 
 def test_esp32_can_unbrick_and_flash_stm32_via_an2606() -> None:
-    """Verify full bidirectional flashing (U2->U1 via ST AN2606 USART1 PA9/PA10 + BOOT0 + NRST) + power-hold bias."""
+    """Verify full bidirectional flashing (ESP32-S3 U2->U1 via ST AN2606 USART1 PA9/PA10 + R56 BOOT0 + Q12 open-drain NRST)."""
     nets = _load_pin_graph()
-    # 1. ST AN5419/AN2606 System ROM Bootloader USART1 on PA9 (U1.68) & PA10 (U1.69) crossed to U2 RXD0/TXD0
-    assert "U1.68" in nets["ESP_UART_TX"] and "U2.30" in nets["ESP_UART_TX"]
-    assert "U1.69" in nets["ESP_UART_RX"] and "U2.31" in nets["ESP_UART_RX"]
-    # 2. U2 controls U1 BOOT0 (U1.94) & NRST (U1.14) with safe default resistors R25 (PD) & R24 (PU)
-    assert "U2.19" in nets["MCU_BOOT0"] and "U1.94" in nets["MCU_BOOT0"] and "R25.1" in nets["MCU_BOOT0"]
-    assert "U2.20" in nets["MCU_NRST"] and "U1.14" in nets["MCU_NRST"] and "R24.2" in nets["MCU_NRST"]
+    # 1. ST AN5419/AN2606 System ROM Bootloader USART1 on PA9 (U1.68) & PA10 (U1.69) crossed to ESP32-S3 RXD0(40)/TXD0(39)
+    assert "U1.68" in nets["ESP_UART_TX"] and "U2.40" in nets["ESP_UART_TX"]
+    assert "U1.69" in nets["ESP_UART_RX"] and "U2.39" in nets["ESP_UART_RX"]
+    # 2. U2 controls U1 BOOT0 via series R56 (U2.10 -> R56 -> U1.94 + R25) & NRST via open-drain Q12 (U2.11 -> Q12 -> U1.14 + R24)
+    assert "U2.10" in nets["ESP_MCU_BOOT0"] and "R56.1" in nets["ESP_MCU_BOOT0"]
+    assert "R56.2" in nets["MCU_BOOT0"] and "U1.94" in nets["MCU_BOOT0"] and "R25.1" in nets["MCU_BOOT0"]
+    assert "U2.11" in nets["ESP_MCU_NRST_DRV"] and "Q12.1" in nets["ESP_MCU_NRST_DRV"] and "R57.1" in nets["ESP_MCU_NRST_DRV"]
+    assert "Q12.3" in nets["MCU_NRST"] and "U1.14" in nets["MCU_NRST"] and "R24.2" in nets["MCU_NRST"]
+    assert "U2.11" not in nets["MCU_NRST"], "ESP32 GPIO must NEVER drive MCU_NRST directly (ESD clamp locks STM32 in reset)!"
     # 3. Fail-safe bias: when U2 holds U1 in reset (PC0/PE7 Hi-Z), R29 keeps Q3 ON and R30 keeps U2 EN HIGH!
     assert "R29.1" in nets["ESP_PWR_EN"] and "R29.2" in nets["GND"]
     assert "R30.1" in nets["ESP_EN"] and "R30.2" in nets["P3V3_ESP"]
-    # 4. High-speed 4-wire SPI2 + IRQ link intact for Web-UI <-> real-time diagnostics
-    assert "U1.53" in nets["ESP_SPI_MISO"] and "U2.10" in nets["ESP_SPI_MISO"]
+    # 4. Native ESP32-S3 FSPI IOMUX 4-wire SPI2 (20+ MHz DMA) + 2-pin hardware flow control (IRQ + HANDSHAKE) + native USB OTG
+    assert "U1.53" in nets["ESP_SPI_MISO"] and "U2.17" in nets["ESP_SPI_MISO"]
     assert "U1.54" in nets["ESP_SPI_MOSI"] and "U2.15" in nets["ESP_SPI_MOSI"]
-    assert "U1.84" in nets["ESP_SPI_SCK"] and "U2.9" in nets["ESP_SPI_SCK"]
-    assert "U1.2" in nets["ESP_SPI_NSS"] and "U2.16" in nets["ESP_SPI_NSS"]
-    assert "U1.38" in nets["ESP_IRQ"] and "U2.5" in nets["ESP_IRQ"]
+    assert "U1.84" in nets["ESP_SPI_SCK"] and "U2.16" in nets["ESP_SPI_SCK"]
+    assert "U1.2" in nets["ESP_SPI_NSS"] and "U2.14" in nets["ESP_SPI_NSS"]
+    assert "U1.38" in nets["ESP_IRQ"] and "U2.8" in nets["ESP_IRQ"]
+    assert "U1.45" in nets["ESP_HANDSHAKE"] and "U2.9" in nets["ESP_HANDSHAKE"]
+    assert "U2.23" in nets["ESP_USB_DM"] and "U2.24" in nets["ESP_USB_DP"]
 
 
 def test_spice_relay_pin_mux_100basetx_vs_open_contact_isolation() -> None:

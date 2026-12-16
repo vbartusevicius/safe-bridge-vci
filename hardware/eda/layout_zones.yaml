@@ -1,66 +1,69 @@
 # Mechanical anchors, keepouts, height limits & functional placement zones
 # Single-source sync with hardware/product/spec.yaml and mechanical/cad/enclosure.py
-# Coordinate origin (0, 0) = center of 56.0 x 41.0 mm PCB (KiCad X right = +X, KiCad Y down = -Y_cad)
+# Coordinate origin (0, 0) = center of 66.0 x 41.0 mm PCB (KiCad X right = +X, KiCad Y down = -Y_cad)
 
 board:
-  width_mm: 56.0
+  width_mm: 66.0
   height_mm: 41.0
   corner_radius_mm: 1.8
   layers: 4
   thickness_mm: 1.6
 
 mounting_holes:
-  # Exact M2.5 mounting holes aligned with mechanical/cad/enclosure.py bosses (pitch 49.0 x 34.0 mm)
+  # Exact M2.5 mounting holes aligned with mechanical/cad/enclosure.py bosses (pitch 59.0 x 34.0 mm)
   hole_dia_mm: 2.7
   keepout_dia_mm: 6.2
   positions_mm:
-    - {id: "MH1", x: -24.5, y: -17.0}
-    - {id: "MH2", x: -24.5, y:  17.0}
-    - {id: "MH3", x:  24.5, y: -17.0}
-    - {id: "MH4", x:  24.5, y:  17.0}
+    - {id: "MH1", x: -29.5, y: -17.0}
+    - {id: "MH2", x: -29.5, y:  17.0}
+    - {id: "MH3", x:  29.5, y: -17.0}
+    - {id: "MH4", x:  29.5, y:  17.0}
 
 keepouts:
-  # Copper-free RF antenna keepout under/around ESP32-C6-MINI-1 PCB antenna along -Y_kicad (= +Y_cad)
+  # Copper-free RF antenna keepout under/around ESP32-S3-MINI-1 PCB antenna along -Y_kicad (= +Y_cad)
   - id: "RF_ANTENNA_KEEPOUT"
-    description: "No copper on F.Cu/In1.Cu/In2.Cu/B.Cu under ESP32-C6-MINI-1 PCB antenna"
-    xmin_mm: 8.6
-    xmax_mm: 21.8
+    description: "No copper on F.Cu/In1.Cu/In2.Cu/B.Cu under ESP32-S3-MINI-1 PCB antenna"
+    xmin_mm: 10.8
+    xmax_mm: 26.2
     ymin_mm: -20.5
-    ymax_mm: -13.9
+    ymax_mm: -15.1
 
 mechanical_anchors:
   # Fixed mechanical connectors & UI elements locked 1:1 to mechanical/cad/enclosure.py (Y_cad = -Y_kicad)
-  # LED1, LED2, and SW1 share exact X = +24.4 mm axis; J2 stock TYPE-C-31-M-12 front tongue flush at X = +30.8 mm outer wall!
-  J1:   {x: -25.0, y:   0.0, rot_deg:  90, side: "top", note: "SAE J1962 16-pin edge-straddle on -X (0.55mm edge clearance)"}
-  J2:   {x:  25.75, y:   9.0, rot_deg:  90, side: "top", note: "Real KiCad 10 16-pad flush USB-C (front lip at +30.10mm flush w/ 62.7mm Wide-Top Exo-Visor rear wall at +30.20mm)"}
-  SW1:  {x:  24.4, y:   0.5, rot_deg:  90, side: "top", note: "XKB TS-1187A 4-pad tactile switch at X=+24.4mm under C-spring tab (rot=90 keeps 4 pads 1.35mm inside +X edge)"}
-  LED1: {x:  24.4, y: -11.0, rot_deg:   0, side: "top", note: "RGB LED 1 (Power / VBAT Guard) aligned at X=+24.4mm right of U2 (Y_cad=+11.0)"}
-  LED2: {x:  24.4, y:  -5.5, rot_deg:   0, side: "top", note: "RGB LED 2 (Bus / Write Armed) aligned at X=+24.4mm right of U2 (Y_cad=+5.5)"}
-  BZ1:  {x:  13.0, y:   7.5, rot_deg:   0, side: "top", note: "4 kHz piezo buzzer beneath sealed 1.0mm blind roof acoustic diaphragm (Y_cad=-7.5)"}
+  # LED1, LED2, and SW1 share exact X = +29.4 mm axis; J2 stock TYPE-C-31-M-12 front tongue flush at X = +35.10 mm outer wall!
+  J1:   {x: -30.0, y:   0.0, rot_deg:  90, side: "top", note: "SAE J1962 16-pin edge-straddle on -X (0.55mm edge clearance)"}
+  J2:   {x:  30.75, y:  9.0, rot_deg:  90, side: "top", note: "Real KiCad 10 16-pad flush USB-C (front lip at +35.10mm flush w/ 72.7mm Wide-Top Exo-Visor rear wall at +35.20mm)"}
+  SW1:  {x:  29.4, y:   0.5, rot_deg:  90, side: "top", note: "XKB TS-1187A 4-pad tactile switch at X=+29.4mm under C-spring tab (rot=90 keeps 4 pads 1.35mm inside +X edge)"}
+  LED1: {x:  29.4, y: -11.0, rot_deg:   0, side: "top", note: "RGB LED 1 (Power / VBAT Guard) aligned at X=+29.4mm right of U2 (Y_cad=+11.0)"}
+  LED2: {x:  29.4, y:  -5.5, rot_deg:   0, side: "top", note: "RGB LED 2 (Bus / Write Armed) aligned at X=+29.4mm right of U2 (Y_cad=+5.5)"}
+  BZ1:  {x:  16.0, y:   7.5, rot_deg:   0, side: "top", note: "4 kHz magnetic buzzer beneath sealed 1.0mm blind roof acoustic diaphragm (Y_cad=-7.5)"}
 
 functional_zones:
-  # Core ICs synced with mechanical/cad/enclosure.py component keepout envelope (zero courtyard overlaps)
-  U1:  {x:   0.0, y:   0.0, rot_deg:   0, side: "top", zone: "mcu_core"}
-  U2:  {x:  15.3, y:  -8.7, rot_deg:   0, side: "top", zone: "wireless_rf"}
-  K1:  {x: -16.8, y:   9.2, rot_deg:  90, side: "top", zone: "relay_mux"}
-  K2:  {x: -16.8, y:  -0.4, rot_deg:  90, side: "top", zone: "relay_mux"}
-  K3:  {x: -16.8, y: -10.0, rot_deg:  90, side: "top", zone: "relay_mux"}
-  T1:  {x:  -4.80, y: -14.10, rot_deg: 0, side: "top", zone: "doip_eth"}
-  U6:  {x:   4.75, y: -13.25, rot_deg: 270, side: "top", zone: "doip_eth"}
-  D1:  {x: -14.5, y:  17.2, rot_deg:   0, side: "top", zone: "power_entry"}
-  Q1:  {x:  -5.5, y:  16.0, rot_deg:   0, side: "top", zone: "power_entry"}
-  U11: {x:   1.5, y:  15.6, rot_deg:   0, side: "top", zone: "power_buck"}
-  L1:  {x:   9.5, y:  15.6, rot_deg:   0, side: "top", zone: "power_buck"}
-  U12: {x:  17.0, y:  15.8, rot_deg:   0, side: "top", zone: "power_aon"}
-  # Bottom-side ICs placed outside U1's +/-10.5 mm perimeter (B.Cu under U1 open for decoupling caps & discretes!)
-  U3:  {x: -18.5, y: -11.5, rot_deg:   0, side: "bottom", zone: "can_fd_sic"}
-  U4:  {x: -18.5, y:  -2.5, rot_deg:   0, side: "bottom", zone: "can_fd_sic"}
-  U5:  {x: -18.5, y:   7.5, rot_deg:   0, side: "bottom", zone: "can_fd_sic"}
-  U7:  {x: -10.0, y:  15.5, rot_deg:   0, side: "bottom", zone: "kline_lline"}
-  U8:  {x:  -2.0, y:  15.5, rot_deg:   0, side: "bottom", zone: "kline_lline"}
-  U9:  {x:  -9.0, y: -15.5, rot_deg:   0, side: "bottom", zone: "swcan"}
-  U10: {x:  17.0, y:  -1.0, rot_deg:   0, side: "bottom", zone: "snapshot_vault"}
-  U13: {x:  -1.0, y: -15.5, rot_deg:   0, side: "bottom", zone: "can_mux"}
-  U14: {x:   6.0, y:  15.5, rot_deg:   0, side: "bottom", zone: "power_ldo"}
-  U15: {x:  17.5, y:   9.0, rot_deg:   0, side: "bottom", zone: "usb_mux"}
-  Y1:  {x:  12.2, y:   0.5, rot_deg:   0, side: "top",    zone: "mcu_core"}
+  # Core ICs synced with mechanical/cad/enclosure.py component keepout envelope (wide 3-8mm routing corridors for 0805 passives!)
+  U1:  {x:  -5.5, y:   2.5, rot_deg:   0, side: "top", zone: "mcu_core"}
+  U2:  {x:  18.5, y: -10.2, rot_deg:   0, side: "top", zone: "wireless_rf"}
+  K1:  {x: -21.8, y:   9.2, rot_deg:  90, side: "top", zone: "relay_mux"}
+  K2:  {x: -21.8, y:  -0.4, rot_deg:  90, side: "top", zone: "relay_mux"}
+  K3:  {x: -21.8, y: -10.0, rot_deg:  90, side: "top", zone: "relay_mux"}
+  T1:  {x:  -9.5, y: -13.5, rot_deg:  90, side: "top", zone: "doip_eth"}
+  U6:  {x:   1.0, y: -13.5, rot_deg:   0, side: "top", zone: "doip_eth"}
+  D1:  {x: -19.5, y:  17.2, rot_deg:   0, side: "top", zone: "power_entry"}
+  Q1:  {x: -10.0, y:  16.2, rot_deg:   0, side: "top", zone: "power_entry"}
+  U11: {x:  -1.0, y:  16.0, rot_deg:   0, side: "top", zone: "power_buck"}
+  L1:  {x:   8.0, y:  16.0, rot_deg:   0, side: "top", zone: "power_buck"}
+  U12: {x:  18.0, y:  16.0, rot_deg:   0, side: "top", zone: "power_aon"}
+  J3:  {x:  21.5, y:   2.3, rot_deg:   0, side: "top", zone: "swd_debug"}
+  # Bottom-side ICs placed outside U1's perimeter & J3 NPTH holes (wide B.Cu space for 0805 passives!)
+  U3:  {x: -23.5, y: -11.5, rot_deg:   0, side: "bottom", zone: "can_fd_sic"}
+  U4:  {x: -23.5, y:  -2.5, rot_deg:   0, side: "bottom", zone: "can_fd_sic"}
+  U5:  {x: -23.5, y:   7.5, rot_deg:   0, side: "bottom", zone: "can_fd_sic"}
+  U7:  {x: -12.5, y:  15.8, rot_deg:   0, side: "bottom", zone: "kline_lline"}
+  U8:  {x:  -4.0, y:  15.8, rot_deg:   0, side: "bottom", zone: "kline_lline"}
+  U9:  {x: -15.5, y: -16.2, rot_deg:   0, side: "bottom", zone: "swcan"}
+  U10: {x:  23.5, y:  -3.0, rot_deg:   0, side: "bottom", zone: "snapshot_vault"}
+  U13: {x: -20.0, y:  17.5, rot_deg:   0, side: "bottom", zone: "can_mux"}
+  F1:  {x: -24.0, y:  13.5, rot_deg:   0, side: "bottom", zone: "power_entry"}
+  U14: {x:   6.0, y:  15.8, rot_deg:   0, side: "bottom", zone: "power_3v3_buck"}
+  L2:  {x:  12.5, y:  15.8, rot_deg:   0, side: "bottom", zone: "power_3v3_buck"}
+  U15: {x:  22.5, y:   9.0, rot_deg:   0, side: "bottom", zone: "usb_mux"}
+  Y1:  {x:   5.5, y:   5.0, rot_deg:   0, side: "top",    zone: "mcu_core"}

@@ -285,12 +285,22 @@ def test_http_server_serves_separated_user_and_simulator_uis_plus_recorder_repla
         assert "Play Replay" not in user_html
         assert "FAULT INJECTION" not in user_html.upper()
         assert "SIMULATE BUS DISCONNECT" not in user_html.upper()
-        init_state = json.loads(urllib.request.urlopen(f"{base}/api/v1/state").read().decode("utf-8"))
+        init_state_raw = urllib.request.urlopen(f"{base}/api/v1/state").read()
+        assert len(init_state_raw) < 256 * 1024, f"/api/v1/state bloated to {len(init_state_raw)} B (must stay ESP32-C6 SRAM safe!)"
+        init_state = json.loads(init_state_raw.decode("utf-8"))
         assert init_state["recordings"] == [], "Pure User UI must NOT pre-seed fake Sample Road Spin!"
         assert init_state["scan"]["manufacturer_id"] == "volvo_p3"
         assert len(init_state["manufacturers"]) == 37
+        assert "ecus" not in init_state["manufacturers"][0] and "workflows" not in init_state["manufacturers"][0]
         assert len(init_state["workflows"]) >= 45
         assert len(init_state["channels"]) >= 30
+
+        # 1b. Lazy per-platform OEM pack index & detail endpoints (matches ESP32-C6 Flash static pack contract)
+        packs_idx = json.loads(urllib.request.urlopen(f"{base}/api/v1/packs").read().decode("utf-8"))
+        assert len(packs_idx["packs"]) == 37
+        pack_detail = json.loads(urllib.request.urlopen(f"{base}/api/v1/packs/volvo_spa_cma").read().decode("utf-8"))
+        assert pack_detail["metadata"]["id"] == "volvo_spa_cma"
+        assert len(pack_detail["ecus"]) == pack_detail["ecu_count"] and len(pack_detail["workflows"]) == pack_detail["workflow_count"]
 
         # 2. Dedicated Simulator UI (/simulator) serves separate HIL Bench Simulator
         sim_html = urllib.request.urlopen(f"{base}/simulator").read().decode("utf-8")

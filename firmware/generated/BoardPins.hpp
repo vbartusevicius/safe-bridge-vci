@@ -8,7 +8,7 @@ namespace safebridge::board {
 
 inline constexpr const char* kProductName = "SafeBridge VCI";
 inline constexpr const char* kBoardRevision = "RevA";
-inline constexpr const char* kMcuPart = "STM32H735VGT6";
+inline constexpr const char* kMcuPart = "STM32H723VGT6";
 
 enum class GpioPort : uint8_t { A = 0, B, C, D, E, F, G, H, I, J, K };
 
@@ -62,7 +62,7 @@ inline constexpr PinDef kPin_J1850_TX_DRV{41U, GpioPort::E, 11U};  // PE11
 inline constexpr PinDef kPin_J1850_MODE_PWM{42U, GpioPort::E, 12U};  // PE12
 inline constexpr PinDef kPin_LED_RGB_DIN{43U, GpioPort::E, 13U};  // PE13
 inline constexpr PinDef kPin_USB_VBUS_SENSE{44U, GpioPort::E, 14U};  // PE14
-inline constexpr PinDef kPin_J1850_PWR_EN{45U, GpioPort::E, 15U};  // PE15
+inline constexpr PinDef kPin_ESP_HANDSHAKE{45U, GpioPort::E, 15U};  // PE15
 inline constexpr PinDef kPin_BUZZER_PWM{46U, GpioPort::B, 10U};  // PB10
 inline constexpr PinDef kPin_ETH_TX_EN{47U, GpioPort::B, 11U};  // PB11
 inline constexpr PinDef kPin_ETH_TXD0{51U, GpioPort::B, 12U};  // PB12
@@ -72,7 +72,7 @@ inline constexpr PinDef kPin_ESP_SPI_MOSI{54U, GpioPort::B, 15U};  // PB15
 inline constexpr PinDef kPin_RLY_K1_DOIP_OPT1{55U, GpioPort::D, 8U};  // PD8
 inline constexpr PinDef kPin_RLY_K2_DOIP_OPT2{56U, GpioPort::D, 9U};  // PD9
 inline constexpr PinDef kPin_RLY_K3_DOIP_TX{57U, GpioPort::D, 10U};  // PD10
-inline constexpr PinDef kPin_FEPS_18V_EN{58U, GpioPort::D, 11U};  // PD11
+inline constexpr PinDef kPin_J1850_TX_VPW{58U, GpioPort::D, 11U};  // PD11
 inline constexpr PinDef kPin_FDCAN3_RX{59U, GpioPort::D, 12U};  // PD12
 inline constexpr PinDef kPin_FDCAN3_TX{60U, GpioPort::D, 13U};  // PD13
 inline constexpr PinDef kPin_DOIP_ACT_5V_EN{61U, GpioPort::D, 14U};  // PD14

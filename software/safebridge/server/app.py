@@ -168,17 +168,32 @@ class SafeBridgeAppState:
             "procedure": asdict(proc) if proc is not None else None,
             "snapshots": [asdict(s) for s in self.emulator.list_snapshots()],
             "bus_log": list(self.emulator.bus_log()),
-            "manufacturers": [
-                {
-                    "metadata": asdict(p.metadata),
-                    "ecu_count": len(p.ecu_topology()),
-                    "workflow_count": len(p.workflows()),
-                    "community": self.community.platform_counts(p.workflows()),
-                    "ecus": [asdict(e) for e in p.ecu_topology()],
-                    "workflows": [asdict(w) for w in p.workflows()],
-                }
-                for p in self.registry.list_all()
-            ],
+            "manufacturers": self.pack_index_payload(),
+        }
+
+    def pack_index_payload(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "metadata": asdict(p.metadata),
+                "ecu_count": len(p.ecu_topology()),
+                "workflow_count": len(p.workflows()),
+                "community": self.community.platform_counts(p.workflows()),
+            }
+            for p in self.registry.list_all()
+        ]
+
+    def pack_detail_payload(self, pack_id: str) -> dict[str, Any] | None:
+        try:
+            p = self.registry.get(pack_id)
+        except KeyError:
+            return None
+        return {
+            "metadata": asdict(p.metadata),
+            "ecu_count": len(p.ecu_topology()),
+            "workflow_count": len(p.workflows()),
+            "community": self.community.platform_counts(p.workflows()),
+            "ecus": [asdict(e) for e in p.ecu_topology()],
+            "workflows": [asdict(w) for w in p.workflows()],
         }
 
 
@@ -259,6 +274,17 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
             if path == "/api/v1/coverage":
                 q = qs.get("q", [""])[0]
                 self._send_json(app_state.registry.resolve_coverage(q))
+                return
+            if path == "/api/v1/packs":
+                self._send_json({"packs": app_state.pack_index_payload()})
+                return
+            if path.startswith("/api/v1/packs/"):
+                pack_id = path.removeprefix("/api/v1/packs/").strip("/")
+                detail = app_state.pack_detail_payload(pack_id) if pack_id else None
+                if detail is None:
+                    self.send_error(HTTPStatus.NOT_FOUND)
+                    return
+                self._send_json(detail)
                 return
             if path == "/api/v1/telemetry/live":
                 since = int(qs.get("since", ["0"])[0])
@@ -609,8 +635,8 @@ def make_handler(app_state: SafeBridgeAppState) -> type[BaseHTTPRequestHandler]:
                     trace = emu.simulate_stm32_an2606_ota(size_b)
                     steps = [
                         {"pct": 25, "label": f"Verified bundle ({fname}, {size_b} B)"},
-                        {"pct": 55, "label": "Updated Wi-Fi Host (ESP32-C6) & unpacked core"},
-                        {"pct": 85, "label": f"Flashed Diagnostic Core (STM32H735 AN2606 · {len(trace)} steps)"},
+                        {"pct": 55, "label": "Updated Wi-Fi/USB Host (ESP32-S3) & unpacked core"},
+                        {"pct": 85, "label": f"Flashed Diagnostic Core (STM32H723/733 AN2606 · {len(trace)} steps)"},
                         {"pct": 100, "label": "Readback verified & rebooted (backups intact)"},
                     ]
                     emu._settings["esp32_fw_version"] = "1.1.0-bundle"

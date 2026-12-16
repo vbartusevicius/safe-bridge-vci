@@ -11,8 +11,8 @@ namespace safebridge::oem {
 
 inline constexpr size_t kBrandGroupCount = 20U;
 inline constexpr size_t kPlatformPackCount = 37U;
-inline constexpr size_t kTotalEcuCount = 395U;
-inline constexpr size_t kTotalWorkflowCount = 1786U;
+inline constexpr size_t kTotalEcuCount = 396U;
+inline constexpr size_t kTotalWorkflowCount = 1856U;
 
 struct WmiBusRule {
   char wmi[4];
